@@ -1,0 +1,90 @@
+import { baseUrl, Get, Post, Put } from '.';
+import { UserCredentials } from '../config/helpers/local-storage-helper';
+
+export const AccountRepositories = async () => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/repository/accountRepositories`,
+      Authorization
+    );
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const RepositoryStats = async () => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(`${baseUrl}/repository/stats`, Authorization);
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const GetRepositoryStatsById = async (id) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(`${baseUrl}/repository/${id}/stats`, Authorization);
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const FetchGithubRepositories = async () => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(`${baseUrl}/repository/github`, Authorization);
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const FetchGithubRepositoryBranches = async (params) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/repository/github/branches`,
+      Authorization,
+      params
+    );
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const RegisterRepository = async (body) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Post(`${baseUrl}/repository/register`, body, Authorization);
+  } catch (error) {
+    throw error;
+  }
+};
+
+export const FetchRepositoryInfo = async (repositoryId, orgId) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/repository/${repositoryId}/${orgId}`,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
+
+export const UpdateRepository = async (repositoryId, payload) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Put(
+      `${baseUrl}/repository/${repositoryId}`,
+      payload,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};

@@ -1,0 +1,18 @@
+import { create } from 'zustand';
+import { FetchRepositoryComments } from '../service/comment';
+
+export const useCommentStore = create((set, get) => ({
+  comments: [],
+  commentCount: 0,
+
+  async fetchRepositoryComments(params) {
+    try {
+      console.log('Fetching comments');
+      let { comments, commentCount } = await FetchRepositoryComments(params);
+      set({ comments, commentCount });
+    } catch (error) {
+      console.log(error);
+      throw error;
+    }
+  },
+}));

@@ -1,0 +1,63 @@
+@import url('https://fonts.googleapis.com/css2?family=Poppins:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* --bg-color: #ffffff; Light mode background */
+/* --text-color: #000000; Light mode text */
+/* --card-bg: #f3f4f6; Light mode card background */
+/* --sidebar-bg: #e5e7eb; Light mode sidebar background */
+/* --nested-card-bg: #d1d5db; Light mode nested card background */
+/* --theme-color: #4fc372; Light mode theme color (Primary green) */
+@layer base {
+  :root {
+    --bg-color: #121212; /* Dark mode background (Spotify black) */
+    --text-color: #b3b3b3; /* Dark mode text (Spotify light gray) */
+    --card-bg: #282828; /* Dark mode card background (Spotify dark gray) */
+    --sidebar-bg: #181818; /* Dark mode sidebar background (Spotify very dark gray) */
+    --nested-card-bg: #535353; /* Dark mode nested card background (Spotify medium gray) */
+    --theme-color: #4fc372; /* Dark mode theme color (Primary green) */
+  }
+
+  .dark {
+    --bg-color: #121212; /* Dark mode background (Spotify black) */
+    --text-color: #b3b3b3; /* Dark mode text (Spotify light gray) */
+    --card-bg: #282828; /* Dark mode card background (Spotify dark gray) */
+    --sidebar-bg: #181818; /* Dark mode sidebar background (Spotify very dark gray) */
+    --nested-card-bg: #535353; /* Dark mode nested card background (Spotify medium gray) */
+    --theme-color: #4fc372; /* Dark mode theme color (Primary green) */
+  }
+
+  body {
+    background-color: var(--bg-color);
+    color: var(--text-color);
+    font-family: 'Poppins', serif;
+  }
+
+  .card {
+    background-color: var(--card-bg);
+  }
+
+  .sidebar {
+    background-color: var(--sidebar-bg);
+  }
+
+  .nested-card {
+    background-color: var(--nested-card-bg);
+  }
+
+  .theme-color {
+    background-color: var(--theme-color);
+  }
+
+  .text-secondary {
+    color: var(--text-color);
+  }
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}

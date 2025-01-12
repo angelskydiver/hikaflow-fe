@@ -1,0 +1,41 @@
+import { baseUrl, Get, Post } from '.';
+import { UserCredentials } from '../config/helpers/local-storage-helper';
+
+export const CreateOrganization = async (payload) => {
+  try {
+    let { Authorization } = UserCredentials();
+    await Post(`${baseUrl}/organization/create`, payload, Authorization);
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+export const OrganizationExist = async () => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(`${baseUrl}/organization/isExist`, Authorization);
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+export const OrganizationInfo = async (id) => {
+  try {
+    return await Get(`${baseUrl}/organization/info/${id}`);
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+export const AcceptInvitation = async (id) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Post(
+      `${baseUrl}/organization/accept/invitation/${id}`,
+      null,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+  }
+};
