@@ -8,8 +8,8 @@ export function GitConnect() {
   let connectToGithub = () => {
     setConnectingToGithub(true);
     const githubAuthUrl = 'https://github.com/login/oauth/authorize';
-    // const clientId = 'Ov23liX8E8WGlAoQlqFa';
-    const clientId = 'Ov23liYhzv4rYifV1Tez';
+    const clientId = 'Ov23liX8E8WGlAoQlqFa'; // Hikaflow's account
+    // const clientId = 'Ov23liYhzv4rYifV1Tez'; //
 
     const scope = 'repo,user';
 
