@@ -37,7 +37,7 @@ const Dashboard = (props) => {
 
   async function getRepositoryStats() {
     try {
-      let code = searchParams.get('code');
+      let code = searchParams.get('installation_id');
       if (code) {
         let payload = {
           type: IdentifierType.GITHUB,
