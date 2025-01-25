@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import {
+  FetchPrCommits,
   FetchPrReport,
   FetchPullRequests,
   FetchRecentPullRequests,
@@ -8,6 +9,7 @@ import {
 export const usePullRequestStore = create((set, get) => ({
   recentPullRequests: [],
   pullRequests: [],
+  prCommits: [],
   totalCount: 0,
   currentPage: 1,
   totalPages: 0,
@@ -110,7 +112,15 @@ export const usePullRequestStore = create((set, get) => ({
   async fetchPrReport(id) {
     try {
       let report = await FetchPrReport(id);
-      set({ prReport: report });
+      let commits = await FetchPrCommits(report.repository.id, report.prNumber);
+      set({ prReport: report, prCommits: commits });
+    } catch (error) {}
+  },
+
+  async fetchPrCommits(id) {
+    try {
+      let commits = await FetchPrCommits(id);
+      set({ prCommits: commits });
     } catch (error) {
       console.log(error);
     }

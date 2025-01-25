@@ -114,16 +114,18 @@ const PullRequests = ({
       {data.length ? (
         <>
           <h1 className="text-[22px] font-semibold my-4 text-white">{title}</h1>
-          <Table
-            columns={columns}
-            data={data}
-            theme={darkTheme}
-            currentPage={currentPage}
-            totalPages={totalPages}
-            footer={footer}
-            handleNextPage={handleNextPage}
-            handlePreviousPage={handlePreviousPage}
-          />
+          <div className="mb-[50px]">
+            <Table
+              columns={columns}
+              data={data}
+              theme={darkTheme}
+              currentPage={currentPage}
+              totalPages={totalPages}
+              footer={footer}
+              handleNextPage={handleNextPage}
+              handlePreviousPage={handlePreviousPage}
+            />
+          </div>
         </>
       ) : (
         <>

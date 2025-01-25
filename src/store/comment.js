@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { CommentStatusMapping } from '../config/constants/comment';
 import { FetchRepositoryComments } from '../service/comment';
 
 export const useCommentStore = create((set, get) => ({
@@ -9,7 +10,13 @@ export const useCommentStore = create((set, get) => ({
     try {
       console.log('Fetching comments');
       let { comments, commentCount } = await FetchRepositoryComments(params);
-      set({ comments, commentCount });
+      set({
+        comments: comments.map((data) => ({
+          ...data,
+          status: CommentStatusMapping[data.status],
+        })),
+        commentCount,
+      });
     } catch (error) {
       console.log(error);
       throw error;
