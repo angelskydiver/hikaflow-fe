@@ -40,7 +40,6 @@ export const FetchPrCommits = async (id, prNumber) => {
       Authorization
     );
   } catch (error) {
-    console.log(error);
     throw error;
   }
 };

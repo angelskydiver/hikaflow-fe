@@ -62,7 +62,6 @@ const CodeAnalysisStats = () => {
   useEffect(() => {
     if (!prId) return;
     fetchPrReport(prId);
-    // fetchPrCommits(prReport.repository.id);
   }, [prId]);
 
   const totalCommits =

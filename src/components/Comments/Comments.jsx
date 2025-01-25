@@ -11,13 +11,6 @@ const columns = [
   {
     header: 'Status',
     accessorKey: 'status',
-    // cell: ({ row }) => (
-    //   <div>
-    //     <div className="flex items-center text-[12px]">
-    //       ({row.original.head} <MoveRight /> {row.original.base})
-    //     </div>
-    //   </div>
-    // ),
   },
   {
     header: 'Severity',
