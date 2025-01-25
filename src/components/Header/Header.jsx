@@ -9,7 +9,7 @@ const Header = (props) => {
   const handleCopy = () => {
     console.log('organizationId:: ', organizationId);
     navigator.clipboard.writeText(
-      `http://localhost:3001/organization/invitation/${organizationId}`
+      `https://app.hikaflow.com/organization/invitation/${organizationId}`
     ); // Replace with the actual invitation link
     setIsCopied(true);
     setTimeout(() => setIsCopied(false), 3000);
