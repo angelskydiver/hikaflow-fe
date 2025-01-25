@@ -114,9 +114,7 @@ export const usePullRequestStore = create((set, get) => ({
       let report = await FetchPrReport(id);
       let commits = await FetchPrCommits(report.repository.id, report.prNumber);
       set({ prReport: report, prCommits: commits });
-    } catch (error) {
-      console.log(error);
-    }
+    } catch (error) {}
   },
 
   async fetchPrCommits(id) {
