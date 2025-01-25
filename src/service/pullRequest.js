@@ -31,3 +31,16 @@ export const FetchPrReport = async (id) => {
     throw error;
   }
 };
+
+export const FetchPrCommits = async (id, prNumber) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/pullRequest/${id}/${prNumber}/commits`,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};

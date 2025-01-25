@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
 import { useCommentStore } from '../../store/comment';
 import { NoRecordFound } from '../NotFound/NotFound';
 import Table from '../Table/Table';
@@ -8,6 +7,21 @@ const columns = [
   {
     header: 'Content',
     accessorKey: 'content',
+  },
+  {
+    header: 'Status',
+    accessorKey: 'status',
+    // cell: ({ row }) => (
+    //   <div>
+    //     <div className="flex items-center text-[12px]">
+    //       ({row.original.head} <MoveRight /> {row.original.base})
+    //     </div>
+    //   </div>
+    // ),
+  },
+  {
+    header: 'Severity',
+    accessorKey: 'severity',
   },
   {
     header: 'Line',
@@ -27,44 +41,7 @@ const columns = [
   // },
 ];
 
-const Comments = ({ title = 'Recent Comments' }) => {
-  const data = [
-    {
-      content: 'function login(username, password) {',
-      line: 15,
-      file: 'auth.js',
-      issue: 'Potential security vulnerability',
-      pullRequest: 'PR-123',
-    },
-    {
-      content: '# Installation Guide',
-      line: 1,
-      file: 'README.md',
-      issue: 'Outdated installation steps',
-      pullRequest: 'PR-124',
-    },
-    {
-      content: 'app.get("/api/users", (req, res) => {',
-      line: 45,
-      file: 'routes.js',
-      issue: 'Missing authentication middleware',
-      pullRequest: 'PR-125',
-    },
-    {
-      content: '<Button onClick={handleSubmit}>Submit</Button>',
-      line: 78,
-      file: 'Form.jsx',
-      issue: 'Accessibility: missing aria-label',
-      pullRequest: 'PR-126',
-    },
-    {
-      content: 'const API_KEY = "abc123";',
-      line: 5,
-      file: 'config.js',
-      issue: 'Hardcoded API key',
-      pullRequest: 'PR-127',
-    },
-  ];
+const Comments = ({ title = 'Recent Comments', id, prId = null }) => {
   const darkTheme = {
     tableWrapper: 'overflow-x-auto bg-whatsapp-gray rounded-md overflow-hidden',
     tableStyle: 'min-w-full divide-y divide-whatsapp-secondaryGreen',
@@ -80,8 +57,6 @@ const Comments = ({ title = 'Recent Comments' }) => {
   let [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
 
-  let { id } = useParams();
-
   useEffect(() => {
     handleComponentMound();
   }, [id]);
@@ -89,6 +64,7 @@ const Comments = ({ title = 'Recent Comments' }) => {
   let handleComponentMound = async () => {
     await fetchRepositoryComments({
       repositoryId: id,
+      ...(prId && { prId: prId }),
       pageSize: pageSize,
       currentPage: currentPage,
     });
@@ -99,6 +75,7 @@ const Comments = ({ title = 'Recent Comments' }) => {
     setCurrentPage(() => newPage);
     await fetchRepositoryComments({
       repositoryId: id,
+      ...(prId && { prId: prId }),
       currentPage: newPage,
       pageSize: pageSize,
     });
@@ -109,6 +86,7 @@ const Comments = ({ title = 'Recent Comments' }) => {
     setCurrentPage(() => newPage);
     await fetchRepositoryComments({
       repositoryId: id,
+      ...(prId && { prId: prId }),
       currentPage: newPage,
       pageSize: pageSize,
     });

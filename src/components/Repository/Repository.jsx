@@ -42,7 +42,7 @@ const Repository = (props) => {
           ))}
         </div>
       </div>
-      <div className="">
+      <div className="scroll-bar h-[calc(90vh)] overflow-x-hidden overflow-y-auto">
         {activeTab === 'overview' ? (
           <>
             <RepositoryOverview />
@@ -55,7 +55,7 @@ const Repository = (props) => {
         ) : null}
         {activeTab === 'comments' ? (
           <>
-            <Comments />
+            <Comments id={id} />
           </>
         ) : null}
       </div>

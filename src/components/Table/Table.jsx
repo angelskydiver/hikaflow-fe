@@ -33,8 +33,8 @@ const Table = ({
   } = theme;
 
   return (
-    <div className={tableWrapper}>
-      <div className="max-h-[60vh] overflow-y-auto scroll-bar">
+    <div className={`${tableWrapper}`}>
+      <div className="max-h-[65vh] overflow-y-auto scroll-bar">
         <table className={tableStyle}>
           <thead className={headerStyle}>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -66,8 +66,8 @@ const Table = ({
         </table>
       </div>
       {footer ? (
-        <div className="relative h-[50px]">
-          <div className="fixed scroll-bar right-5 p-3 w-full flex justify-end items-center">
+        <div className=" h-[50px]">
+          <div className=" scroll-bar right-5 p-3 w-full flex justify-end items-center">
             <ChevronLeft
               onClick={() => (currentPage > 1 ? handlePreviousPage() : null)}
               className={`cursor-pointer`}

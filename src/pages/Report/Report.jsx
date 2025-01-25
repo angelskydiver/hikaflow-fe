@@ -1,7 +1,9 @@
 import { Disclosure, Transition } from '@headlessui/react';
+import { motion } from 'framer-motion';
 import {
   Activity,
   AlertTriangle,
+  ArrowDownIcon,
   ChevronDown,
   ChevronUp,
   Copy,
@@ -9,20 +11,58 @@ import {
   GitBranch,
   Users,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import moment from 'moment';
+import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import ContributorPieChart from '../../components/Charts/ContibutorPieCharts';
+import { Comments } from '../../components/Comments/Comments';
 import { usePullRequestStore } from '../../store/pullRequests';
 
+const tabs = {
+  CONTRIBUTORS: 'Contributors',
+  COMMENTS: 'Comments',
+  COMMITS: 'Commits',
+};
+
+const getTimeDifference = (laterDate, earlierDate) => {
+  const diffMs = moment(laterDate).diff(moment(earlierDate));
+  const diffMinutes = Math.floor(diffMs / 60000);
+
+  if (diffMinutes < 60) {
+    return `${diffMinutes} minute${diffMinutes !== 1 ? 's' : ''}`;
+  } else if (diffMinutes < 1440) {
+    const hours = Math.floor(diffMinutes / 60);
+    return `${hours} hour${hours !== 1 ? 's' : ''}`;
+  } else {
+    const days = Math.floor(diffMinutes / 1440);
+    return `${days} day${days !== 1 ? 's' : ''}`;
+  }
+};
+
 const CodeAnalysisStats = () => {
-  const { prReport, fetchPrReport } = usePullRequestStore();
+  const { prReport, prCommits, fetchPrReport, fetchPrCommits } =
+    usePullRequestStore();
   const [measureCriteria, setMeasureCriteria] = useState('commits');
+  const [currentTab, setCurrentTab] = useState(tabs.CONTRIBUTORS);
+  const [underlineStyle, setUnderlineStyle] = useState({ left: 0, width: 0 });
+
+  const tabRefs = useRef({});
 
   let { prId } = useParams();
 
   useEffect(() => {
+    console.log(currentTab);
+    const activeTab = tabRefs.current[currentTab];
+    if (activeTab) {
+      const { offsetLeft, offsetWidth } = activeTab;
+      setUnderlineStyle({ left: offsetLeft, width: offsetWidth });
+    }
+  }, [currentTab]);
+
+  useEffect(() => {
     if (!prId) return;
     fetchPrReport(prId);
+    // fetchPrCommits(prReport.repository.id);
   }, [prId]);
 
   const totalCommits =
@@ -104,168 +144,287 @@ const CodeAnalysisStats = () => {
               value={`${prReport.summary.complexityAndDuplication.duplication.percentage}%`}
             />
           </div>
-
-          {/* Contributors */}
-          <div className="mb-8">
-            <h3 className="text-xl font-semibold mb-4 text-whatsapp-primaryGreen">
-              Contributors
-            </h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              <div className="bg-whatsapp-secondaryGreen rounded-lg p-4">
-                {prReport.summary.contributorsAndCodeOwnership.contributors.list.map(
-                  (contributor, index) => (
-                    <div
-                      key={index}
-                      className="flex justify-between items-center mb-2 last:mb-0"
-                    >
-                      <div className="flex items-center">
-                        <Users className="w-5 h-5 mr-2 text-whatsapp-primaryGreen" />
-                        <span>{contributor.contributor}</span>
-                      </div>
-                      <div className="flex items-center">
-                        <span className="mr-2">
-                          {contributor.commitCount} commits
-                        </span>
-                        <div className="w-20 bg-whatsapp-disabledGray rounded-full h-2.5">
-                          <div
-                            className="bg-whatsapp-primaryGreen h-2.5 rounded-full"
-                            style={{
-                              width: `${
-                                (contributor.commitCount / totalCommits) * 100
-                              }%`,
-                            }}
-                          ></div>
-                        </div>
-                      </div>
-                    </div>
-                  )
-                )}
-              </div>
-              <div className="bg-whatsapp-secondaryGreen rounded-lg p-4">
-                <ContributorPieChart data={contributorData} />
-              </div>
-            </div>
-          </div>
-
-          {/* Measuring Criteria */}
-          {/* <div className="mb-8">
-          <h3 className="text-xl font-semibold mb-4 text-whatsapp-primaryGreen">
-            Measuring Criteria
-          </h3>
-          <div className="bg-whatsapp-secondaryGreen rounded-lg p-4">
-            <p className="mb-2">
-              Current measuring criteria: <strong>{measureCriteria}</strong>
-            </p>
-            <p>
-              The primary measure used in this analysis is the number of
-              commits. While this provides a general idea of contribution
-              frequency, it's important to note that it may not always reflect
-              the quality or impact of contributions. Other potential criteria
-              could include:
-            </p>
-            <ul className="list-disc list-inside mt-2">
-              <li>Lines of code changed</li>
-              <li>Number of files modified</li>
-              <li>Complexity of changes</li>
-              <li>Code review participation</li>
-            </ul>
-            <button
-              onClick={() =>
-                setMeasureCriteria(
-                  measureCriteria === 'commits' ? 'lines changed' : 'commits'
-                )
-              }
-              className="mt-4 bg-whatsapp-primaryGreen text-white px-4 py-2 rounded hover:bg-whatsapp-primaryGreenDarkShade"
-            >
-              Switch to{' '}
-              {measureCriteria === 'commits' ? 'Lines Changed' : 'Commits'}
-            </button>
-          </div>
-        </div> */}
-
-          {/* Code Churn */}
-          {renderCollapsibleCard(
-            'Code Churn',
-            <div>
-              {prReport.summary.codeChurn.codeChurn.files.map((file, index) => (
-                <div
-                  key={index}
-                  className="bg-whatsapp-gray rounded-lg p-4 mb-2"
+          <div className="relative mb-6 bg-whatsapp-gray">
+            <div className="flex">
+              {Object.entries(tabs).map(([key, value]) => (
+                <button
+                  key={key}
+                  ref={(el) => (tabRefs.current[value] = el)}
+                  onClick={() => setCurrentTab(value)}
+                  className={`px-4 py-3 text-base font-medium focus:outline-none focus:bg-whatsapp-secondaryGreen transition-colors duration-200 ease-in-out ${
+                    currentTab === value
+                      ? 'text-whatsapp-primaryGreen bg-whatsapp-secondaryGreen'
+                      : 'text-whatsapp-disabledGray hover:bg-whatsapp-secondaryGreen hover:text-white'
+                  }`}
+                  role="tab"
+                  aria-selected={currentTab === value}
+                  aria-controls={`tabpanel-${value}`}
                 >
-                  <h4 className="font-medium mb-2">{file.fileName}</h4>
-                  <p className="text-sm text-whatsapp-disabledGray">
-                    {file.description}
-                  </p>
-                  <p className="text-sm mt-2">
-                    <Activity className="w-4 h-4 inline mr-2 text-whatsapp-primaryGreen" />
-                    Modified {file.modificationCount} times
-                  </p>
-                </div>
+                  {value}
+                </button>
               ))}
             </div>
-          )}
-
-          {/* Complexity Issues */}
-          {renderCollapsibleCard(
-            'Complexity Issues',
-            <div>
-              {prReport.summary.complexityAndDuplication.complexity.files.map(
-                (file, index) => (
-                  <div
-                    key={index}
-                    className="bg-whatsapp-gray rounded-lg p-4 mb-2"
-                  >
-                    <h4 className="font-medium mb-2">{file.fileName}</h4>
-                    <p className="text-sm text-whatsapp-disabledGray">
-                      {file.description}
-                    </p>
-                    <p className="text-sm mt-2 text-whatsapp-primaryGreen">
-                      {file.functionName}
-                    </p>
+            <motion.div
+              className="absolute bottom-0 h-0.5 bg-whatsapp-primaryGreen"
+              initial={false}
+              animate={{
+                left: underlineStyle.left,
+                width: underlineStyle.width,
+              }}
+              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+            />
+          </div>
+          {currentTab == tabs.CONTRIBUTORS ? (
+            <>
+              {/* Contributors */}
+              <div className="mb-8">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div className="bg-whatsapp-secondaryGreen rounded-lg p-4">
+                    {prReport.summary.contributorsAndCodeOwnership.contributors.list.map(
+                      (contributor, index) => (
+                        <div
+                          key={index}
+                          className="flex justify-between items-center mb-2 last:mb-0"
+                        >
+                          <div className="flex items-center">
+                            <Users className="w-5 h-5 mr-2 text-whatsapp-primaryGreen" />
+                            <span>{contributor.contributor}</span>
+                          </div>
+                          <div className="flex items-center">
+                            <span className="mr-2">
+                              {contributor.commitCount} commits
+                            </span>
+                            <div className="w-20 bg-whatsapp-disabledGray rounded-full h-2.5">
+                              <div
+                                className="bg-whatsapp-primaryGreen h-2.5 rounded-full"
+                                style={{
+                                  width: `${
+                                    (contributor.commitCount / totalCommits) *
+                                    100
+                                  }%`,
+                                }}
+                              ></div>
+                            </div>
+                          </div>
+                        </div>
+                      )
+                    )}
                   </div>
-                )
-              )}
-            </div>
-          )}
+                  <div className="bg-whatsapp-secondaryGreen rounded-lg p-4">
+                    <ContributorPieChart data={contributorData} />
+                  </div>
+                </div>
+              </div>
 
-          {/* Code Ownership */}
-          {renderCollapsibleCard(
-            'Code Ownership',
-            <div>
-              {prReport.summary.contributorsAndCodeOwnership.codeOwnership.files.map(
-                (file, index) => (
-                  <div
-                    key={index}
-                    className="bg-whatsapp-gray rounded-lg p-4 mb-2"
-                  >
-                    <h4 className="font-medium mb-2">{file.fileName}</h4>
-                    {file.contributors.map((contributor, cIndex) => (
-                      <div key={cIndex} className="ml-4 mb-2">
-                        <p className="text-sm">
-                          <Users className="w-4 h-4 inline mr-2 text-whatsapp-primaryGreen" />
-                          {contributor.contributor} ({contributor.commitCount}{' '}
-                          commits)
+              {/* Code Churn */}
+              {renderCollapsibleCard(
+                'Code Churn',
+                <div>
+                  {prReport.summary.codeChurn.codeChurn.files.map(
+                    (file, index) => (
+                      <div
+                        key={index}
+                        className="bg-whatsapp-gray rounded-lg p-4 mb-2"
+                      >
+                        <h4 className="font-medium mb-2">{file.fileName}</h4>
+                        <p className="text-sm text-whatsapp-disabledGray">
+                          {file.description}
                         </p>
-                        <ul className="list-disc list-inside ml-6 text-xs text-whatsapp-disabledGray">
-                          {contributor.commitUrls.map((url, uIndex) => (
-                            <li key={uIndex}>
-                              <a
-                                href={url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                className="hover:text-whatsapp-primaryGreen"
-                              >
-                                Commit {uIndex + 1}{' '}
-                                <ExternalLink className="w-3 h-3 inline" />
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
+                        <p className="text-sm mt-2">
+                          <Activity className="w-4 h-4 inline mr-2 text-whatsapp-primaryGreen" />
+                          Modified {file.modificationCount} times
+                        </p>
                       </div>
-                    ))}
-                  </div>
-                )
+                    )
+                  )}
+                </div>
               )}
+
+              {/* Complexity Issues */}
+              {renderCollapsibleCard(
+                'Complexity Issues',
+                <div>
+                  {prReport.summary.complexityAndDuplication.complexity.files.map(
+                    (file, index) => (
+                      <div
+                        key={index}
+                        className="bg-whatsapp-gray rounded-lg p-4 mb-2"
+                      >
+                        <h4 className="font-medium mb-2">{file.fileName}</h4>
+                        <p className="text-sm text-whatsapp-disabledGray">
+                          {file.description}
+                        </p>
+                        <p className="text-sm mt-2 text-whatsapp-primaryGreen">
+                          {file.functionName}
+                        </p>
+                      </div>
+                    )
+                  )}
+                </div>
+              )}
+
+              {/* Code Ownership */}
+              {renderCollapsibleCard(
+                'Code Ownership',
+                <div>
+                  {prReport.summary.contributorsAndCodeOwnership.codeOwnership.files.map(
+                    (file, index) => (
+                      <div
+                        key={index}
+                        className="bg-whatsapp-gray rounded-lg p-4 mb-2"
+                      >
+                        <h4 className="font-medium mb-2">{file.fileName}</h4>
+                        {file.contributors.map((contributor, cIndex) => (
+                          <div key={cIndex} className="ml-4 mb-2">
+                            <p className="text-sm">
+                              <Users className="w-4 h-4 inline mr-2 text-whatsapp-primaryGreen" />
+                              {contributor.contributor} (
+                              {contributor.commitCount} commits)
+                            </p>
+                            <ul className="list-disc list-inside ml-6 text-xs text-whatsapp-disabledGray">
+                              {contributor.commitUrls.map((url, uIndex) => (
+                                <li key={uIndex}>
+                                  <a
+                                    href={url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="hover:text-whatsapp-primaryGreen"
+                                  >
+                                    Commit {uIndex + 1}{' '}
+                                    <ExternalLink className="w-3 h-3 inline" />
+                                  </a>
+                                </li>
+                              ))}
+                            </ul>
+                          </div>
+                        ))}
+                      </div>
+                    )
+                  )}
+                </div>
+              )}
+            </>
+          ) : currentTab == tabs.COMMENTS ? (
+            <Comments id={prReport?.repository?.id} prId={prReport.prNumber} />
+          ) : (
+            <div className="w-[calc(100vw-396px)] flex flex-col gap-y-4 text-white">
+              {prCommits.map((commit, index) => (
+                <React.Fragment key={commit.sha}>
+                  {index > 0 && (
+                    <div className="flex justify-center items-center h-8">
+                      <ArrowDownIcon
+                        className="text-whatsapp-disabledGray"
+                        size={20}
+                      />
+                      <span className="text-xs text-whatsapp-disabledGray ml-2">
+                        {getTimeDifference(
+                          commit.commit.author.date,
+                          prCommits[index - 1].commit.author.date
+                        )}
+                      </span>
+                    </div>
+                  )}
+                  <div className="p-4 bg-whatsapp-gray rounded-lg shadow-lg border border-whatsapp-secondaryGreen">
+                    <h3 className="text-base font-medium mb-2 text-whatsapp-primaryGreen flex items-center">
+                      <a
+                        href={commit.html_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="hover:underline mr-2"
+                      >
+                        {commit.commit.message}
+                      </a>
+                      <ExternalLink
+                        size={14}
+                        className="text-whatsapp-disabledGray"
+                      />
+                    </h3>
+                    <div className="grid grid-cols-2 gap-3 mb-3 text-sm">
+                      <div>
+                        <p className="text-whatsapp-disabledGray text-xs">
+                          Author:
+                        </p>
+                        <p>{commit.commit.author.name}</p>
+                      </div>
+                      <div>
+                        <p className="text-whatsapp-disabledGray text-xs">
+                          Date:
+                        </p>
+                        <p>
+                          {moment(commit.commit.author.date).format(
+                            'MMM D, YYYY h:mm A'
+                          )}
+                        </p>
+                      </div>
+                      <div>
+                        <p className="text-whatsapp-disabledGray text-xs">
+                          Files Changed:
+                        </p>
+                        <p>{commit.files.length}</p>
+                      </div>
+                      <div>
+                        <p className="text-whatsapp-disabledGray text-xs">
+                          Total Changes:
+                        </p>
+                        <p>{commit.stats.total}</p>
+                      </div>
+                    </div>
+                    <div className="flex items-center mb-2">
+                      <div className="w-full bg-whatsapp-secondaryGreen rounded-full h-2 mr-2">
+                        <div
+                          className="bg-green-500 h-2 rounded-full"
+                          style={{
+                            width: `${
+                              (commit.stats.additions / commit.stats.total) *
+                              100
+                            }%`,
+                          }}
+                        ></div>
+                      </div>
+                      <span className="text-green-500 text-xs">
+                        {commit.stats.additions} ++
+                      </span>
+                    </div>
+                    <div className="flex items-center mb-3">
+                      <div className="w-full bg-whatsapp-secondaryGreen rounded-full h-2 mr-2">
+                        <div
+                          className="bg-red-500 h-2 rounded-full"
+                          style={{
+                            width: `${
+                              (commit.stats.deletions / commit.stats.total) *
+                              100
+                            }%`,
+                          }}
+                        ></div>
+                      </div>
+                      <span className="text-red-500 text-xs">
+                        {commit.stats.deletions} --
+                      </span>
+                    </div>
+                    <div>
+                      <h4 className="font-medium text-sm mb-1 text-whatsapp-primaryGreen">
+                        Files Changed:
+                      </h4>
+                      <ul className="list-disc list-inside text-xs space-y-1">
+                        {commit.files.map((file) => (
+                          <li
+                            key={file.filename}
+                            className="text-whatsapp-disabledGray"
+                          >
+                            {file.filename}
+                            <span className="text-green-500 ml-1">
+                              +{file.additions}
+                            </span>
+                            <span className="text-red-500 ml-1">
+                              -{file.deletions}
+                            </span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </div>
+                </React.Fragment>
+              ))}
             </div>
           )}
         </div>
