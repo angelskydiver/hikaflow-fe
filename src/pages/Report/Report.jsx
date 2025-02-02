@@ -1,5 +1,4 @@
-import { Disclosure, Transition } from '@headlessui/react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Activity,
   AlertTriangle,
@@ -15,14 +14,9 @@ import moment from 'moment';
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import ContributorPieChart from '../../components/Charts/ContibutorPieCharts';
+import { CodeOverview } from '../../components/CodeOverview/CodeOverview';
 import { Comments } from '../../components/Comments/Comments';
 import { usePullRequestStore } from '../../store/pullRequests';
-
-const tabs = {
-  CONTRIBUTORS: 'Contributors',
-  COMMENTS: 'Comments',
-  COMMITS: 'Commits',
-};
 
 const getTimeDifference = (laterDate, earlierDate) => {
   const diffMs = moment(laterDate).diff(moment(earlierDate));
@@ -40,18 +34,23 @@ const getTimeDifference = (laterDate, earlierDate) => {
 };
 
 const CodeAnalysisStats = () => {
-  const { prReport, prCommits, fetchPrReport, fetchPrCommits } =
-    usePullRequestStore();
+  const {
+    reportTabs: tabs,
+    prReport,
+    prCommits,
+    fetchPrReport,
+    fetchPrCommits,
+  } = usePullRequestStore();
   const [measureCriteria, setMeasureCriteria] = useState('commits');
   const [currentTab, setCurrentTab] = useState(tabs.CONTRIBUTORS);
   const [underlineStyle, setUnderlineStyle] = useState({ left: 0, width: 0 });
+  const [expandedCards, setExpandedCards] = useState({});
 
   const tabRefs = useRef({});
 
   let { prId } = useParams();
 
   useEffect(() => {
-    console.log(currentTab);
     const activeTab = tabRefs.current[currentTab];
     if (activeTab) {
       const { offsetLeft, offsetWidth } = activeTab;
@@ -78,34 +77,37 @@ const CodeAnalysisStats = () => {
       })
     );
 
+  const toggleCard = (cardName) => {
+    setExpandedCards((prev) => ({ ...prev, [cardName]: !prev[cardName] }));
+  };
+
   const renderCollapsibleCard = (title, content) => (
-    <Disclosure>
-      {({ open }) => (
-        <div className="mt-4">
-          <Disclosure.Button className="flex justify-between w-full px-4 py-2 text-sm font-medium text-left text-whatsapp-primaryGreen bg-whatsapp-secondaryGreen rounded-lg hover:bg-opacity-80 focus:outline-none focus-visible:ring focus-visible:ring-whatsapp-primaryGreen focus-visible:ring-opacity-75">
-            <span>{title}</span>
-            {open ? (
-              <ChevronUp className="w-5 h-5" />
-            ) : (
-              <ChevronDown className="w-5 h-5" />
-            )}
-          </Disclosure.Button>
-          <Transition
-            show={open}
-            enter="transition duration-100 ease-out"
-            enterFrom="transform scale-95 opacity-0"
-            enterTo="transform scale-100 opacity-100"
-            leave="transition duration-75 ease-out"
-            leaveFrom="transform scale-100 opacity-100"
-            leaveTo="transform scale-95 opacity-0"
+    <div className="bg-whatsapp-secondaryGreen rounded-lg overflow-hidden shadow-md mb-6">
+      <button
+        className="w-full p-4 text-left font-semibold text-whatsapp-primaryGreen flex justify-between items-center hover:bg-whatsapp-gray/10 transition-colors duration-200"
+        onClick={() => toggleCard(title)}
+      >
+        {title}
+        {expandedCards[title] ? (
+          <ChevronUp className="w-5 h-5" />
+        ) : (
+          <ChevronDown className="w-5 h-5" />
+        )}
+      </button>
+      <AnimatePresence>
+        {expandedCards[title] && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.3 }}
+            className="overflow-hidden"
           >
-            <Disclosure.Panel className="px-4 pt-4 pb-2 text-sm text-whatsapp-disabledGray">
-              {content}
-            </Disclosure.Panel>
-          </Transition>
-        </div>
-      )}
-    </Disclosure>
+            <div className="p-4">{content}</div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
   );
 
   return (
@@ -177,25 +179,30 @@ const CodeAnalysisStats = () => {
             <>
               {/* Contributors */}
               <div className="mb-8">
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                  <div className="bg-whatsapp-secondaryGreen rounded-lg p-4">
+                <h1 className="text-h1 font-bold text-white mb-8">
+                  Contributors
+                </h1>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                  <div className="bg-whatsapp-secondaryGreen rounded-lg p-6 shadow-md">
                     {prReport.summary.contributorsAndCodeOwnership.contributors.list.map(
                       (contributor, index) => (
                         <div
                           key={index}
-                          className="flex justify-between items-center mb-2 last:mb-0"
+                          className="flex justify-between items-center mb-4 last:mb-0"
                         >
                           <div className="flex items-center">
-                            <Users className="w-5 h-5 mr-2 text-whatsapp-primaryGreen" />
-                            <span>{contributor.contributor}</span>
+                            <Users className="w-5 h-5 mr-3 text-whatsapp-primaryGreen" />
+                            <span className="font-medium">
+                              {contributor.contributor}
+                            </span>
                           </div>
-                          <div className="flex items-center">
-                            <span className="mr-2">
+                          <div className="flex items-center space-x-3">
+                            <span className="text-sm text-whatsapp-disabledGray">
                               {contributor.commitCount} commits
                             </span>
-                            <div className="w-20 bg-whatsapp-disabledGray rounded-full h-2.5">
+                            <div className="w-24 bg-whatsapp-disabledGray rounded-full h-2">
                               <div
-                                className="bg-whatsapp-primaryGreen h-2.5 rounded-full"
+                                className="bg-whatsapp-primaryGreen h-2 rounded-full transition-all duration-500 ease-out"
                                 style={{
                                   width: `${
                                     (contributor.commitCount / totalCommits) *
@@ -209,7 +216,7 @@ const CodeAnalysisStats = () => {
                       )
                     )}
                   </div>
-                  <div className="bg-whatsapp-secondaryGreen rounded-lg p-4">
+                  <div className="bg-whatsapp-secondaryGreen rounded-lg p-6 shadow-md">
                     <ContributorPieChart data={contributorData} />
                   </div>
                 </div>
@@ -218,22 +225,27 @@ const CodeAnalysisStats = () => {
               {/* Code Churn */}
               {renderCollapsibleCard(
                 'Code Churn',
-                <div>
+                <div className="space-y-4">
                   {prReport.summary.codeChurn.codeChurn.files.map(
                     (file, index) => (
-                      <div
+                      <motion.div
                         key={index}
-                        className="bg-whatsapp-gray rounded-lg p-4 mb-2"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: index * 0.1 }}
+                        className="bg-whatsapp-gray rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow duration-200"
                       >
-                        <h4 className="font-medium mb-2">{file.fileName}</h4>
-                        <p className="text-sm text-whatsapp-disabledGray">
+                        <h4 className="font-medium mb-2 text-whatsapp-primaryGreen">
+                          {file.fileName}
+                        </h4>
+                        <p className="text-sm text-whatsapp-disabledGray mb-2">
                           {file.description}
                         </p>
-                        <p className="text-sm mt-2">
-                          <Activity className="w-4 h-4 inline mr-2 text-whatsapp-primaryGreen" />
+                        <div className="flex items-center text-sm">
+                          <Activity className="w-4 h-4 mr-2 text-whatsapp-primaryGreen" />
                           Modified {file.modificationCount} times
-                        </p>
-                      </div>
+                        </div>
+                      </motion.div>
                     )
                   )}
                 </div>
@@ -242,21 +254,26 @@ const CodeAnalysisStats = () => {
               {/* Complexity Issues */}
               {renderCollapsibleCard(
                 'Complexity Issues',
-                <div>
+                <div className="space-y-4">
                   {prReport.summary.complexityAndDuplication.complexity.files.map(
                     (file, index) => (
-                      <div
+                      <motion.div
                         key={index}
-                        className="bg-whatsapp-gray rounded-lg p-4 mb-2"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: index * 0.1 }}
+                        className="bg-whatsapp-gray rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow duration-200"
                       >
-                        <h4 className="font-medium mb-2">{file.fileName}</h4>
-                        <p className="text-sm text-whatsapp-disabledGray">
+                        <h4 className="font-medium mb-2 text-whatsapp-primaryGreen">
+                          {file.fileName}
+                        </h4>
+                        <p className="text-sm text-whatsapp-disabledGray mb-2">
                           {file.description}
                         </p>
-                        <p className="text-sm mt-2 text-whatsapp-primaryGreen">
+                        <p className="text-sm font-medium text-whatsapp-primaryGreen">
                           {file.functionName}
                         </p>
-                      </div>
+                      </motion.div>
                     )
                   )}
                 </div>
@@ -265,39 +282,48 @@ const CodeAnalysisStats = () => {
               {/* Code Ownership */}
               {renderCollapsibleCard(
                 'Code Ownership',
-                <div>
+                <div className="space-y-4">
                   {prReport.summary.contributorsAndCodeOwnership.codeOwnership.files.map(
                     (file, index) => (
-                      <div
+                      <motion.div
                         key={index}
-                        className="bg-whatsapp-gray rounded-lg p-4 mb-2"
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: index * 0.1 }}
+                        className="bg-whatsapp-gray rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow duration-200"
                       >
-                        <h4 className="font-medium mb-2">{file.fileName}</h4>
+                        <h4 className="font-medium mb-3 text-whatsapp-primaryGreen">
+                          {file.fileName}
+                        </h4>
                         {file.contributors.map((contributor, cIndex) => (
-                          <div key={cIndex} className="ml-4 mb-2">
-                            <p className="text-sm">
-                              <Users className="w-4 h-4 inline mr-2 text-whatsapp-primaryGreen" />
-                              {contributor.contributor} (
-                              {contributor.commitCount} commits)
-                            </p>
-                            <ul className="list-disc list-inside ml-6 text-xs text-whatsapp-disabledGray">
+                          <div key={cIndex} className="mb-3 last:mb-0">
+                            <div className="flex items-center mb-2">
+                              <Users className="w-4 h-4 mr-2 text-whatsapp-primaryGreen" />
+                              <span className="font-medium">
+                                {contributor.contributor}
+                              </span>
+                              <span className="text-sm text-whatsapp-disabledGray ml-2">
+                                ({contributor.commitCount} commits)
+                              </span>
+                            </div>
+                            <ul className="list-none ml-6 space-y-1">
                               {contributor.commitUrls.map((url, uIndex) => (
-                                <li key={uIndex}>
+                                <li key={uIndex} className="text-xs">
                                   <a
                                     href={url}
                                     target="_blank"
                                     rel="noopener noreferrer"
-                                    className="hover:text-whatsapp-primaryGreen"
+                                    className="text-whatsapp-primaryGreen hover:underline flex items-center"
                                   >
-                                    Commit {uIndex + 1}{' '}
-                                    <ExternalLink className="w-3 h-3 inline" />
+                                    Commit {uIndex + 1}
+                                    <ExternalLink className="w-3 h-3 ml-1" />
                                   </a>
                                 </li>
                               ))}
                             </ul>
                           </div>
                         ))}
-                      </div>
+                      </motion.div>
                     )
                   )}
                 </div>
@@ -305,8 +331,11 @@ const CodeAnalysisStats = () => {
             </>
           ) : currentTab == tabs.COMMENTS ? (
             <Comments id={prReport?.repository?.id} prId={prReport.prNumber} />
-          ) : (
+          ) : currentTab == tabs.COMMITS ? (
             <div className="w-[calc(100vw-396px)] flex flex-col gap-y-4 text-white">
+              <h1 className="text-h1 font-bold text-white mb-8">
+                Commits History
+              </h1>
               {prCommits.map((commit, index) => (
                 <React.Fragment key={commit.sha}>
                   {index > 0 && (
@@ -371,7 +400,7 @@ const CodeAnalysisStats = () => {
                     <div className="flex items-center mb-2">
                       <div className="w-full bg-whatsapp-secondaryGreen rounded-full h-2 mr-2">
                         <div
-                          className="bg-green-500 h-2 rounded-full"
+                          className="bg-whatsapp-primaryGreen h-2 rounded-full"
                           style={{
                             width: `${
                               (commit.stats.additions / commit.stats.total) *
@@ -425,6 +454,8 @@ const CodeAnalysisStats = () => {
                 </React.Fragment>
               ))}
             </div>
+          ) : (
+            <CodeOverview />
           )}
         </div>
       ) : null}
@@ -433,11 +464,17 @@ const CodeAnalysisStats = () => {
 };
 
 const StatCard = ({ icon, title, value }) => (
-  <div className="bg-whatsapp-secondaryGreen rounded-lg p-4 flex items-center">
-    <div className="mr-4 text-whatsapp-primaryGreen">{icon}</div>
-    <div>
-      <h3 className="text-lg font-semibold">{value}</h3>
-      <p className="text-sm text-whatsapp-disabledGray">{title}</p>
+  <div className="bg-whatsapp-gray rounded-lg p-6 flex items-center space-x-4 shadow-md hover:shadow-lg transition-all duration-300 ease-in-out transform hover:-translate-y-1 cursor-pointer group">
+    <div className="text-whatsapp-primaryGreen text-3xl group-hover:scale-110 transition-transform duration-300">
+      {icon}
+    </div>
+    <div className="flex-1">
+      <h3 className="text-2xl font-bold text-whatsapp-primaryGreen mb-1 group-hover:text-whatsapp-primaryGreenDarkShade transition-colors duration-300">
+        {value}
+      </h3>
+      <p className="text-sm text-whatsapp-disabledGray group-hover:text-whatsapp-primaryGreen transition-colors duration-300">
+        {title}
+      </p>
     </div>
   </div>
 );

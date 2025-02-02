@@ -13,6 +13,11 @@ export const usePullRequestStore = create((set, get) => ({
   totalCount: 0,
   currentPage: 1,
   totalPages: 0,
+  reportTabs: {
+    CONTRIBUTORS: 'Contributors',
+    COMMENTS: 'Comments',
+    COMMITS: 'Commits',
+  },
 
   prReport: {
     summary: {
@@ -113,7 +118,13 @@ export const usePullRequestStore = create((set, get) => ({
     try {
       let report = await FetchPrReport(id);
       let commits = await FetchPrCommits(report.repository.id, report.prNumber);
-      set({ prReport: report, prCommits: commits });
+      set((state) => ({
+        prReport: report,
+        prCommits: commits,
+        ...(report.codeReview && {
+          reportTabs: { ...state.reportTabs, CODE_OVERVIEW: 'Code Overview' },
+        }),
+      }));
     } catch (error) {}
   },
 
