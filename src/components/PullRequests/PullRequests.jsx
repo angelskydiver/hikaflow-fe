@@ -113,7 +113,7 @@ const PullRequests = ({
     <div className="w-[calc(100vw-366px)]">
       {data.length ? (
         <>
-          <h1 className="text-[22px] font-semibold my-4 text-white">{title}</h1>
+          <h1 className="text-h1 font-bold text-white mb-8">{title}</h1>
           <div className="mb-[50px]">
             <Table
               columns={columns}

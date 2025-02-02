@@ -75,7 +75,6 @@ const Sidebar = (props) => {
         ) : null}
       </div>
       <div className="flex-grow h-full overflow-y-auto scroll-bar p-2 flex flex-col gap-y-2">
-        {console.log('repositories:: ', repositories)}
         {repositories?.map((data, index) => (
           <>
             <div className="p-2 flex gap-x-2 items-end">
