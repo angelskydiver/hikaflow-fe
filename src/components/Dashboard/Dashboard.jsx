@@ -10,6 +10,7 @@ import { IdentifierType } from '../../config/constants/identifier';
 import { usePullRequestStore } from '../../store/pullRequests';
 import { useRepositoryStore } from '../../store/repository';
 import { Header } from '../Header/Header';
+import NoRepoFound from '../NoRepoFound/NoRepoFound';
 import { PullRequests } from '../PullRequests/PullRequests';
 import { useAuthStore } from './../../store/auth';
 export const InfoCard = ({ title, value, icon }) => (
@@ -26,7 +27,8 @@ export const InfoCard = ({ title, value, icon }) => (
 const Dashboard = (props) => {
   let { registerCred } = useAuthStore();
   let { recentPullRequests, fetchRecentPullRequests } = usePullRequestStore();
-  let { dashboardStats, fetchRepositoryStats } = useRepositoryStore();
+  let { repositories, dashboardStats, fetchRepositoryStats } =
+    useRepositoryStore();
 
   const [searchParams, setSearchParams] = useSearchParams();
   const navigate = useNavigate();
@@ -85,7 +87,12 @@ const Dashboard = (props) => {
         />
 
         <div className="col-span-4">
-          <PullRequests data={recentPullRequests} />
+          {repositories.length &&
+          repositories[0].organizationRepositories.length ? (
+            <PullRequests data={recentPullRequests} />
+          ) : (
+            <NoRepoFound />
+          )}
         </div>
       </div>
     </div>
