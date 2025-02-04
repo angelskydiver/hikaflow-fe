@@ -78,7 +78,6 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
   };
 
   const selectRepository = async (selectedRepo) => {
-    console.log('selectedRepo: ', selectedRepo);
     setSelectedRepository(() => selectedRepo);
     await fetchGithubRepositoryBranches({
       owner: selectedRepo.owner,
@@ -109,11 +108,13 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
 
   const filterOrganizations = (inputValue = '') => {
     if (!inputValue.length) {
-      return repositoriesMapping;
+      return repositoriesMapping?.filter((data) => data.isAdmin);
     }
-    return repositoriesMapping.filter((data) =>
-      data.label.toLowerCase().includes(inputValue.toLowerCase())
-    );
+    return repositoriesMapping
+      ?.filter((data) => data.isAdmin)
+      ?.filter((data) =>
+        data.label.toLowerCase().includes(inputValue.toLowerCase())
+      );
   };
 
   const loadOrganizationOptions = (inputValue, callback) => {

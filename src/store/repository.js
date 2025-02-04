@@ -25,6 +25,7 @@ export const useRepositoryStore = create((set, get) => ({
       set({
         repositories,
         repositoriesMapping: repositories.map((data) => ({
+          isAdmin: data.isAdmin,
           label: data.name,
           value: data.id,
         })),
