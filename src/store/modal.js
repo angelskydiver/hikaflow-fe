@@ -11,7 +11,6 @@ export const useModalStore = create((set, get) => ({
   prReport: null,
 
   handleRegisterRepositoryModal(value) {
-    console.log('value', value);
     set({ showRegisterRepositoryModal: value });
   },
 
@@ -28,7 +27,6 @@ export const useModalStore = create((set, get) => ({
   },
 
   setPrSummary(value) {
-    console.log('from store: ', value);
     set({ prSummary: value });
   },
 
@@ -37,7 +35,6 @@ export const useModalStore = create((set, get) => ({
   },
 
   setPrReport(value) {
-    console.log('from store: ', value);
     set({ prReport: value });
   },
 }));
