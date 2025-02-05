@@ -1,5 +1,8 @@
 import { create } from 'zustand';
-import { CommentStatusMapping } from '../config/constants/comment';
+import {
+  CommentStatusMapping,
+  CommentTypeMapping,
+} from '../config/constants/comment';
 import { FetchRepositoryComments } from '../service/comment';
 
 export const useCommentStore = create((set, get) => ({
@@ -13,6 +16,7 @@ export const useCommentStore = create((set, get) => ({
       set({
         comments: comments.map((data) => ({
           ...data,
+          type: CommentTypeMapping[data.type],
           status: CommentStatusMapping[data.status],
         })),
         commentCount,

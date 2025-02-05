@@ -7,6 +7,18 @@ const columns = [
   {
     header: 'Content',
     accessorKey: 'content',
+    cell: ({ row }) => (
+      <div>
+        <div
+          className="text-white cursor-pointer"
+          title={row.original.content.length > 30 ? row.original.content : ''}
+        >
+          {row.original.content.length > 30
+            ? `${row.original.content.slice(0, 30)}...`
+            : row.original.content}
+        </div>
+      </div>
+    ),
   },
   {
     header: 'Status',
@@ -17,12 +29,28 @@ const columns = [
     accessorKey: 'severity',
   },
   {
+    header: 'Type',
+    accessorKey: 'type',
+  },
+  {
     header: 'Line',
     accessorKey: 'line',
   },
   {
     header: 'File',
     accessorKey: 'file',
+    cell: ({ row }) => (
+      <div>
+        <div
+          className="text-white cursor-pointer"
+          title={row.original.file.length > 30 ? row.original.file : ''}
+        >
+          {row.original.file.length > 30
+            ? `${row.original.file.slice(0, 30)}...`
+            : row.original.file}
+        </div>
+      </div>
+    ),
   },
   {
     header: 'Issue',
