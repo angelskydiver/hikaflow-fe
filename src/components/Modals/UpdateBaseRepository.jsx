@@ -62,7 +62,7 @@ const UpdateBaseRepository = ({ isOpen, onRequestClose }) => {
   let { id } = useParams();
 
   useEffect(() => {
-    if (selectedRepoInfo) {
+    if (selectedRepoInfo && isOpen) {
       fetchGithubRepositoryBranches({
         owner: selectedRepoInfo?.owner,
         repo: selectedRepoInfo?.name,

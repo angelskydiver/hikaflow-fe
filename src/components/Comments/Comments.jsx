@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { useCommentStore } from '../../store/comment';
+import { usePullRequestStore } from '../../store/pullRequests';
 import { NoRecordFound } from '../NotFound/NotFound';
+import { Select } from '../Select/Select';
 import Table from '../Table/Table';
 
 const columns = [
@@ -62,7 +64,12 @@ const columns = [
   // },
 ];
 
-const Comments = ({ title = 'Recent Comments', id, prId = null }) => {
+const Comments = ({
+  title = 'Recent Comments',
+  id,
+  prId = null,
+  dropDown = false,
+}) => {
   const darkTheme = {
     tableWrapper: 'overflow-x-auto bg-whatsapp-gray rounded-md overflow-hidden',
     tableStyle: 'min-w-full divide-y divide-whatsapp-secondaryGreen',
@@ -74,12 +81,21 @@ const Comments = ({ title = 'Recent Comments', id, prId = null }) => {
   };
 
   let { comments, commentCount, fetchRepositoryComments } = useCommentStore();
+  let { fetchPullRequests, pullRequests } = usePullRequestStore();
 
   let [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
+  const [selectedPullRequest, setSelectedPullRequest] = useState(null);
 
   useEffect(() => {
     handleComponentMound();
+    if (dropDown) {
+      fetchPullRequests({
+        repositoryId: id,
+        pageNumber: 1,
+        pageSize: 150,
+      });
+    }
   }, [id]);
 
   let handleComponentMound = async () => {
@@ -96,7 +112,8 @@ const Comments = ({ title = 'Recent Comments', id, prId = null }) => {
     setCurrentPage(() => newPage);
     await fetchRepositoryComments({
       repositoryId: id,
-      ...(prId && { prId: prId }),
+      ...(prId ||
+        (selectedPullRequest && { prId: prId || selectedPullRequest.value })),
       currentPage: newPage,
       pageSize: pageSize,
     });
@@ -107,20 +124,59 @@ const Comments = ({ title = 'Recent Comments', id, prId = null }) => {
     setCurrentPage(() => newPage);
     await fetchRepositoryComments({
       repositoryId: id,
-      ...(prId && { prId: prId }),
+      ...(prId ||
+        (selectedPullRequest && { prId: prId || selectedPullRequest.value })),
       currentPage: newPage,
       pageSize: pageSize,
     });
   }
 
+  const filterPullRequests = (inputValue = '') => {
+    if (!inputValue.length) {
+      return pullRequests.map((data) => ({
+        label: data.prTitle,
+        value: data.prNumber,
+      }));
+    }
+    return pullRequests
+      .filter((data) =>
+        data.prTitle.toLowerCase().includes(inputValue.toLowerCase())
+      )
+      .map((data) => ({ label: data.prTitle, value: data.prNumber }));
+  };
+
+  const loadOptions = (inputValue, callback) => {
+    callback(filterPullRequests(inputValue));
+  };
+
+  const selectRepository = async (selectedPr) => {
+    setSelectedPullRequest(() => selectedPr);
+    await fetchRepositoryComments({
+      repositoryId: id,
+      ...(selectedPr.value && { prId: selectedPr.value }),
+      pageSize: pageSize,
+      currentPage: 1,
+    });
+    setCurrentPage(1);
+  };
+
   return (
     <div className="w-[calc(100vw-366px)]">
-      {/* <h1 className="text-2xl font-bold mb-4">Default Theme Table</h1>
-      <Table columns={columns} data={data} /> */}
-
       {comments.length ? (
         <>
-          <h1 className="text-h1 font-bold text-white mb-8">{title}</h1>
+          <div className="flex items-center justify-between mb-8">
+            <h1 className="text-h1 font-bold text-white">{title}</h1>
+            {dropDown ? (
+              <div className="w-[300px]">
+                <Select
+                  placeholder="Select Pull Request"
+                  defaultOptions={filterPullRequests('')}
+                  loadOptions={loadOptions}
+                  handleAttendees={selectRepository}
+                />
+              </div>
+            ) : null}
+          </div>
           <div className="">
             <Table
               columns={columns}

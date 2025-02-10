@@ -11,7 +11,6 @@ export const useCommentStore = create((set, get) => ({
 
   async fetchRepositoryComments(params) {
     try {
-      console.log('Fetching comments');
       let { comments, commentCount } = await FetchRepositoryComments(params);
       set({
         comments: comments.map((data) => ({

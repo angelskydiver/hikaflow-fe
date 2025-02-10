@@ -4,10 +4,12 @@ import {
   FetchGithubRepositories,
   FetchGithubRepositoryBranches,
   FetchRepositoryInfo,
+  GetRepositorySettings,
   GetRepositoryStatsById,
   RegisterRepository,
   RepositoryStats,
   UpdateRepository,
+  UpdateRepositorySettings,
 } from '../service/repository';
 
 export const useRepositoryStore = create((set, get) => ({
@@ -18,6 +20,8 @@ export const useRepositoryStore = create((set, get) => ({
   gitHubRepositoryBranches: [],
   selectedRepoInfo: null,
   repositoryStats: null,
+  repositorySettingsDB: [],
+  repositorySettings: [],
 
   async accountRepositories() {
     try {
@@ -118,5 +122,57 @@ export const useRepositoryStore = create((set, get) => ({
       console.log(error);
       throw error;
     }
+  },
+
+  async getRepositorySettings(repositoryId) {
+    let repositorySettings = await GetRepositorySettings(repositoryId);
+
+    set({
+      repositorySettingsDB: repositorySettings,
+      repositorySettings: get().groupByCategory(repositorySettings),
+    });
+    return get().groupByCategory(repositorySettings);
+  },
+
+  async updateRepositorySettings(id) {
+    let updatedSettings = get().repositorySettingsDB.map((data) =>
+      data.id === id ? { ...data, active: !data.active } : data
+    );
+    set({
+      repositorySettings: get().groupByCategory(updatedSettings),
+    });
+    return await UpdateRepositorySettings(id);
+  },
+
+  groupByCategory(elements) {
+    const grouped = [];
+
+    // Iterate through each element to group them by category
+    elements.forEach((element) => {
+      // Check if the category already exists in the grouped array
+      let categoryGroup = grouped.find(
+        (group) => group.category === element.category
+      );
+
+      if (!categoryGroup) {
+        // If the category doesn't exist, create a new group
+        categoryGroup = {
+          category: element.category,
+          settings: [],
+        };
+        grouped.push(categoryGroup);
+      }
+
+      // Add the current element's key, description, and active to the settings array
+      categoryGroup.settings.push({
+        ...element,
+        key: element.key,
+        description: element.description,
+        active: element.active,
+        icon: 'getIconForCategory(element.category)', // Dummy icon generator function
+      });
+    });
+
+    return grouped;
   },
 }));
