@@ -39,5 +39,5 @@ module.exports = {
       borderRadius: {},
     },
   },
-  plugins: [],
+  plugins: [require('@tailwindcss/typography')],
 };

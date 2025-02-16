@@ -80,8 +80,11 @@ const PrSummaryModal = ({ isOpen, onRequestClose }) => {
       parentSelector={() => document.querySelector('#root')}
     >
       <div className="flex flex-col gap-y-4">
-        <div className="max-h-[70vh] overflow-y-auto scroll-bar">
-          <ReactMarkdown children={prSummary} />
+        <div className="max-h-[70vh] overflow-y-auto scroll-bar text-gray-200">
+          <ReactMarkdown
+            className="prose prose-invert text-white"
+            children={prSummary}
+          />
         </div>
 
         <button

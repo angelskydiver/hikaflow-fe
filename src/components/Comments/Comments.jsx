@@ -112,8 +112,9 @@ const Comments = ({
     setCurrentPage(() => newPage);
     await fetchRepositoryComments({
       repositoryId: id,
-      ...(prId ||
-        (selectedPullRequest && { prId: prId || selectedPullRequest.value })),
+      ...((prId || selectedPullRequest) && {
+        prId: prId || selectedPullRequest.value,
+      }),
       currentPage: newPage,
       pageSize: pageSize,
     });
@@ -124,8 +125,9 @@ const Comments = ({
     setCurrentPage(() => newPage);
     await fetchRepositoryComments({
       repositoryId: id,
-      ...(prId ||
-        (selectedPullRequest && { prId: prId || selectedPullRequest.value })),
+      ...((prId || selectedPullRequest) && {
+        prId: prId || selectedPullRequest.value,
+      }),
       currentPage: newPage,
       pageSize: pageSize,
     });

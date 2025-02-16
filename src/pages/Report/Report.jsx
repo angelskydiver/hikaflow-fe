@@ -16,6 +16,7 @@ import { useParams } from 'react-router-dom';
 import ContributorPieChart from '../../components/Charts/ContibutorPieCharts';
 import { CodeOverview } from '../../components/CodeOverview/CodeOverview';
 import { Comments } from '../../components/Comments/Comments';
+import { useModalStore } from '../../store/modal';
 import { usePullRequestStore } from '../../store/pullRequests';
 
 const getTimeDifference = (laterDate, earlierDate) => {
@@ -41,6 +42,8 @@ const CodeAnalysisStats = () => {
     fetchPrReport,
     fetchPrCommits,
   } = usePullRequestStore();
+
+  let { setPrSummary, handlePrSummaryModal } = useModalStore();
   const [measureCriteria, setMeasureCriteria] = useState('commits');
   const [currentTab, setCurrentTab] = useState(tabs.CONTRIBUTORS);
   const [underlineStyle, setUnderlineStyle] = useState({ left: 0, width: 0 });
@@ -81,6 +84,10 @@ const CodeAnalysisStats = () => {
     setExpandedCards((prev) => ({ ...prev, [cardName]: !prev[cardName] }));
   };
 
+  const handleSummaryModal = (data) => {
+    setPrSummary(data.Summary);
+    handlePrSummaryModal(true);
+  };
   const renderCollapsibleCard = (title, content) => (
     <div className="bg-whatsapp-secondaryGreen rounded-lg overflow-hidden shadow-md mb-6">
       <button
@@ -429,26 +436,44 @@ const CodeAnalysisStats = () => {
                         {commit.stats.deletions} --
                       </span>
                     </div>
-                    <div>
-                      <h4 className="font-medium text-sm mb-1 text-whatsapp-primaryGreen">
-                        Files Changed:
-                      </h4>
-                      <ul className="list-disc list-inside text-xs space-y-1">
-                        {commit.files.map((file) => (
-                          <li
-                            key={file.filename}
-                            className="text-whatsapp-disabledGray"
-                          >
-                            {file.filename}
-                            <span className="text-green-500 ml-1">
-                              +{file.additions}
-                            </span>
-                            <span className="text-red-500 ml-1">
-                              -{file.deletions}
-                            </span>
-                          </li>
-                        ))}
-                      </ul>
+                    <div className="flex justify-between items-center">
+                      <div>
+                        <h4 className="font-medium text-sm mb-1 text-whatsapp-primaryGreen">
+                          Files Changed:
+                        </h4>
+                        <ul className="list-disc list-inside text-xs space-y-1">
+                          {commit.files.map((file) => (
+                            <li
+                              key={file.filename}
+                              className="text-whatsapp-disabledGray"
+                            >
+                              {file.filename}
+                              <span className="text-green-500 ml-1">
+                                +{file.additions}
+                              </span>
+                              <span className="text-red-500 ml-1">
+                                -{file.deletions}
+                              </span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                      {prReport?.commitSummary.find(
+                        (data) => data.commitId == commit.sha
+                      ) ? (
+                        <div
+                          onClick={() =>
+                            handleSummaryModal(
+                              prReport?.commitSummary.find(
+                                (data) => data.commitId == commit.sha
+                              )?.summary
+                            )
+                          }
+                          className="text-whatsapp-primaryGreen hover:underline cursor-pointer"
+                        >
+                          Commit Summary
+                        </div>
+                      ) : null}
                     </div>
                   </div>
                 </React.Fragment>
