@@ -88,3 +88,29 @@ export const UpdateRepository = async (repositoryId, payload) => {
     throw error;
   }
 };
+
+export const GetRepositorySettings = async (repositoryId) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/repository/settings/${repositoryId}`,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
+
+export const UpdateRepositorySettings = async (settingId) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Put(
+      `${baseUrl}/repository/updateRepositorySettings/${settingId}`,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
