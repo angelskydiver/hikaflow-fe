@@ -436,7 +436,7 @@ const CodeAnalysisStats = () => {
                         {commit.stats.deletions} --
                       </span>
                     </div>
-                    <div className="flex justify-between items-center">
+                    <div className="flex justify-between items-end">
                       <div>
                         <h4 className="font-medium text-sm mb-1 text-whatsapp-primaryGreen">
                           Files Changed:

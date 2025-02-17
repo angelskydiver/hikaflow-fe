@@ -68,7 +68,7 @@ const UpdateBaseRepository = ({ isOpen, onRequestClose }) => {
         repo: selectedRepoInfo?.name,
       });
     }
-  }, [JSON.stringify(selectedRepoInfo)]);
+  }, [JSON.stringify(selectedRepoInfo), isOpen]);
 
   const filterBranches = (inputValue = '') => {
     if (!inputValue.length) {
