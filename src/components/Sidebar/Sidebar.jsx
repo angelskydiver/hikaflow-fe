@@ -1,6 +1,7 @@
 import { Building2, LogOut, PlusIcon } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
+import HikaflowLogo from '../../assets/png/hikaflowLogo.png';
 import { useAuthStore } from '../../store/auth';
 import { useModalStore } from '../../store/modal';
 import { useOrganizationStore } from '../../store/organization';
@@ -62,7 +63,8 @@ const Sidebar = (props) => {
         to={`/`}
         className="p-4 text-[22px] font-semibold text-whatsapp-primaryGreen cursor-pointer"
       >
-        Hikaflow
+        <img className="w-[150px] ml-[-20px] mb-[-30px]" src={HikaflowLogo} />
+        {/* Hikaflow */}
       </Link>
       <div className="p-4 flex items-center justify-between">
         <div className="text-[18px] font-semibold text-white">Projects</div>
