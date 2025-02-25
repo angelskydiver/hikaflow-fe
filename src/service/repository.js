@@ -31,10 +31,10 @@ export const GetRepositoryStatsById = async (id) => {
   }
 };
 
-export const FetchGithubRepositories = async () => {
+export const FetchGithubRepositories = async (params) => {
   try {
     let { Authorization } = UserCredentials();
-    return await Get(`${baseUrl}/repository/github`, Authorization);
+    return await Get(`${baseUrl}/repository/github`, Authorization, params);
   } catch (error) {
     throw error;
   }

@@ -47,7 +47,7 @@ const Login = (props) => {
             Register Now
           </Link>
         </div>
-        <div className="h-[240px] flex flex-col gap-y-1">
+        <div className="h-[240px] flex flex-col gap-y-5">
           <FlexibleInput
             placeholder="Email"
             type="email"

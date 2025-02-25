@@ -28,11 +28,19 @@ export const useRepositoryStore = create((set, get) => ({
       let { repositories } = await AccountRepositories();
       set({
         repositories,
-        repositoriesMapping: repositories.map((data) => ({
-          isAdmin: data.isAdmin,
-          label: data.name,
-          value: data.id,
-        })),
+        repositoriesMapping: repositories.find((data) => data.role == 'ADMIN')
+          ? [
+              {
+                isAdmin: true,
+                label: repositories.find((data) => data.role == 'ADMIN').name,
+                value: repositories.find((data) => data.role == 'ADMIN').id,
+              },
+            ]
+          : repositories.map((data) => ({
+              isAdmin: data.isAdmin,
+              label: data.name,
+              value: data.id,
+            })),
       });
     } catch (error) {
       console.log(error);
@@ -60,10 +68,9 @@ export const useRepositoryStore = create((set, get) => ({
     }
   },
 
-  async fetchGithubRepositories() {
+  async fetchGithubRepositories(params) {
     try {
-      let repositories = await FetchGithubRepositories();
-      console.log('repositories: ', repositories);
+      let repositories = await FetchGithubRepositories(params);
       if (!repositories) return;
       set({
         githubRepositories: repositories.repositories.map((data) => ({

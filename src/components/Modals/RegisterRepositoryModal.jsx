@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import ReactModal from 'react-modal';
 import { GitProvider } from '../../config/constants/gitProviders';
+import { useOrganizationStore } from '../../store/organization';
 import { useRepositoryStore } from '../../store/repository';
 import Button from '../Button/Button';
 import { Select } from '../Select/Select';
@@ -44,6 +45,7 @@ const customMobileStyles = {
 };
 
 const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
+  const { organizationId } = useOrganizationStore();
   let {
     repositoriesMapping,
     gitHubRepositoryBranches,
@@ -59,7 +61,7 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
   const [selectedOrganization, setSelectedOrganization] = useState(null);
 
   useEffect(() => {
-    fetchGithubRepositories();
+    fetchGithubRepositories({ organizationId });
   }, [isOpen]);
 
   const filterRepositories = (inputValue = '') => {
@@ -82,6 +84,7 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
     await fetchGithubRepositoryBranches({
       owner: selectedRepo.owner,
       repo: selectedRepo.name,
+      organizationId,
     });
     // githubRepositories.find((data) => data.ame === selectedRepo.label)
   };
@@ -204,7 +207,7 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
         <div className="">
           <Button
             text={'Connect Repository'}
-            buttonClasses={`w-full py-2 text-white`}
+            buttonClasses={`w-full py-2 text-white flex justify-center items-center`}
             disabled={
               !selectedBranch || !selectedRepository || !selectedOrganization
             }

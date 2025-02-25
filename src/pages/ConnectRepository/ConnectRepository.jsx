@@ -8,7 +8,10 @@ export function GitConnect() {
   let connectToGithub = () => {
     setConnectingToGithub(true);
 
+    // window.location.hostname based
+
     window.location.href = `https://github.com/apps/hikaflow`;
+    // window.location.href = `https://github.com/apps/hikaflow-test-app`;
 
     setTimeout(() => {
       setConnectingToGithub(false);

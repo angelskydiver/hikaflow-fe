@@ -2,6 +2,7 @@ import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import ReactModal from 'react-modal';
 import { useParams } from 'react-router-dom';
+import { useOrganizationStore } from '../../store/organization';
 import { useRepositoryStore } from '../../store/repository';
 import Button from '../Button/Button';
 import { Select } from '../Select/Select';
@@ -53,6 +54,7 @@ const UpdateBaseRepository = ({ isOpen, onRequestClose }) => {
     accountRepositories,
     updateRepository,
   } = useRepositoryStore();
+  let { organizationId } = useOrganizationStore();
 
   let { selectedRepoInfo } = useRepositoryStore();
 
@@ -66,6 +68,7 @@ const UpdateBaseRepository = ({ isOpen, onRequestClose }) => {
       fetchGithubRepositoryBranches({
         owner: selectedRepoInfo?.owner,
         repo: selectedRepoInfo?.name,
+        organizationId,
       });
     }
   }, [JSON.stringify(selectedRepoInfo), isOpen]);
@@ -144,7 +147,7 @@ const UpdateBaseRepository = ({ isOpen, onRequestClose }) => {
         <div className="">
           <Button
             text={'Connect Repository'}
-            buttonClasses={`w-full py-2 text-white`}
+            buttonClasses={`w-full py-2 text-white flex justify-center items-center`}
             disabled={
               !selectedBranch || selectedRepoInfo.name == selectedBranch.name
             }

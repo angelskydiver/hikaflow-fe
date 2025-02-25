@@ -39,3 +39,28 @@ export const AcceptInvitation = async (id) => {
     console.log(error);
   }
 };
+
+export const InviteUserToOrganization = async (payload) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Post(
+      `${baseUrl}/organization/invite/user`,
+      payload,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+  }
+};
+
+export const GetOrganizationInvitations = async (id) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/organization/invitations/${id}`,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+  }
+};
