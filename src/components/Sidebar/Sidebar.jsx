@@ -124,15 +124,19 @@ const Sidebar = (props) => {
             {showDD && (
               <div className="absolute bottom-[100%] left-[100%] w-full bg-whatsapp-secondaryGreen p-3 rounded-md">
                 <ul className="flex flex-col gap-y-3">
-                  <Link
-                    to={'/collaborators'}
-                    className="text-[14px] font-semibold flex justify-start items-center"
-                  >
-                    <Users />
-                    <div className=" hover:text-whatsapp-primaryGreen w-full">
-                      Collaborators
-                    </div>
-                  </Link>
+                  {role !== 'MEMBER' ? (
+                    <Link
+                      to={'/collaborators'}
+                      className="text-[14px] font-semibold flex justify-start items-center"
+                    >
+                      <Users />
+                      <div className=" hover:text-whatsapp-primaryGreen w-full">
+                        Collaborators
+                      </div>
+                    </Link>
+                  ) : (
+                    <></>
+                  )}
                   <div
                     onClick={handleLogout}
                     className="text-[14px] font-semibold flex justify-start items-center"
