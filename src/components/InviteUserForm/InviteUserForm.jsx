@@ -3,6 +3,7 @@ import { Plus, Send, Trash2 } from 'lucide-react';
 import { useState } from 'react';
 
 import React from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Error, Success } from '../../config/helpers/toast-helper';
 import { useOrganizationStore } from '../../store/organization';
 import Button from '../Button/Button';
@@ -15,6 +16,8 @@ export function InviteUsersForm() {
   const [users, setUsers] = useState([
     { id: 1, name: '', email: '', role: '' },
   ]);
+
+  const navigate = useNavigate();
 
   const addUser = (e) => {
     e.preventDefault();
@@ -53,8 +56,6 @@ export function InviteUsersForm() {
       return;
     }
 
-    console.log('Invitations sent:', users);
-
     let payload = {
       users: users,
       organizationId: organizationId,
@@ -63,9 +64,10 @@ export function InviteUsersForm() {
     await inviteUserToOrganization(payload);
     setUsers([{ id: 1, name: '', email: '', role: '' }]);
     Success('Invitations sent successfully');
+    navigate('/');
   };
 
-  let roleOptions = () => {
+  let roleOptions = (inputValue) => {
     return [
       { label: 'Manager', value: 'MANAGER' },
       { label: 'Member', value: 'MEMBER' },
@@ -78,6 +80,10 @@ export function InviteUsersForm() {
     } catch (error) {
       console.log(error);
     }
+  };
+
+  const handleRoleChange = (id, selectedRole) => {
+    updateUser(id, 'role', selectedRole);
   };
 
   return (
@@ -116,11 +122,12 @@ export function InviteUsersForm() {
                 <Select
                   placeholder="Role*"
                   defaultOptions={roleOptions()}
-                  loadOptions={roleOptions()}
-                  handleAttendees={() =>
-                    updateUser(user.id, 'role', selectRole)
+                  loadOptions={roleOptions}
+                  handleAttendees={(selectedOption) =>
+                    handleRoleChange(user.id, selectedOption.value)
                   }
                 />
+                {/* handleAttendees={selectRole} */}
                 {users.length > 1 && (
                   <Button
                     icon={Trash2}
