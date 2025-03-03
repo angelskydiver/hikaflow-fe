@@ -32,10 +32,15 @@ const VerifyAccount = (props) => {
   let handleVerifyAccount = async () => {
     try {
       setLoading(true);
-      let { success } = await verifyAccount({ code, email: email });
+      let { success, isInvited } = await verifyAccount({ code, email: email });
+
       setLoading(false);
       if (!success) return;
-      navigate('/connect/gitRepository');
+      if (isInvited.isInvited && isInvited.isInvited.status === 'pending') {
+        navigate(`/organization/invitation/${isInvited.organizationId}`);
+      } else {
+        navigate('/connect/gitRepository');
+      }
     } catch (error) {
       console.log(error);
       throw error;

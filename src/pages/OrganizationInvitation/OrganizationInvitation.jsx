@@ -17,7 +17,7 @@ const OrganizationInvite = () => {
 
   useEffect(() => {
     if (!localStorage.getItem('accessToken')) {
-      localStorage.setItem('redirectUrl', fullURL);
+      // localStorage.setItem('redirectUrl', fullURL);
       navigate('/auth/login');
     }
   }, []);
