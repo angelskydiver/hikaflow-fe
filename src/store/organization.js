@@ -26,7 +26,6 @@ export const useOrganizationStore = create((set, get) => ({
   organizationExist: async () => {
     try {
       let resp = await OrganizationExist();
-      console.log('pink response', resp);
       set({
         isOrganizationExist: resp.organizationExist,
         organizationId: resp.organizationId,

@@ -96,11 +96,9 @@ const PRReportModal = ({ isOpen, onRequestClose }) => {
               )}
               <p>
                 Complexity Percentage:{' '}
-                {
-                  prReport.summary.complexityAndDuplication.complexity
-                    .percentage
-                }
-                %
+                {/* {prReport?.summary?.complexityAndDuplication?.complexity
+                  ?.percentage || 0} */}{' '}
+                0 %
               </p>
 
               <h3
@@ -114,11 +112,9 @@ const PRReportModal = ({ isOpen, onRequestClose }) => {
               </h3>
               <p>
                 Duplication Percentage:{' '}
-                {
-                  prReport.summary.complexityAndDuplication.duplication
-                    .percentage
-                }
-                %
+                {/* {prReport?.summary?.complexityAndDuplication?.duplication
+                  ?.percentage || 0} */}{' '}
+                0 %
               </p>
 
               <h3

@@ -4,17 +4,27 @@ import { useState } from 'react';
 
 export function GitConnect() {
   let [connectingToGithub, setConnectingToGithub] = useState(false);
+  let [connectingToBitbucket, setConnectingToBitbucket] = useState(false);
 
   let connectToGithub = () => {
     setConnectingToGithub(true);
-
-    // window.location.hostname based
 
     window.location.href = `https://github.com/apps/hikaflow`;
     // window.location.href = `https://github.com/apps/hikaflow-test-app`;
 
     setTimeout(() => {
       setConnectingToGithub(false);
+    }, 5000);
+  };
+
+  let connectToBitbucket = () => {
+    setConnectingToBitbucket(true);
+
+    let accountId = localStorage.getItem('accountId');
+    window.location.href = `https://bitbucket.org/site/addons/authorize?addon_key=hikaflow-app&redirect_uri=https://bitbucket.hikaflow.com/bitbucket-success?accountId=${accountId}`;
+
+    setTimeout(() => {
+      setConnectingToBitbucket(false);
     }, 5000);
   };
   return (
@@ -37,8 +47,12 @@ export function GitConnect() {
             <span>Connect with GitHub</span>
           </div>
           <div
-            className="w-full bg-gray-700 rounded-md flex items-center lg:w-auto px-8 py-3 text-lg"
-            disabled
+            className={`w-full ${
+              !connectingToBitbucket
+                ? 'bg-whatsapp-primaryGreen hover:scale-105'
+                : 'bg-gray-700'
+            } cursor-pointer rounded-md flex items-center text-[#fafbfc] lg:w-auto px-8 py-3 text-lg transition-all duration-300 ease-in-out`}
+            onClick={connectToBitbucket}
           >
             <FileCode2 className="mr-2 h-5 w-5" />
             <span>Connect with Bitbucket</span>

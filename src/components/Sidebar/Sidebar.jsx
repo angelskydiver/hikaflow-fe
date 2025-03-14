@@ -122,7 +122,7 @@ const Sidebar = (props) => {
             </div>
 
             {showDD && (
-              <div className="absolute bottom-[100%] left-[100%] w-full bg-whatsapp-secondaryGreen p-3 rounded-md">
+              <div className="absolute bottom-[100%] left-[100%] z-[11] w-full bg-whatsapp-secondaryGreen p-3 rounded-md">
                 <ul className="flex flex-col gap-y-3">
                   {role !== 'MEMBER' ? (
                     <Link

@@ -9,3 +9,14 @@ export const CommentTypeMapping = {
   ISSUE: '🟡Codebase Issues',
   NOT_TRACKED: '-',
 };
+
+export const DuplicatedCodeType = {
+  IDENTICAL: '🟡Identical Code',
+  DUPLICATE: '🔴Duplicate Code',
+  NOT_TRACKED: '-',
+};
+
+export const CommentRequestType = {
+  CODE_ISSUES: 'code_issues',
+  SECURITY_ISSUES: 'security_issues',
+};

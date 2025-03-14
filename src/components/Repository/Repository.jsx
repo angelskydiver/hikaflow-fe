@@ -1,8 +1,11 @@
 import { motion } from 'framer-motion';
+import { Copy, Shield, Sparkles } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { CommentRequestType } from '../../config/constants/comment';
 import { useRepositoryStore } from '../../store/repository';
 import { Comments } from '../Comments/Comments';
+import { DuplicatedCode } from '../DuplicatedCodeTable/DuplicatedCodeTable';
 import { PullRequests } from '../PullRequests/PullRequests';
 import SettingsPage from '../RepositorySettings/RepositorySettings';
 import { RepositoryHeader } from './RepositoryHeader';
@@ -10,7 +13,9 @@ import { RepositoryOverview } from './RepositoryOverview';
 
 const tabs = {
   Overview: 'Overview',
-  Comments: 'Comments',
+  CodeIssues: 'Code Issues',
+  SecurityIssues: 'Security Issues',
+  DuplicateCode: 'Duplicate Code',
   Settings: 'Settings',
 };
 const Repository = (props) => {
@@ -80,9 +85,45 @@ const Repository = (props) => {
             <PullRequests />
           </>
         ) : null}
-        {currentTab === 'Comments' ? (
+        {currentTab === 'Code Issues' ? (
           <>
-            <Comments id={id} dropDown={true} />
+            <Comments
+              issueType={CommentRequestType.CODE_ISSUES}
+              title="Code Issues"
+              id={id}
+              dropDown={true}
+              noRecordFoundDescription="Amazing work! Your code is clean and follows best practices."
+              noRecordFoundTitle="Code Excellence!"
+              icon={Sparkles}
+            />
+          </>
+        ) : null}
+
+        {currentTab === 'Security Issues' ? (
+          <>
+            <Comments
+              issueType={CommentRequestType.SECURITY_ISSUES}
+              title="Security Issues"
+              id={id}
+              dropDown={true}
+              noRecordFoundDescription="Security check complete - your code is well-protected!"
+              noRecordFoundTitle="Security Fortress!"
+              icon={Shield}
+            />
+          </>
+        ) : null}
+
+        {currentTab === 'Duplicate Code' ? (
+          <>
+            <DuplicatedCode
+              issueType={CommentRequestType.SECURITY_ISSUES}
+              title="Duplicate Code"
+              id={id}
+              dropDown={true}
+              noRecordFoundDescription="Great news! Our analysis did not detect any duplicated code. Your codebase is clean and maintainable."
+              noRecordFoundTitle="No Duplication Detected!"
+              icon={Copy}
+            />
           </>
         ) : null}
 

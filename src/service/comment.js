@@ -10,3 +10,17 @@ export const FetchRepositoryComments = async (params) => {
     throw error;
   }
 };
+
+export const FetchRepositoryDuplicatedCode = async (params) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/comments/getDuplicatedCode`,
+      Authorization,
+      params
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};

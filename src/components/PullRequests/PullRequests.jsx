@@ -1,4 +1,4 @@
-import { MoveRight } from 'lucide-react';
+import { GitPullRequest, MoveRight } from 'lucide-react';
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useModalStore } from '../../store/modal';
@@ -129,7 +129,11 @@ const PullRequests = ({
         </>
       ) : (
         <>
-          <NoRecordFound title={'No Pull Requests Found'} />
+          <NoRecordFound
+            title="Ready for Contributions!"
+            description="No open pull requests at the moment. Create a Pull Request for the base branch."
+            icon={GitPullRequest}
+          />
         </>
       )}
     </div>
