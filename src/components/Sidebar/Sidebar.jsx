@@ -1,4 +1,4 @@
-import { Building2, LogOut, PlusIcon } from 'lucide-react';
+import { Building2, LogOut, PlusIcon, Users } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import HikaflowLogo from '../../assets/png/hikaflowLogo.png';
@@ -12,7 +12,7 @@ import { RepositoryItem } from '../RepositoryItem/RepositoryItem';
 
 const Sidebar = (props) => {
   let { repositories, accountRepositories } = useRepositoryStore();
-  let { isAdmin } = useOrganizationStore();
+  let { isAdmin, role } = useOrganizationStore();
   let { logout } = useAuthStore();
   let { user } = useUserStore();
   let { handleRegisterRepositoryModal } = useModalStore();
@@ -68,7 +68,7 @@ const Sidebar = (props) => {
       </Link>
       <div className="p-4 flex items-center justify-between">
         <div className="text-[18px] font-semibold text-white">Projects</div>
-        {isAdmin ? (
+        {role !== 'MEMBER' ? (
           <PlusIcon
             onClick={() => handleRegisterRepositoryModal(true)}
             className="text-[24px] hover:bg-whatsapp-inputField rounded-md cursor-pointer"
@@ -79,8 +79,10 @@ const Sidebar = (props) => {
       <div className="flex-grow h-full overflow-y-auto scroll-bar p-2 flex flex-col gap-y-2">
         {repositories?.map((data, index) => (
           <>
-            <div className="p-2 flex gap-x-2 items-end">
-              <Building2 /> {data?.name}
+            <div className="flex justify-between items-center">
+              <div className="p-2 flex gap-x-2 items-end">
+                <Building2 /> {data?.name}
+              </div>
             </div>
             <div className="mx-2">
               {data?.organizationRepositories.map((repo, index) => (
@@ -120,14 +122,29 @@ const Sidebar = (props) => {
             </div>
 
             {showDD && (
-              <div className="absolute bottom-[100%] left-[100%] w-full bg-whatsapp-secondaryGreen p-3 rounded-md">
-                <ul>
+              <div className="absolute bottom-[100%] left-[100%] z-[11] w-full bg-whatsapp-secondaryGreen p-3 rounded-md">
+                <ul className="flex flex-col gap-y-3">
+                  {role !== 'MEMBER' ? (
+                    <Link
+                      to={'/collaborators'}
+                      className="text-[14px] font-semibold flex justify-start items-center"
+                    >
+                      <Users />
+                      <div className=" hover:text-whatsapp-primaryGreen w-full">
+                        Collaborators
+                      </div>
+                    </Link>
+                  ) : (
+                    <></>
+                  )}
                   <div
                     onClick={handleLogout}
-                    className="hover:text-white text-[14px] font-semibold flex justify-start items-center"
+                    className="text-[14px] font-semibold flex justify-start items-center"
                   >
                     <LogOut />
-                    <div className="">Logout</div>
+                    <div className=" hover:text-whatsapp-primaryGreen w-full">
+                      Logout
+                    </div>
                   </div>
                 </ul>
               </div>

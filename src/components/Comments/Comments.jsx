@@ -69,6 +69,10 @@ const Comments = ({
   id,
   prId = null,
   dropDown = false,
+  issueType = null,
+  icon = null,
+  noRecordFoundTitle = '',
+  noRecordFoundDescription = '',
 }) => {
   const darkTheme = {
     tableWrapper: 'overflow-x-auto bg-whatsapp-gray rounded-md overflow-hidden',
@@ -101,6 +105,7 @@ const Comments = ({
   let handleComponentMound = async () => {
     await fetchRepositoryComments({
       repositoryId: id,
+      ...(issueType && { category: issueType }),
       ...(prId && { prId: prId }),
       pageSize: pageSize,
       currentPage: currentPage,
@@ -112,6 +117,7 @@ const Comments = ({
     setCurrentPage(() => newPage);
     await fetchRepositoryComments({
       repositoryId: id,
+      ...(issueType && { category: issueType }),
       ...((prId || selectedPullRequest) && {
         prId: prId || selectedPullRequest.value,
       }),
@@ -125,6 +131,7 @@ const Comments = ({
     setCurrentPage(() => newPage);
     await fetchRepositoryComments({
       repositoryId: id,
+      ...(issueType && { category: issueType }),
       ...((prId || selectedPullRequest) && {
         prId: prId || selectedPullRequest.value,
       }),
@@ -155,6 +162,7 @@ const Comments = ({
     setSelectedPullRequest(() => selectedPr);
     await fetchRepositoryComments({
       repositoryId: id,
+      ...(issueType && { category: issueType }),
       ...(selectedPr.value && { prId: selectedPr.value }),
       pageSize: pageSize,
       currentPage: 1,
@@ -193,7 +201,11 @@ const Comments = ({
           </div>
         </>
       ) : (
-        <NoRecordFound title={'No Comments Found'} />
+        <NoRecordFound
+          title={noRecordFoundTitle}
+          description={noRecordFoundDescription}
+          icon={icon}
+        />
       )}
     </div>
   );

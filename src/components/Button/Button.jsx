@@ -6,7 +6,7 @@ const Button = ({
   text,
   loading,
   disabled,
-  icon,
+  icon: Icon,
   image,
   onClick,
   buttonClasses,
@@ -19,12 +19,12 @@ const Button = ({
         opacity: loading || disabled ? 0.5 : 1,
         pointerEvents: loading || disabled ? 'none' : 'auto',
       }}
-      className={`bg-whatsapp-primaryGreen hover:bg-whatsapp-primaryGreenDarkShade rounded-md text-whatsapp-black ${buttonClasses} ${
+      className={`flex justify-center items-center bg-whatsapp-primaryGreen hover:bg-whatsapp-primaryGreenDarkShade rounded-md text-whatsapp-black ${buttonClasses} ${
         true ? 'bg-whatsapp-inputField' : ''
       }`}
     >
-      {/* {icon && <Icon name={icon} />}
-      {image && <Image src={image} />} */}
+      {Icon && <Icon />}
+      {/* {image && <Image src={image} />} */}
       {text}
       {/* {loading && <Icon name="spinner" spin />} */}
     </button>

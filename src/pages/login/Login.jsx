@@ -20,13 +20,19 @@ const Login = (props) => {
         email,
         password,
       };
-      let { account } = await login(payload);
+      let { account, isInvited } = await login(payload);
       if (!account.verified) {
         localStorage.setItem('email', email);
         verificationCode({ email });
         navigate('/auth/verifyAccount');
-      } else if (!account.gitConnected) {
+      } else if (!account.gitConnected && !isInvited.isInvited) {
         navigate('/connect/gitRepository');
+      } else if (
+        !account.gitConnected &&
+        isInvited.isInvited &&
+        isInvited.isInvited.status === 'pending'
+      ) {
+        navigate(`/organization/invitation/${isInvited.organizationId}`);
       } else {
         navigate('/');
       }
@@ -47,7 +53,7 @@ const Login = (props) => {
             Register Now
           </Link>
         </div>
-        <div className="h-[240px] flex flex-col gap-y-1">
+        <div className="h-[240px] flex flex-col gap-y-5">
           <FlexibleInput
             placeholder="Email"
             type="email"

@@ -32,7 +32,7 @@ const FlexibleInput = ({
   `;
 
   return (
-    <div className="mb-4">
+    <div className="">
       {/* {label && (
         <div className="block mb-2 text-sm font-medium text-gray-700">
           {label}

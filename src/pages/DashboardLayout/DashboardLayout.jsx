@@ -17,11 +17,11 @@ const DashboardLayout = () => {
       navigate('/auth/login');
     }
 
-    if (localStorage.getItem('redirectUrl')) {
-      window.location.href = localStorage.getItem('redirectUrl');
-      localStorage.removeItem('redirectUrl');
-      return;
-    }
+    // if (localStorage.getItem('redirectUrl')) {
+    //   window.location.href = localStorage.getItem('redirectUrl');
+    //   localStorage.removeItem('redirectUrl');
+    //   return;
+    // }
 
     fetchUserInfo();
     organizationExist();

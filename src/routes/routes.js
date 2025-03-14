@@ -1,5 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom';
+import { InviteUsersForm } from '../components/InviteUserForm/InviteUserForm';
 import { Auth } from '../pages/Auth/Auth';
+import { Collaborators } from '../pages/Collaborators/Collaborators';
 import { GitConnect } from '../pages/ConnectRepository/ConnectRepository';
 import { Dashboard } from '../pages/Dashboard/Dashboard';
 import { DashboardLayout } from '../pages/DashboardLayout/DashboardLayout';
@@ -60,6 +62,14 @@ export const router = createBrowserRouter([
       {
         path: 'repository/report/:prId',
         element: <CodeAnalysisStats />,
+      },
+      {
+        path: 'settings',
+        element: <InviteUsersForm />,
+      },
+      {
+        path: 'collaborators',
+        element: <Collaborators />,
       },
     ],
   },

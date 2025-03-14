@@ -2,12 +2,18 @@ import { create } from 'zustand';
 import {
   CommentStatusMapping,
   CommentTypeMapping,
+  DuplicatedCodeType,
 } from '../config/constants/comment';
-import { FetchRepositoryComments } from '../service/comment';
+import {
+  FetchRepositoryComments,
+  FetchRepositoryDuplicatedCode,
+} from '../service/comment';
 
 export const useCommentStore = create((set, get) => ({
   comments: [],
   commentCount: 0,
+  duplicatedCodeCount: 0,
+  duplicatedCode: [],
 
   async fetchRepositoryComments(params) {
     try {
@@ -19,6 +25,24 @@ export const useCommentStore = create((set, get) => ({
           status: CommentStatusMapping[data.status],
         })),
         commentCount,
+      });
+    } catch (error) {
+      console.log(error);
+      throw error;
+    }
+  },
+
+  async fetchRepositoryDuplicatedCode(params) {
+    try {
+      let { comments, commentCount } = await FetchRepositoryDuplicatedCode(
+        params
+      );
+      set({
+        duplicatedCode: comments.map((data) => ({
+          ...data,
+          type: DuplicatedCodeType[data.type],
+        })),
+        duplicatedCodeCount: commentCount,
       });
     } catch (error) {
       console.log(error);

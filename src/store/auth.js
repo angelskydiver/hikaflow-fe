@@ -16,18 +16,19 @@ export const useAuthStore = create((set, get) => ({
       return await Signup(payload);
     } catch (error) {
       console.log(error);
+      throw error;
     }
   },
 
   login: async (payload) => {
     try {
-      let { user, account, access_token } = await Login(payload);
+      let { user, account, access_token, ...rest } = await Login(payload);
       setToLocalStorage({
         accountId: account,
         userId: user.id,
         accessToken: `${access_token}`,
       });
-      return { account: user.account };
+      return { account: user.account, ...rest };
     } catch (error) {
       console.log(error);
     }
@@ -44,7 +45,7 @@ export const useAuthStore = create((set, get) => ({
         userId: user.id,
         accessToken: `${access_token}`,
       });
-      return { success: true };
+      return { success: true, ...resp };
     } catch (error) {
       console.log(error);
       throw error;
