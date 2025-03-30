@@ -18,7 +18,6 @@ const DuplicatedCode = ({
 }) => {
   let { handleShowDuplicateCodeModal } = useModalStore();
   function handleShowReference(data) {
-    console.log(data);
     handleShowDuplicateCodeModal(true, data);
   }
 
@@ -114,7 +113,7 @@ const DuplicatedCode = ({
       fetchPullRequests({
         repositoryId: id,
         pageNumber: 1,
-        pageSize: 150,
+        pageSize: 10,
       });
     }
   }, [id]);
@@ -205,7 +204,6 @@ const DuplicatedCode = ({
             ) : null}
           </div>
           <div className="">
-            {console.log('duplicatedCodeCount: ', duplicatedCodeCount)}
             <Table
               columns={columns}
               data={duplicatedCode}

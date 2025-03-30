@@ -97,7 +97,7 @@ const Comments = ({
       fetchPullRequests({
         repositoryId: id,
         pageNumber: 1,
-        pageSize: 150,
+        pageSize: 10,
       });
     }
   }, [id]);
