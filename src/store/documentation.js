@@ -1,9 +1,12 @@
 import { create } from 'zustand';
 import {
+  AskQuestion,
   FetchDocumentation,
   FetchFileStructure,
+  FetchSavedQuestion,
+  SavedAssistedQuestion,
   ScanFile,
-  scanStatus,
+  ScanStatus,
 } from '../service/documentation';
 
 export const useDocumentationStore = create((set, get) => ({
@@ -11,6 +14,8 @@ export const useDocumentationStore = create((set, get) => ({
   documentation: {},
   selectedPath: '',
   repoScanStatus: '',
+  savedQuestions: [],
+  answer: null,
 
   async fetchDocumentation(scanId, path) {
     set({ selectedPath: path });
@@ -20,9 +25,9 @@ export const useDocumentationStore = create((set, get) => ({
     }
   },
 
-  async fetchFileStructure(scanId) {
+  async fetchFileStructure(repositoryId) {
     set({ fileStructure: null });
-    let projectStructure = await FetchFileStructure(scanId);
+    let projectStructure = await FetchFileStructure(repositoryId);
     set({ fileStructure: JSON.parse(JSON.stringify(projectStructure)) });
   },
 
@@ -34,7 +39,32 @@ export const useDocumentationStore = create((set, get) => ({
   },
 
   async scanStatus(repositoryName) {
-    let scanStatusResponse = await scanStatus(repositoryName);
+    let scanStatusResponse = await ScanStatus(repositoryName);
     set({ repoScanStatus: scanStatusResponse.status });
+  },
+
+  async askQuestion(repositoryId, question) {
+    // let { repositoryId, question } = get();
+    let response = await AskQuestion(repositoryId, question);
+    set({ answer: response });
+    return response;
+  },
+
+  async fetchSavedQuestion(repositoryId) {
+    let savedQuestions = await FetchSavedQuestion(repositoryId);
+    set({ savedQuestions: savedQuestions });
+  },
+
+  async savedAssistedQuestion(questionId, currentStatus) {
+    let { savedQuestions } = get();
+    // let question = savedQuestions.find(data => data.id == questionId)
+    await SavedAssistedQuestion(questionId);
+    set({
+      savedQuestions: savedQuestions.map((data) =>
+        data.id == questionId
+          ? { ...data, isStarred: currentStatus }
+          : { ...data }
+      ),
+    });
   },
 }));

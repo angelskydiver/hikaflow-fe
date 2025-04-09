@@ -107,6 +107,7 @@ export const UpdateRepositorySettings = async (settingId) => {
     let { Authorization } = UserCredentials();
     return await Put(
       `${baseUrl}/repository/updateRepositorySettings/${settingId}`,
+      null,
       Authorization
     );
   } catch (error) {

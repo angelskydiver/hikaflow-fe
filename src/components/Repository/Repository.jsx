@@ -9,6 +9,7 @@ import { Comments } from '../Comments/Comments';
 import DocumentationLayout from '../Documentation/DocumentationLayout';
 import { DuplicatedCode } from '../DuplicatedCodeTable/DuplicatedCodeTable';
 import { PullRequests } from '../PullRequests/PullRequests';
+import RepositoryAssistant from '../RepositoryAssistant/RepositoryAssistant';
 import SettingsPage from '../RepositorySettings/RepositorySettings';
 import { RepositoryHeader } from './RepositoryHeader';
 import { RepositoryOverview } from './RepositoryOverview';
@@ -20,6 +21,7 @@ const tabs = {
   SecurityIssues: 'Security Issues',
   DuplicateCode: 'Duplicate Code',
   Documentation: 'Documentation',
+  Assistant: 'Assistant',
   Settings: 'Settings',
 };
 const Repository = (props) => {
@@ -178,6 +180,12 @@ const Repository = (props) => {
               noRecordFoundTitle="No Duplication Detected!"
               icon={Copy}
             />
+          </>
+        ) : null}
+
+        {currentTab === 'Assistant' ? (
+          <>
+            <RepositoryAssistant />
           </>
         ) : null}
 

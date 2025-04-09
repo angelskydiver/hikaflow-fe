@@ -3,7 +3,9 @@ import {
   ChevronRight,
   File,
   FileCode,
+  FileX,
   Folder,
+  Loader,
   Menu,
   Search,
 } from 'lucide-react';
@@ -235,6 +237,7 @@ function DocumentationLayout() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [animationStep, setAnimationStep] = useState(0);
   const [disabledScanButton, setDisabledScanButton] = useState(false);
+  const [loadingFileContent, setLoadingFileContent] = useState(false);
 
   let { id } = useParams();
 
@@ -271,6 +274,9 @@ function DocumentationLayout() {
 
   useEffect(() => {
     (async () => {
+      if (repoScanStatus == '') {
+        setLoadingFileContent(true);
+      }
       scanStatus(id);
       if (repoScanStatus == 'COMPLETED') {
         await fetchFileStructure(id);
@@ -286,8 +292,10 @@ function DocumentationLayout() {
     setMobileMenuOpen(!mobileMenuOpen);
   };
 
-  const selectFileForSummary = (filePath) => {
-    fetchDocumentation(selectedRepoInfo.id, filePath);
+  const selectFileForSummary = async (filePath) => {
+    setLoadingFileContent(true);
+    await fetchDocumentation(selectedRepoInfo.id, filePath);
+    setLoadingFileContent(false);
   };
 
   const renderFileTree = (items, parentPath = []) => {
@@ -339,11 +347,7 @@ function DocumentationLayout() {
               }`}
               onClick={() => selectFile(item, currentItemPath)}
             >
-              {item.name.endsWith('.js') ? (
-                <FileCode className="h-4 w-4 text-whatsapp-disabledGray mr-2" />
-              ) : (
-                <File className="h-4 w-4 text-whatsapp-disabledGray mr-2" />
-              )}
+              <File className="h-4 w-4 text-whatsapp-disabledGray mr-2" />
               <span>{item.name}</span>
             </div>
           </li>
@@ -480,7 +484,10 @@ function DocumentationLayout() {
             {/* Content */}
             <div className="flex-1 overflow-auto">
               {selectedFile ? (
-                <FileDocumentation fileData={selectedFile.data} />
+                <FileDocumentation
+                  fileData={selectedFile.data}
+                  loadingContent={loadingFileContent}
+                />
               ) : (
                 <div className="flex h-full items-center justify-center text-whatsapp-disabledGray">
                   <div className="text-center">
@@ -495,14 +502,17 @@ function DocumentationLayout() {
           </div>
         </div>
       ) : (
-        <RepositoryScan onceCompleted={() => fetchFileStructure(id)} />
+        <RepositoryScan
+          onceCompleted={() => fetchFileStructure(id)}
+          loading={loadingFileContent}
+        />
       )}
     </div>
   );
 }
 
 // File Documentation Component
-function FileDocumentation({ fileData }) {
+function FileDocumentation({ fileData, loadingContent }) {
   let { selectedRepoInfo } = useRepositoryStore();
   let { documentation, selectedPath: path } = useDocumentationStore();
 
@@ -517,7 +527,9 @@ function FileDocumentation({ fileData }) {
 
   return (
     <>
-      {fileSummary ? (
+      {loadingContent ? (
+        <LoadingDocumentation />
+      ) : fileSummary ? (
         <div className="p-6 text-white">
           {/* Summary Section */}
           <section className="mb-10">
@@ -919,9 +931,69 @@ function FileDocumentation({ fileData }) {
           )}
         </div>
       ) : (
-        <>No documentation found for this file</>
+        <NoDocumentationFound />
       )}
     </>
+  );
+}
+
+function NoDocumentationFound({ fileName }) {
+  return (
+    <div className="flex flex-col items-center justify-center h-full p-6 text-white">
+      <div className="bg-whatsapp-secondaryGreen rounded-lg p-8 max-w-md w-full text-center shadow-lg">
+        <FileX className="h-16 w-16 mx-auto mb-4 text-whatsapp-disabledGray" />
+
+        <h2 className="text-2xl font-bold mb-4 text-whatsapp-primaryGreen">
+          No Documentation Found
+        </h2>
+
+        <p className="text-lg mb-6">
+          {fileName
+            ? `No documentation is available for "${fileName}".`
+            : 'No documentation found for this file.'}
+        </p>
+
+        <div className="p-4 bg-whatsapp-gray rounded-md text-whatsapp-disabledGray text-sm">
+          <p>This file doesn't contain traceable code elements.</p>
+          <p className="mt-2">Try selecting another file.</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function LoadingDocumentation({ fileName }) {
+  return (
+    <div className="flex flex-col items-center justify-center h-full p-6 text-white">
+      <div className="bg-whatsapp-secondaryGreen rounded-lg p-8 max-w-md w-full text-center shadow-lg">
+        <div className="flex justify-center mb-4">
+          <Loader className="h-16 w-16 text-whatsapp-primaryGreen animate-spin" />
+        </div>
+
+        <h2 className="text-2xl font-bold mb-4 text-whatsapp-primaryGreen">
+          Loading Content
+        </h2>
+
+        <p className="text-lg mb-6">
+          {fileName
+            ? `Fetching documentation for "${fileName}"...`
+            : 'Retrieving file documentation...'}
+        </p>
+
+        <div className="flex justify-center space-x-2 mt-4">
+          {[...Array(3)].map((_, i) => (
+            <div
+              key={i}
+              className="w-3 h-3 rounded-full bg-whatsapp-primaryGreen"
+              style={{
+                animation: 'bounce 1.5s infinite',
+                animationDelay: `${i * 0.2}s`,
+              }}
+            ></div>
+          ))}
+        </div>
+      </div>
+    </div>
   );
 }
 

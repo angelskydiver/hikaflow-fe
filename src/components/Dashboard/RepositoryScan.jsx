@@ -2,9 +2,11 @@ import {
   AlertCircle,
   BookOpen,
   CheckCircle2,
+  Clock,
   Code,
   Database,
   FileCode,
+  FileText,
   Loader,
   Server,
   Shield,
@@ -15,7 +17,7 @@ import { useParams } from 'react-router-dom';
 import { useDocumentationStore } from '../../store/documentation';
 import { useRepositoryStore } from '../../store/repository';
 
-const RepositoryScan = ({ onceCompleted }) => {
+const RepositoryScan = ({ onceCompleted, loading }) => {
   let {
     fileStructure,
     fetchFileStructure,
@@ -76,84 +78,7 @@ const RepositoryScan = ({ onceCompleted }) => {
   return (
     <>
       {repoScanStatus === 'PENDING' ? (
-        <div className="flex flex-col items-center justify-center h-screen text-white">
-          <div className="relative w-64 h-64 mb-8">
-            {/* Queue animation with floating files */}
-            <div className="absolute inset-0 flex items-center justify-center">
-              {[...Array(6)].map((_, i) => (
-                <div
-                  key={i}
-                  className="absolute bg-whatsapp-secondaryGreen border-2 border-whatsapp-primaryGreen rounded-md w-12 h-16 shadow-lg"
-                  style={{
-                    transform: `translate(${-60 + i * 24}px, ${0}px) rotate(${
-                      -10 + i * 4
-                    }deg)`,
-                    zIndex: i,
-                    animation: `queue-float-${i} 3s ease-in-out infinite`,
-                    animationDelay: `${i * 0.15}s`,
-                    opacity: i === 0 ? 0 : 1, // Hide the first one as it moves into position
-                  }}
-                >
-                  <div className="absolute top-1 left-1 right-1 h-2 bg-whatsapp-primaryGreen rounded-sm opacity-70"></div>
-                </div>
-              ))}
-            </div>
-
-            {/* Circular rotating dots */}
-            <div className="absolute inset-0">
-              <svg
-                className="w-full h-full animate-spin-slow"
-                viewBox="0 0 100 100"
-              >
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="45"
-                  fill="none"
-                  stroke="rgba(0, 168, 132, 0.2)"
-                  strokeWidth="8"
-                />
-                <circle
-                  cx="50"
-                  cy="50"
-                  r="45"
-                  fill="none"
-                  stroke="#00A884"
-                  strokeWidth="8"
-                  strokeDasharray="30 283"
-                  strokeLinecap="round"
-                />
-              </svg>
-            </div>
-
-            {/* Animated dots */}
-            <div className="absolute bottom-0 left-0 right-0 flex justify-center space-x-2 pb-4">
-              {[...Array(3)].map((_, i) => (
-                <div
-                  key={i}
-                  className="w-3 h-3 rounded-full bg-whatsapp-primaryGreen"
-                  style={{
-                    animation: 'bounce 1.5s infinite',
-                    animationDelay: `${i * 0.2}s`,
-                  }}
-                ></div>
-              ))}
-            </div>
-          </div>
-
-          <h2 className="text-2xl font-bold text-whatsapp-primaryGreen mb-4">
-            Repository Scan Pending
-          </h2>
-          <p className="text-lg max-w-md text-center mb-6">
-            Your repository has been added to the queue and will be processed
-            shortly.
-          </p>
-
-          <div className="flex items-center justify-center space-x-2 text-whatsapp-disabledGray">
-            <Loader className="h-5 w-5 animate-spin" />
-            <span>Waiting in queue...</span>
-          </div>
-        </div>
+        <ScanQueueStatus />
       ) : repoScanStatus === 'IN_PROGRESS' ? (
         <div className="flex flex-col items-center justify-center h-screen  text-white">
           <div className="relative w-80 h-80 mb-8">
@@ -342,6 +267,164 @@ const RepositoryScan = ({ onceCompleted }) => {
     </>
   );
 };
+
+function ScanQueueStatus() {
+  const [animationStep, setAnimationStep] = useState(0);
+
+  // Create self-contained animation
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setAnimationStep((prev) => (prev + 1) % 100);
+    }, 100);
+
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="flex flex-col items-center justify-center h-screen bg-whatsapp-gray text-white p-6">
+      <div className="max-w-md w-full bg-whatsapp-secondaryGreen rounded-lg shadow-lg p-8 relative overflow-hidden">
+        {/* Background pulse effect */}
+        <div
+          className="absolute inset-0 bg-whatsapp-primaryGreen opacity-5"
+          style={{
+            animation: 'pulse-glow 3s ease-in-out infinite',
+          }}
+        ></div>
+
+        {/* Main content */}
+        <div className="relative z-10">
+          <div className="relative w-48 h-48 mx-auto mb-8">
+            {/* Outer rotating ring */}
+            <div className="absolute inset-0">
+              <svg
+                className="w-full h-full animate-spin-slow"
+                viewBox="0 0 100 100"
+              >
+                <defs>
+                  <linearGradient
+                    id="gradient"
+                    x1="0%"
+                    y1="0%"
+                    x2="100%"
+                    y2="100%"
+                  >
+                    <stop offset="0%" stopColor="rgba(0, 168, 132, 0.4)" />
+                    <stop offset="100%" stopColor="rgba(0, 168, 132, 0.1)" />
+                  </linearGradient>
+                </defs>
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="45"
+                  fill="none"
+                  stroke="url(#gradient)"
+                  strokeWidth="3"
+                />
+                <circle
+                  cx="50"
+                  cy="50"
+                  r="45"
+                  fill="none"
+                  stroke="#00A884"
+                  strokeWidth="3"
+                  strokeDasharray="40 283"
+                  strokeLinecap="round"
+                />
+              </svg>
+            </div>
+
+            {/* Floating documents */}
+            <div className="absolute inset-0 flex items-center justify-center">
+              {[...Array(5)].map((_, i) => {
+                const angle = animationStep * 0.05 + i * ((Math.PI * 2) / 5);
+                const radius = 15 + i * 3;
+                const x = Math.cos(angle) * radius;
+                const y = Math.sin(angle) * radius;
+
+                return (
+                  <div
+                    key={i}
+                    className="absolute bg-whatsapp-gray border border-whatsapp-primaryGreen rounded-md w-10 h-14 shadow-lg"
+                    style={{
+                      transform: `translate(${x}px, ${y}px) rotate(${
+                        angle * 20
+                      }deg)`,
+                      zIndex: 5 - i,
+                      opacity: 0.7 + i * 0.05,
+                    }}
+                  >
+                    <div className="absolute top-1 left-1 right-1 h-1.5 bg-whatsapp-primaryGreen rounded-sm opacity-70"></div>
+                    <div className="absolute top-4 left-1 right-1 h-1 bg-whatsapp-primaryGreen rounded-sm opacity-40"></div>
+                    <div className="absolute top-6 left-1 right-1 h-1 bg-whatsapp-primaryGreen rounded-sm opacity-40"></div>
+                    <div className="absolute top-8 left-1 right-1 h-1 bg-whatsapp-primaryGreen rounded-sm opacity-40"></div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Center icon */}
+            <div className="absolute inset-0 flex items-center justify-center">
+              <div className="relative bg-whatsapp-gray rounded-full p-4 border-2 border-whatsapp-primaryGreen shadow-lg">
+                <Server className="h-10 w-10 text-whatsapp-primaryGreen" />
+                <div className="absolute -top-1 -right-1 flex h-4 w-4">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-whatsapp-primaryGreen opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-4 w-4 bg-whatsapp-primaryGreen"></span>
+                </div>
+              </div>
+            </div>
+
+            {/* Orbiting elements */}
+            {[Clock, FileText, Loader].map((Icon, i) => {
+              const angle = animationStep * 0.03 + i * ((Math.PI * 2) / 3);
+              const radius = 60;
+              const x = Math.cos(angle) * radius;
+              const y = Math.sin(angle) * radius;
+
+              return (
+                <div
+                  key={i}
+                  className="absolute w-8 h-8 flex items-center justify-center bg-whatsapp-gray rounded-full border border-whatsapp-primaryGreen shadow-md"
+                  style={{
+                    transform: `translate(${x + 70}px, ${y + 70}px)`,
+                    zIndex: 10,
+                  }}
+                >
+                  <Icon className="h-4 w-4 text-whatsapp-primaryGreen" />
+                </div>
+              );
+            })}
+          </div>
+
+          <h2 className="text-2xl font-bold text-whatsapp-primaryGreen mb-4 text-center">
+            Repository Scan Queued
+          </h2>
+
+          <p className="text-lg text-center mb-6">
+            Your repository has been added to the processing queue and will be
+            analyzed shortly.
+          </p>
+
+          <div className="flex items-center justify-center p-3 bg-whatsapp-gray rounded-lg">
+            <div className="flex items-center space-x-3">
+              <div className="relative">
+                <Clock className="h-5 w-5 text-whatsapp-primaryGreen" />
+                <div className="absolute -top-1 -right-1 flex h-2 w-2">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-whatsapp-primaryGreen opacity-75"></span>
+                  <span className="relative inline-flex rounded-full h-2 w-2 bg-whatsapp-primaryGreen"></span>
+                </div>
+              </div>
+              <div>
+                <div className="text-sm font-medium">
+                  Estimated wait time: 2 minutes
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
 
 RepositoryScan.propTypes = {};
 
