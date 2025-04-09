@@ -78,7 +78,6 @@ export const FetchSavedQuestion = (repositoryId) => {
     );
   } catch (error) {
     console.log(error.message);
-    throw new BadRequestException();
   }
 };
 
@@ -92,6 +91,5 @@ export const SavedAssistedQuestion = (repositoryId) => {
     );
   } catch (error) {
     console.log(error.message);
-    throw new BadRequestException();
   }
 };
