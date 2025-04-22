@@ -26,6 +26,63 @@ import { useParams } from 'react-router-dom';
 import { useRepositoryStore } from '../../store/repository';
 import { useDocumentationStore } from './../../store/documentation';
 
+// Add this loading skeleton component after the imports
+function AssistantLoadingSkeleton() {
+  return (
+    <div className="flex h-screen items-center justify-center bg-whatsapp-gray text-white p-6 animate-pulse">
+      <div className="max-w-3xl w-full bg-whatsapp-secondaryGreen rounded-lg shadow-lg p-8">
+        {/* Header */}
+        <div className="flex items-center gap-3 mb-8">
+          <div className="h-8 w-8 bg-whatsapp-primaryGreen/30 rounded-full"></div>
+          <div className="h-8 w-64 bg-whatsapp-primaryGreen/30 rounded-lg"></div>
+        </div>
+
+        {/* Question input */}
+        <div className="mb-10">
+          <div className="h-12 w-full bg-whatsapp-gray/50 rounded-lg mb-4"></div>
+          <div className="h-10 w-40 bg-whatsapp-primaryGreen/30 rounded-md ml-auto"></div>
+        </div>
+
+        {/* Questions section */}
+        <div className="mb-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="h-7 w-48 bg-whatsapp-primaryGreen/30 rounded-md"></div>
+            <div className="h-8 w-64 bg-whatsapp-gray/50 rounded-md"></div>
+          </div>
+
+          {/* Question cards */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {[...Array(4)].map((_, i) => (
+              <div
+                key={i}
+                className="h-36 bg-whatsapp-secondaryGreen/70 border border-gray-700 rounded-lg p-4"
+              >
+                <div className="h-6 w-3/4 bg-whatsapp-primaryGreen/30 rounded mb-3"></div>
+                <div className="h-4 w-full bg-whatsapp-gray/30 rounded mb-2"></div>
+                <div className="h-4 w-5/6 bg-whatsapp-gray/30 rounded mb-4"></div>
+                <div className="flex justify-between">
+                  <div className="h-4 w-24 bg-whatsapp-gray/20 rounded"></div>
+                  <div className="h-4 w-16 bg-whatsapp-gray/20 rounded"></div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        {/* Pagination */}
+        <div className="flex justify-center items-center gap-2 mt-8">
+          {[...Array(3)].map((_, i) => (
+            <div
+              key={i}
+              className="h-8 w-8 bg-whatsapp-gray/30 rounded-md"
+            ></div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ProjectQA() {
   const {
     askQuestion,
@@ -42,6 +99,7 @@ function ProjectQA() {
   // State for the question input
   const [question, setQuestion] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [isPageLoading, setIsPageLoading] = useState(true); // New state for initial page loading
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [currentQuestion, setCurrentQuestion] = useState(null);
   const [activeTab, setActiveTab] = useState('answer');
@@ -60,7 +118,14 @@ function ProjectQA() {
 
   // Fetch saved questions on component mount
   useEffect(() => {
-    fetchSavedQuestion(id);
+    const loadData = async () => {
+      setIsPageLoading(true);
+      await fetchSavedQuestion(id);
+      // Add a small delay for smooth transition
+      setTimeout(() => setIsPageLoading(false), 500);
+    };
+
+    loadData();
   }, [id, fetchSavedQuestion]);
 
   // Filter questions based on current filter and search
@@ -128,6 +193,7 @@ function ProjectQA() {
       // Reset to first page and show all questions to include the new one
       setCurrentPage(1);
       setFilterType('all');
+      await fetchSavedQuestion(id);
     } catch (error) {
       console.error('Error asking question:', error);
     } finally {

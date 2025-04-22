@@ -19,9 +19,11 @@ const modalStyles = {
     height: '100vh',
     overflowY: 'auto',
     fontFamily: 'Poppins, sans-serif',
+    zIndex: 9999, // Ensure modal appears above everything
   },
   overlay: {
     background: 'rgba(0, 0, 0, 0.4)',
+    zIndex: 9998, // High z-index for overlay
   },
 };
 

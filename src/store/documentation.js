@@ -40,11 +40,15 @@ export const useDocumentationStore = create((set, get) => ({
 
   async scanStatus(repositoryName) {
     let scanStatusResponse = await ScanStatus(repositoryName);
-    set({ repoScanStatus: scanStatusResponse.status });
+    set({
+      repoScanStatus: scanStatusResponse.status,
+      repositoryScanProgress:
+        (scanStatusResponse.totalFilesScanned / scanStatusResponse.totalFiles) *
+        100,
+    });
   },
 
   async askQuestion(repositoryId, question) {
-    // let { repositoryId, question } = get();
     let response = await AskQuestion(repositoryId, question);
     set({ answer: response });
     return response;

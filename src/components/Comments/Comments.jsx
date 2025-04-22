@@ -1,3 +1,4 @@
+import { Loader } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useCommentStore } from '../../store/comment';
 import { usePullRequestStore } from '../../store/pullRequests';
@@ -12,7 +13,7 @@ const columns = [
     cell: ({ row }) => (
       <div>
         <div
-          className="text-white cursor-pointer"
+          className="text-white cursor-pointer transition-colors hover:text-whatsapp-primaryGreen"
           title={row.original.content.length > 30 ? row.original.content : ''}
         >
           {row.original.content.length > 30
@@ -44,7 +45,7 @@ const columns = [
     cell: ({ row }) => (
       <div>
         <div
-          className="text-white cursor-pointer"
+          className="text-white cursor-pointer transition-colors hover:text-whatsapp-primaryGreen"
           title={row.original.file.length > 30 ? row.original.file : ''}
         >
           {row.original.file.length > 30
@@ -75,34 +76,52 @@ const Comments = ({
   noRecordFoundDescription = '',
 }) => {
   const darkTheme = {
-    tableWrapper: 'overflow-x-auto bg-whatsapp-gray rounded-md overflow-hidden',
+    tableWrapper:
+      'overflow-x-auto bg-whatsapp-gray rounded-md overflow-hidden shadow-lg border border-gray-800',
     tableStyle: 'min-w-full divide-y divide-whatsapp-secondaryGreen',
-    headerStyle: 'bg-whatsapp-gray text-left',
+    headerStyle: 'bg-whatsapp-secondaryGreen/30 text-left',
     bodyStyle:
       'bg-whatsapp-gray divide-y divide-gray-700 font-normal text-[14px]',
-    rowStyle: 'hover:bg-whatsapp-inputField',
+    rowStyle: 'hover:bg-whatsapp-inputField transition-colors duration-150',
     cellStyle: 'px-6 py-4 whitespace-nowrap text-gray-300',
   };
 
-  let { comments, commentCount, fetchRepositoryComments } = useCommentStore();
-  let { fetchPullRequests, pullRequests } = usePullRequestStore();
+  const {
+    comments,
+    commentCount,
+    fetchRepositoryComments,
+    loading: commentLoading,
+  } = useCommentStore();
+  const {
+    fetchPullRequests,
+    pullRequests,
+    loading: prLoading,
+  } = usePullRequestStore();
 
-  let [currentPage, setCurrentPage] = useState(1);
+  const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [selectedPullRequest, setSelectedPullRequest] = useState(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    handleComponentMound();
-    if (dropDown) {
-      fetchPullRequests({
-        repositoryId: id,
-        pageNumber: 1,
-        pageSize: 10,
-      });
-    }
+    const loadData = async () => {
+      setIsLoading(true);
+      await handleComponentMound();
+      if (dropDown) {
+        await fetchPullRequests({
+          repositoryId: id,
+          pageNumber: 1,
+          pageSize: 10,
+        });
+      }
+      // Add slight delay for smooth transition
+      setTimeout(() => setIsLoading(false), 500);
+    };
+
+    loadData();
   }, [id]);
 
-  let handleComponentMound = async () => {
+  const handleComponentMound = async () => {
     await fetchRepositoryComments({
       repositoryId: id,
       ...(issueType && { category: issueType }),
@@ -112,9 +131,10 @@ const Comments = ({
     });
   };
 
-  async function moveToNextPage() {
-    let newPage = currentPage + 1;
-    setCurrentPage(() => newPage);
+  const moveToNextPage = async () => {
+    setIsLoading(true);
+    const newPage = currentPage + 1;
+    setCurrentPage(newPage);
     await fetchRepositoryComments({
       repositoryId: id,
       ...(issueType && { category: issueType }),
@@ -124,11 +144,13 @@ const Comments = ({
       currentPage: newPage,
       pageSize: pageSize,
     });
-  }
+    setTimeout(() => setIsLoading(false), 300);
+  };
 
-  async function moveToPreviousPage() {
-    let newPage = currentPage - 1;
-    setCurrentPage(() => newPage);
+  const moveToPreviousPage = async () => {
+    setIsLoading(true);
+    const newPage = currentPage - 1;
+    setCurrentPage(newPage);
     await fetchRepositoryComments({
       repositoryId: id,
       ...(issueType && { category: issueType }),
@@ -138,7 +160,8 @@ const Comments = ({
       currentPage: newPage,
       pageSize: pageSize,
     });
-  }
+    setTimeout(() => setIsLoading(false), 300);
+  };
 
   const filterPullRequests = (inputValue = '') => {
     if (!inputValue.length) {
@@ -159,7 +182,8 @@ const Comments = ({
   };
 
   const selectRepository = async (selectedPr) => {
-    setSelectedPullRequest(() => selectedPr);
+    setIsLoading(true);
+    setSelectedPullRequest(selectedPr);
     await fetchRepositoryComments({
       repositoryId: id,
       ...(issueType && { category: issueType }),
@@ -168,11 +192,64 @@ const Comments = ({
       currentPage: 1,
     });
     setCurrentPage(1);
+    setTimeout(() => setIsLoading(false), 300);
   };
+
+  // Table skeleton loader
+  const TableSkeleton = () => (
+    <div className="animate-pulse">
+      {/* Table header skeleton */}
+      <div className="overflow-x-auto bg-whatsapp-gray rounded-md overflow-hidden shadow-lg border border-gray-800">
+        <table className="min-w-full divide-y divide-whatsapp-secondaryGreen">
+          <thead className="bg-whatsapp-secondaryGreen/30">
+            <tr>
+              {columns.map((column, index) => (
+                <th key={index} className="px-6 py-3 text-left">
+                  <div className="h-4 bg-whatsapp-secondaryGreen rounded w-20"></div>
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody className="bg-whatsapp-gray divide-y divide-gray-700">
+            {[...Array(5)].map((_, rowIndex) => (
+              <tr key={rowIndex} className="hover:bg-whatsapp-inputField">
+                {columns.map((column, colIndex) => (
+                  <td key={colIndex} className="px-6 py-4 whitespace-nowrap">
+                    <div className="h-4 bg-whatsapp-secondaryGreen/40 rounded w-full"></div>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      {/* Footer pagination skeleton */}
+      <div className="flex justify-between items-center pt-4 px-2 mt-4">
+        <div className="h-8 bg-whatsapp-secondaryGreen/40 rounded w-24"></div>
+        <div className="h-8 bg-whatsapp-secondaryGreen/40 rounded w-24"></div>
+      </div>
+    </div>
+  );
+
+  // Header skeleton with dropdown
+  const HeaderSkeleton = () => (
+    <div className="flex items-center justify-between mb-8 animate-pulse">
+      <div className="h-10 bg-whatsapp-secondaryGreen/40 rounded w-48"></div>
+      {dropDown && (
+        <div className="w-[300px] h-10 bg-whatsapp-secondaryGreen/40 rounded"></div>
+      )}
+    </div>
+  );
 
   return (
     <div className="w-[calc(100vw-366px)]">
-      {comments.length ? (
+      {isLoading ? (
+        <>
+          <HeaderSkeleton />
+          <TableSkeleton />
+        </>
+      ) : comments.length ? (
         <>
           <div className="flex items-center justify-between mb-8">
             <h1 className="text-h1 font-bold text-white">{title}</h1>
@@ -187,7 +264,7 @@ const Comments = ({
               </div>
             ) : null}
           </div>
-          <div className="">
+          <div>
             <Table
               columns={columns}
               data={comments}
@@ -206,6 +283,16 @@ const Comments = ({
           description={noRecordFoundDescription}
           icon={icon}
         />
+      )}
+
+      {/* Global loading overlay for table operations */}
+      {commentLoading && !isLoading && (
+        <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
+          <div className="bg-whatsapp-gray p-6 rounded-lg shadow-xl flex items-center space-x-4">
+            <Loader className="h-8 w-8 text-whatsapp-primaryGreen animate-spin" />
+            <p className="text-white font-medium">Loading comments...</p>
+          </div>
+        </div>
       )}
     </div>
   );

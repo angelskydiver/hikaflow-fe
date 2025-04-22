@@ -222,6 +222,134 @@ import Breadcrumb from './BreadCrumb';
 //   },
 // ];
 
+// Add enhanced skeleton components
+function SidebarSkeleton() {
+  return (
+    <div className="hidden md:block w-64 transition-all duration-300 ease-in-out border-r border-whatsapp-secondaryGreen bg-whatsapp-gray overflow-hidden">
+      <div className="h-full flex flex-col">
+        {/* Sidebar Header Skeleton */}
+        <div className="bg-whatsapp-gray text-white p-4 border-b border-whatsapp-secondaryGreen">
+          <div className="flex items-center gap-2 animate-pulse">
+            <div className="h-5 w-5 bg-whatsapp-primaryGreen/30 rounded"></div>
+            <div className="h-5 w-32 bg-whatsapp-secondaryGreen/40 rounded"></div>
+          </div>
+          <div className="relative mt-4 animate-pulse">
+            <div className="w-full h-10 bg-whatsapp-inputField rounded"></div>
+          </div>
+        </div>
+
+        {/* Sidebar Content Skeleton */}
+        <div className="flex-1 overflow-auto p-2">
+          <div className="space-y-3 animate-pulse">
+            {/* Folders and files skeleton */}
+            {[...Array(5)].map((_, folderIndex) => (
+              <div key={folderIndex} className="space-y-2">
+                <div className="flex items-center py-1 px-2">
+                  <div className="h-4 w-4 mr-1 bg-whatsapp-secondaryGreen/30 rounded"></div>
+                  <div className="h-4 w-4 mr-2 bg-whatsapp-primaryGreen/30 rounded"></div>
+                  <div className="h-4 w-24 bg-whatsapp-secondaryGreen/40 rounded"></div>
+                </div>
+                <div className="ml-4 space-y-2">
+                  {[...Array(3)].map((_, fileIndex) => (
+                    <div
+                      key={fileIndex}
+                      className="flex items-center py-1 px-2"
+                    >
+                      <div className="h-4 w-4 mr-2 bg-whatsapp-disabledGray/30 rounded"></div>
+                      <div className="h-4 w-20 bg-whatsapp-secondaryGreen/30 rounded"></div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function MainContentSkeleton() {
+  return (
+    <div className="flex-1 flex flex-col overflow-hidden">
+      {/* Header Skeleton */}
+      <header className="h-14 flex items-center gap-2 border-b border-whatsapp-secondaryGreen px-4 animate-pulse">
+        <div className="h-5 w-5 bg-whatsapp-secondaryGreen/40 rounded"></div>
+        <div className="h-4 w-px bg-whatsapp-secondaryGreen mx-2"></div>
+        <div className="h-5 w-48 bg-whatsapp-secondaryGreen/40 rounded"></div>
+      </header>
+
+      {/* Content Skeleton */}
+      <div className="flex-1 overflow-auto p-6 space-y-8 animate-pulse">
+        <div className="h-10 bg-whatsapp-secondaryGreen/40 rounded w-1/3"></div>
+
+        <div className="bg-whatsapp-secondaryGreen/20 border border-whatsapp-secondaryGreen/30 rounded-lg p-6 space-y-3">
+          <div className="h-4 bg-whatsapp-secondaryGreen/30 rounded w-full"></div>
+          <div className="h-4 bg-whatsapp-secondaryGreen/30 rounded w-5/6"></div>
+          <div className="h-4 bg-whatsapp-secondaryGreen/30 rounded w-4/6"></div>
+          <div className="h-4 bg-whatsapp-secondaryGreen/30 rounded w-full"></div>
+          <div className="h-4 bg-whatsapp-secondaryGreen/30 rounded w-3/4"></div>
+        </div>
+
+        <div className="space-y-4">
+          <div className="h-6 bg-whatsapp-secondaryGreen/40 rounded w-40"></div>
+          <div className="bg-whatsapp-secondaryGreen/20 border border-whatsapp-secondaryGreen/30 rounded-lg p-6 space-y-3">
+            <div className="h-5 bg-whatsapp-secondaryGreen/30 rounded w-1/4"></div>
+            <div className="space-y-2">
+              <div className="h-4 bg-whatsapp-secondaryGreen/30 rounded w-full"></div>
+              <div className="h-4 bg-whatsapp-secondaryGreen/30 rounded w-5/6"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Enhance the LoadingDocumentation component
+function LoadingDocumentation({ fileName }) {
+  return (
+    <div className="flex flex-col items-center justify-center h-full p-6 text-white">
+      <div className="bg-whatsapp-secondaryGreen rounded-lg p-8 max-w-md w-full text-center shadow-xl border border-gray-800">
+        <div className="flex justify-center mb-6">
+          <div className="p-4 bg-whatsapp-gray rounded-full">
+            <Loader className="h-14 w-14 text-whatsapp-primaryGreen animate-spin" />
+          </div>
+        </div>
+
+        <h2 className="text-2xl font-bold mb-4 text-whatsapp-primaryGreen">
+          Loading Content
+        </h2>
+
+        <p className="text-lg mb-6">
+          {fileName
+            ? `Fetching documentation for "${fileName}"...`
+            : 'Retrieving file documentation...'}
+        </p>
+
+        <div className="bg-whatsapp-gray p-4 rounded-md text-gray-400 text-sm mb-4">
+          <p>
+            This might take a moment as we analyze and format the documentation.
+          </p>
+        </div>
+
+        <div className="flex justify-center space-x-2 mt-4">
+          {[...Array(3)].map((_, i) => (
+            <div
+              key={i}
+              className="w-3 h-3 rounded-full bg-whatsapp-primaryGreen"
+              style={{
+                animation: 'bounce 1.5s infinite',
+                animationDelay: `${i * 0.2}s`,
+              }}
+            ></div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function DocumentationLayout() {
   let { selectedRepoInfo } = useRepositoryStore();
   let {
@@ -238,6 +366,7 @@ function DocumentationLayout() {
   const [animationStep, setAnimationStep] = useState(0);
   const [disabledScanButton, setDisabledScanButton] = useState(false);
   const [loadingFileContent, setLoadingFileContent] = useState(false);
+  const [isLoading, setIsLoading] = useState(true); // Add state for initial loading
 
   let { id } = useParams();
 
@@ -249,16 +378,27 @@ function DocumentationLayout() {
     selectFile,
   } = useFileExplorer();
 
+  // Add a useEffect to handle the initial loading state
+  useEffect(() => {
+    // Set a timeout to ensure smooth transition for the initial load
+    const timer = setTimeout(() => {
+      setIsLoading(false);
+    }, 1000);
+
+    return () => clearTimeout(timer);
+  }, []);
+
   useEffect(() => {
     // Function to scan the file
-    const scanInterval = setInterval(() => {
+
+    const scanInterval = setInterval(async () => {
       if (
         (repoScanStatus === 'PENDING' ||
           repoScanStatus === 'IN_PROGRESS' ||
           repoScanStatus === '') &&
         selectedRepoInfo
       ) {
-        scanStatus(selectedRepoInfo.id);
+        await scanStatus(selectedRepoInfo.id);
       } else if (
         repoScanStatus === 'COMPLETED' ||
         repoScanStatus === 'CANCELLED' ||
@@ -274,10 +414,12 @@ function DocumentationLayout() {
 
   useEffect(() => {
     (async () => {
+      console.log('repoScanStatus: ', repoScanStatus);
+
       if (repoScanStatus == '') {
         setLoadingFileContent(true);
       }
-      scanStatus(id);
+      await scanStatus(id);
       if (repoScanStatus == 'COMPLETED') {
         await fetchFileStructure(id);
       }
@@ -366,7 +508,13 @@ function DocumentationLayout() {
 
   return (
     <div className="w-[calc(100vw-366px)]">
-      {fileStructure?.length ? (
+      {console.log('fileStructure: ', fileStructure?.length)}
+      {isLoading ? (
+        <div className="flex h-screen bg-whatsapp-gray text-white">
+          <SidebarSkeleton />
+          <MainContentSkeleton />
+        </div>
+      ) : fileStructure?.length ? (
         <div className="flex h-screen bg-whatsapp-gray text-white">
           {/* Mobile menu button */}
           <div className="md:hidden fixed top-0 left-0 z-20 p-4">
@@ -956,41 +1104,6 @@ function NoDocumentationFound({ fileName }) {
         <div className="p-4 bg-whatsapp-gray rounded-md text-whatsapp-disabledGray text-sm">
           <p>This file doesn't contain traceable code elements.</p>
           <p className="mt-2">Try selecting another file.</p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function LoadingDocumentation({ fileName }) {
-  return (
-    <div className="flex flex-col items-center justify-center h-full p-6 text-white">
-      <div className="bg-whatsapp-secondaryGreen rounded-lg p-8 max-w-md w-full text-center shadow-lg">
-        <div className="flex justify-center mb-4">
-          <Loader className="h-16 w-16 text-whatsapp-primaryGreen animate-spin" />
-        </div>
-
-        <h2 className="text-2xl font-bold mb-4 text-whatsapp-primaryGreen">
-          Loading Content
-        </h2>
-
-        <p className="text-lg mb-6">
-          {fileName
-            ? `Fetching documentation for "${fileName}"...`
-            : 'Retrieving file documentation...'}
-        </p>
-
-        <div className="flex justify-center space-x-2 mt-4">
-          {[...Array(3)].map((_, i) => (
-            <div
-              key={i}
-              className="w-3 h-3 rounded-full bg-whatsapp-primaryGreen"
-              style={{
-                animation: 'bounce 1.5s infinite',
-                animationDelay: `${i * 0.2}s`,
-              }}
-            ></div>
-          ))}
         </div>
       </div>
     </div>

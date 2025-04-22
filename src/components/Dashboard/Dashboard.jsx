@@ -1,10 +1,9 @@
+import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   Bug,
   Code,
-  FileKey,
   GitPullRequestArrow,
-  Layers2,
   Lock,
   MessageCircle,
   Shield,
@@ -19,17 +18,40 @@ import NoRepoFound from '../NoRepoFound/NoRepoFound';
 import { PullRequests } from '../PullRequests/PullRequests';
 import { useAuthStore } from './../../store/auth';
 
-export const InfoCard = ({ title, value, icon }) => {
+export const InfoCard = ({ title, value, icon: Icon, color = 'emerald' }) => {
+  // Define color classes based on the color prop
+  const colorClasses = {
+    emerald: 'from-emerald-500/20 to-emerald-400/5 text-emerald-400',
+    amber: 'from-amber-500/20 to-amber-400/5 text-amber-400',
+    blue: 'from-blue-500/20 to-blue-400/5 text-blue-400',
+    purple: 'from-purple-500/20 to-purple-400/5 text-purple-400',
+    red: 'from-red-500/20 to-red-400/5 text-red-400',
+  };
+
+  const bgGradient = `bg-gradient-to-br ${colorClasses[color]?.split(' ')[0]} ${
+    colorClasses[color]?.split(' ')[1]
+  }`;
+  const textColor = colorClasses[color]?.split(' ')[2] || 'text-emerald-400';
+
   return (
-    <div className="bg-whatsapp-secondaryGreen rounded-lg p-4 flex flex-col">
-      <div className="flex items-center mb-2">
-        {/* {Icon && <Icon className="h-5 w-5 text-whatsapp-primaryGreen mr-2" />} */}
-        <h3 className="text-sm text-whatsapp-disabledGray font-medium">
-          {title}
-        </h3>
+    <motion.div
+      initial={{ opacity: 0, y: 10 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.3 }}
+      className={`rounded-lg p-5 transition-all duration-300 transform hover:-translate-y-1 ${bgGradient} border border-whatsapp-gray/30 shadow-md hover:shadow-lg`}
+    >
+      <div className="flex items-center mb-3">
+        {Icon && (
+          <div
+            className={`flex items-center justify-center w-10 h-10 rounded-full bg-whatsapp-gray/20 mr-3 ${textColor}`}
+          >
+            <Icon className="h-5 w-5" />
+          </div>
+        )}
+        <h3 className="text-2xl font-bold text-white">{value}</h3>
       </div>
-      <p className="text-2xl font-bold text-white">{value}</p>
-    </div>
+      <p className="text-gray-300 text-sm">{title}</p>
+    </motion.div>
   );
 };
 
@@ -127,8 +149,6 @@ const Dashboard = (props) => {
         };
         await registerCred(payload);
         navigate('/');
-        // setLoading(false);
-        // return;
       }
       fetchRepositoryStats();
       fetchRecentPullRequests();
@@ -137,32 +157,41 @@ const Dashboard = (props) => {
     }
   }
 
+  // Define color mappings for different cards
+  const getCardColor = (index) => {
+    const colors = ['emerald', 'amber', 'blue', 'purple', 'red'];
+    return colors[index % colors.length];
+  };
+
   return (
     <div className="px-3 py-2">
-      <div className=" h-[56px] flex justify-between items-center">
-        {/* <div className="text-[18px] text-white font-semibold">Dashboard</div> */}
+      <div className="h-[56px] flex justify-between items-center">
         <Header />
       </div>
-      <div className="grid grid-cols-4 gap-2">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
         <InfoCard
           title={'Total PRs Assisted'}
           value={dashboardStats?.pullRequests}
-          icon={<GitPullRequestArrow className="text-md" />}
+          icon={GitPullRequestArrow}
+          color={getCardColor(0)}
         />
         <InfoCard
           title={'Comments'}
           value={dashboardStats?.comments}
-          icon={<MessageCircle className="text-lg" />}
+          icon={MessageCircle}
+          color={getCardColor(1)}
         />
         <InfoCard
           title={'Code Issues'}
           value={dashboardStats?.codeIssues}
-          icon={<FileKey className="text-lg" />}
+          icon={Bug}
+          color={getCardColor(2)}
         />
         <InfoCard
-          title={' Security Concerns'}
+          title={'Security Concerns'}
           value={dashboardStats?.securityIssues}
-          icon={<Layers2 />}
+          icon={Shield}
+          color={getCardColor(3)}
         />
 
         <div className="col-span-4">
