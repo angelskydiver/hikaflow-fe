@@ -3,7 +3,7 @@ import { Outlet } from 'react-router-dom';
 
 const Auth = (props) => {
   return (
-    <div className="grid grid-cols-2 py-auto bg-whatsapp-black h-[100vh] w-100% overflow-hidden">
+    <div className="grid grid-cols-2 py-auto bg-whatsapp-black h-[100vh] w-100% overflow-auto scroll-bar">
       <div
         className="text-2xl font-semibold my-auto"
         style={{ color: 'var(--text-color)' }}

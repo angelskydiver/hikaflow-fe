@@ -101,7 +101,7 @@ export const NoRecordFound = ({
 
       {/* Icon container with animations */}
       <div
-        className={`relative z-10 transform transition-all duration-700 ease-out ${
+        className={`relative transform transition-all duration-700 ease-out ${
           isVisible
             ? 'translate-y-0 opacity-100 scale-100'
             : 'translate-y-10 opacity-0 scale-90'

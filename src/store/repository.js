@@ -104,7 +104,6 @@ export const useRepositoryStore = create((set, get) => ({
   async registerRepository(payload) {
     try {
       let registered = await RegisterRepository(payload);
-      console.log('repository registered: ', registered);
     } catch (error) {
       console.log(error);
       throw error;

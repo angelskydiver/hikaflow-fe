@@ -23,9 +23,11 @@ const customStyles = {
     width: '850px',
     maxWidth: '1260px',
     borderRadius: '10px',
+    zIndex: 9999,
   },
   overlay: {
     background: 'rgba(0,0,0,0.2)',
+    zIndex: 9998,
   },
 };
 
@@ -41,9 +43,11 @@ const customMobileStyles = {
     height: '90%',
     maxWidth: '1260px',
     borderRadius: '10px',
+    zIndex: 9999,
   },
   overlay: {
     background: 'rgba(0,0,0,0.2)',
+    zIndex: 9998,
   },
 };
 
@@ -51,34 +55,6 @@ const DuplicateCodeReference = ({ isOpen, onRequestClose }) => {
   const [copied, setCopied] = useState(false);
   const [screenWidth, setScreenWidth] = useState(0);
   let { duplicateCode: data } = useModalStore();
-
-  // Sample data
-  //   const data = {
-  //     id: 'efc2d94c-b4e0-40b1-9db8-c7102ce77911',
-  //     repositoryId: '89d1c029-1349-41e6-8ed7-f793ea1fafe1',
-  //     file: 'src/components/day/Day.jsx',
-  //     content:
-  //       "const formattedMonthAndYear = useMemo(() => \n    day(new Date(day().year(), currentMonth)).format('MMMM YYYY'), \n    [currentMonth]\n);",
-  //     line: 7,
-  //     duplicateOf: [
-  //       {
-  //         file: 'src/components/Sidebar/Sidebar.jsx',
-  //         line: 10,
-  //       },
-  //       {
-  //         file: 'src/components/Calendar/MonthView.jsx',
-  //         line: 15,
-  //       },
-  //       {
-  //         file: 'src/utils/formatters.js',
-  //         line: 23,
-  //       },
-  //     ],
-  //     prId: '78',
-  //     type: 'DUPLICATE',
-  //     createdAt: '2025-03-12T19:25:13.385Z',
-  //     updatedAt: '2025-03-12T19:25:13.385Z',
-  //   };
 
   function getScreenWidth() {
     return (

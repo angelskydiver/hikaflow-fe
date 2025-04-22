@@ -1,3 +1,5 @@
+import { motion } from 'framer-motion';
+import { GitBranch, GitMerge, GitPullRequest, Github } from 'lucide-react';
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import ReactModal from 'react-modal';
@@ -9,38 +11,48 @@ import { Select } from '../Select/Select';
 
 const customStyles = {
   content: {
-    top: 'auto',
+    top: '50%',
     left: '50%',
     right: 'auto',
-    bottom: '50%',
-    transform: 'translate(-50%, 50%)',
-    background: '#222E35',
+    bottom: 'auto',
+    transform: 'translate(-50%, -50%)',
+    background: 'linear-gradient(to bottom right, #222E35, #1c262d)',
     border: 'none',
     width: '525px',
-    maxWidth: '1260px',
+    maxWidth: '90vw',
     borderRadius: '10px',
+    padding: '24px',
+    boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)',
+    zIndex: 9999,
   },
   overlay: {
-    background: 'rgba(0,0,0,0.2)',
+    background: 'rgba(0, 0, 0, 0.5)',
+    backdropFilter: 'blur(4px)',
+    zIndex: 9998,
   },
 };
 
 const customMobileStyles = {
   content: {
-    top: '10%',
-    left: '62px',
+    top: '50%',
+    left: '50%',
     right: 'auto',
     bottom: 'auto',
-    // transform: "translate(-50%, -80%)",
-    background: '#191427',
+    transform: 'translate(-50%, -50%)',
+    background: 'linear-gradient(to bottom right, #222E35, #1c262d)',
     border: 'none',
-    width: 'calc(100% - 62px)',
-    height: '90%',
-    maxWidth: '1260px',
+    width: 'calc(100% - 40px)',
+    maxHeight: '90vh',
+    maxWidth: '525px',
     borderRadius: '10px',
+    padding: '20px',
+    boxShadow: '0 10px 25px rgba(0, 0, 0, 0.2)',
+    zIndex: 9999,
   },
   overlay: {
-    background: 'rgba(0,0,0,0.2)',
+    background: 'rgba(0, 0, 0, 0.5)',
+    backdropFilter: 'blur(4px)',
+    zIndex: 9998,
   },
 };
 
@@ -59,10 +71,13 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
   const [selectedRepository, setSelectedRepository] = useState(null);
   const [selectedBranch, setSelectedBranch] = useState(null);
   const [selectedOrganization, setSelectedOrganization] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
-    fetchGithubRepositories({ organizationId });
-  }, [isOpen]);
+    if (isOpen) {
+      fetchGithubRepositories({ organizationId });
+    }
+  }, [isOpen, organizationId, fetchGithubRepositories]);
 
   const filterRepositories = (inputValue = '') => {
     if (!inputValue.length) {
@@ -74,19 +89,22 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
   };
 
   const loadOptions = (inputValue, callback) => {
-    // setTimeout(() => {
-    // }, 1000);
     callback(filterRepositories(inputValue));
   };
 
   const selectRepository = async (selectedRepo) => {
-    setSelectedRepository(() => selectedRepo);
-    await fetchGithubRepositoryBranches({
-      owner: selectedRepo.owner,
-      repo: selectedRepo.name,
-      organizationId,
-    });
-    // githubRepositories.find((data) => data.ame === selectedRepo.label)
+    setSelectedRepository(selectedRepo);
+    setIsLoading(true);
+
+    try {
+      await fetchGithubRepositoryBranches({
+        owner: selectedRepo.owner,
+        repo: selectedRepo.name,
+        organizationId,
+      });
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   const filterBranches = (inputValue = '') => {
@@ -99,14 +117,11 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
   };
 
   const loadBranchesOptions = (inputValue, callback) => {
-    // setTimeout(() => {
-    // }, 1000);
     callback(filterBranches(inputValue));
   };
 
   const selectBranch = async (selectedRepo) => {
-    setSelectedBranch(() => selectedRepo);
-    // githubRepositories.find((data) => data.ame === selectedRepo.label)
+    setSelectedBranch(selectedRepo);
   };
 
   const filterOrganizations = (inputValue = '') => {
@@ -121,14 +136,11 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
   };
 
   const loadOrganizationOptions = (inputValue, callback) => {
-    // setTimeout(() => {
-    // }, 1000);
     callback(filterOrganizations(inputValue));
   };
 
   const selectOrganization = async (selectedRepo) => {
-    setSelectedOrganization(() => selectedRepo);
-    // githubRepositories.find((data) => data.ame === selectedRepo.label)
+    setSelectedOrganization(selectedRepo);
   };
 
   function getScreenWidth() {
@@ -149,6 +161,8 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
 
   async function handleRegisterRepository() {
     try {
+      setIsLoading(true);
+
       let payload = {
         provider: GitProvider.GITHUB,
         repositoryId: selectedRepository.repositoryId,
@@ -161,11 +175,12 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
       };
 
       await registerRepository(payload);
-
       await accountRepositories();
       onRequestClose();
     } catch (error) {
       console.log(error.message);
+    } finally {
+      setIsLoading(false);
     }
   }
 
@@ -175,46 +190,120 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
       onRequestClose={onRequestClose}
       shouldCloseOnOverlayClick={true}
       style={getScreenStyle()}
-      contentLabel="Example Modal"
+      contentLabel="Connect Repository Modal"
       parentSelector={() => document.querySelector('#root')}
     >
-      <div className="flex flex-col gap-y-4">
-        <div className="text-[22px] text-white font-bold">
-          Connect Your Repository
+      <motion.div
+        className="flex flex-col gap-y-6"
+        initial={{ opacity: 0, y: 10 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.3 }}
+      >
+        <div className="flex items-center gap-3 mb-2">
+          <div className="flex items-center justify-center w-10 h-10 rounded-full bg-whatsapp-primaryGreen/20">
+            <Github className="h-5 w-5 text-whatsapp-primaryGreen" />
+          </div>
+          <h2 className="text-2xl text-white font-bold">Connect Repository</h2>
         </div>
-        <div className="flex gap-y-2 flex-col">
-          <Select
-            placeholder="Select Repository"
-            defaultOptions={filterRepositories('')}
-            loadOptions={loadOptions}
-            handleAttendees={selectRepository}
-          />
-          <Select
-            placeholder="Select Base Branch"
-            disabled={!selectedRepository}
-            defaultOptions={filterBranches('')}
-            loadOptions={loadBranchesOptions}
-            handleAttendees={selectBranch}
-          />
 
-          <Select
-            placeholder="Select Organization"
-            defaultOptions={filterOrganizations('')}
-            loadOptions={loadOrganizationOptions}
-            handleAttendees={selectOrganization}
-          />
+        <div className="flex gap-y-4 flex-col">
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm flex items-center gap-2">
+              <GitPullRequest className="h-4 w-4 text-whatsapp-primaryGreen" />
+              Repository
+            </label>
+            <Select
+              placeholder="Select Repository"
+              defaultOptions={filterRepositories('')}
+              loadOptions={loadOptions}
+              handleAttendees={selectRepository}
+              customStyles={{
+                control: (provided) => ({
+                  ...provided,
+                  backgroundColor: '#192229',
+                  borderColor: '#2D3748',
+                  boxShadow: 'none',
+                  '&:hover': {
+                    borderColor: '#00A884',
+                  },
+                }),
+              }}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm flex items-center gap-2">
+              <GitBranch className="h-4 w-4 text-whatsapp-primaryGreen" />
+              Base Branch
+            </label>
+            <Select
+              placeholder={
+                isLoading ? 'Loading branches...' : 'Select Base Branch'
+              }
+              disabled={!selectedRepository || isLoading}
+              defaultOptions={filterBranches('')}
+              loadOptions={loadBranchesOptions}
+              handleAttendees={selectBranch}
+              customStyles={{
+                control: (provided) => ({
+                  ...provided,
+                  backgroundColor: '#192229',
+                  borderColor: '#2D3748',
+                  boxShadow: 'none',
+                  '&:hover': {
+                    borderColor: '#00A884',
+                  },
+                }),
+              }}
+            />
+          </div>
+
+          <div className="space-y-2">
+            <label className="text-gray-300 text-sm flex items-center gap-2">
+              <GitMerge className="h-4 w-4 text-whatsapp-primaryGreen" />
+              Organization
+            </label>
+            <Select
+              placeholder="Select Organization"
+              defaultOptions={filterOrganizations('')}
+              loadOptions={loadOrganizationOptions}
+              handleAttendees={selectOrganization}
+              customStyles={{
+                control: (provided) => ({
+                  ...provided,
+                  backgroundColor: '#192229',
+                  borderColor: '#2D3748',
+                  boxShadow: 'none',
+                  '&:hover': {
+                    borderColor: '#00A884',
+                  },
+                }),
+              }}
+            />
+          </div>
         </div>
-        <div className="">
+
+        <div className="pt-2">
           <Button
-            text={'Connect Repository'}
-            buttonClasses={`w-full py-2 text-white flex justify-center items-center`}
+            text={isLoading ? 'Connecting...' : 'Connect Repository'}
+            buttonClasses={`w-full py-3 text-white flex justify-center items-center rounded-md bg-gradient-to-r from-whatsapp-primaryGreen to-emerald-700 hover:from-emerald-700 hover:to-whatsapp-primaryGreen transition-all duration-300 ${
+              !selectedBranch ||
+              !selectedRepository ||
+              !selectedOrganization ||
+              isLoading
+                ? 'opacity-70 cursor-not-allowed'
+                : 'hover:shadow-lg'
+            }`}
             disabled={
-              !selectedBranch || !selectedRepository || !selectedOrganization
+              !selectedBranch ||
+              !selectedRepository ||
+              !selectedOrganization ||
+              isLoading
             }
             onClick={handleRegisterRepository}
           />
         </div>
-      </div>
+      </motion.div>
     </ReactModal>
   );
 };
