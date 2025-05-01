@@ -8,6 +8,8 @@ import { DashboardLayout } from '../pages/DashboardLayout/DashboardLayout';
 import { ForgetPassword } from '../pages/ForgetPassword/ForgetPassword';
 import { Login } from '../pages/login/Login';
 import OrganizationInvite from '../pages/OrganizationInvitation/OrganizationInvitation';
+import PaymentPage from '../pages/PaymentPage';
+import PricingPage from '../pages/PricingPage';
 import { Register } from '../pages/Register/Register';
 import CodeAnalysisStats from '../pages/Report/Report';
 import { Repository } from '../pages/Repository/Repository';
@@ -70,6 +72,14 @@ export const router = createBrowserRouter([
       {
         path: 'collaborators',
         element: <Collaborators />,
+      },
+      {
+        path: 'pricing',
+        element: <PricingPage />,
+      },
+      {
+        path: 'payment',
+        element: <PaymentPage />,
       },
     ],
   },

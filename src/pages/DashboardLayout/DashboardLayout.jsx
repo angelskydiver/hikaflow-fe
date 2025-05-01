@@ -32,7 +32,7 @@ const DashboardLayout = () => {
         <div className="flex-1">
           <Sidebar />
         </div>
-        <div className="flex flex-col flex-grow">
+        <div className="w-[calc(100vw-366px)] flex flex-col flex-grow">
           <div className="">
             {!isOrganizationExist ? (
               <TopAlertBar

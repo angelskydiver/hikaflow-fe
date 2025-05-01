@@ -9,6 +9,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useState } from 'react';
+import config from '../../config';
 // import { projectEnvironment } from '../../project.env';
 
 export function GitConnect() {
@@ -20,8 +21,11 @@ export function GitConnect() {
     setConnectingToGithub(true);
     setSelectedProvider('github');
 
-    window.location.href = `https://github.com/apps/hikaflow`;
-    // window.location.href = `https://github.com/apps/hikaflow-test-app`;
+    if (window.location.hostname === 'localhost') {
+      window.location.href = config.DEV.GITHUB_APPLICATION_URL;
+    } else {
+      window.location.href = config.PROD.GITHUB_APPLICATION_URL;
+    }
 
     setTimeout(() => {
       setConnectingToGithub(false);
