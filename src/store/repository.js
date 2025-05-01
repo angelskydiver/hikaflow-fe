@@ -22,10 +22,26 @@ export const useRepositoryStore = create((set, get) => ({
   repositoryStats: null,
   repositorySettingsDB: [],
   repositorySettings: [],
+  hasActiveSubscription: false,
 
   async accountRepositories() {
     try {
       let { repositories } = await AccountRepositories();
+
+      localStorage.setItem('organizationId', repositories[0].id);
+      repositories[0]?.subscriptions.length &&
+        localStorage.setItem(
+          'subscriptionId',
+          repositories[0]?.subscriptions[
+            repositories[0]?.subscriptions?.length - 1
+          ].id
+        );
+
+      // Check if any subscription is active
+      const hasActiveSubscription = repositories[0]?.subscriptions?.some(
+        (sub) => sub.isActive === true
+      );
+
       set({
         repositories,
         repositoriesMapping: repositories.find((data) => data.role == 'ADMIN')
@@ -41,6 +57,7 @@ export const useRepositoryStore = create((set, get) => ({
               label: data.name,
               value: data.id,
             })),
+        hasActiveSubscription,
       });
     } catch (error) {
       console.log(error);

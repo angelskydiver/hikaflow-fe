@@ -72,10 +72,22 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
   const [selectedBranch, setSelectedBranch] = useState(null);
   const [selectedOrganization, setSelectedOrganization] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isLoadingRepositories, setIsLoadingRepositories] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
-      fetchGithubRepositories({ organizationId });
+      const loadRepositories = async () => {
+        setIsLoadingRepositories(true);
+        try {
+          await fetchGithubRepositories({ organizationId });
+        } finally {
+          setIsLoadingRepositories(false);
+        }
+      };
+      if (githubRepositories.length) {
+        return;
+      }
+      loadRepositories();
     }
   }, [isOpen, organizationId, fetchGithubRepositories]);
 
@@ -213,10 +225,15 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
               Repository
             </label>
             <Select
-              placeholder="Select Repository"
+              placeholder={
+                isLoadingRepositories
+                  ? 'Loading repositories...'
+                  : 'Select Repository'
+              }
               defaultOptions={filterRepositories('')}
               loadOptions={loadOptions}
               handleAttendees={selectRepository}
+              disabled={isLoadingRepositories}
               customStyles={{
                 control: (provided) => ({
                   ...provided,

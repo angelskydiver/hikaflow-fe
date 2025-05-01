@@ -1,4 +1,4 @@
-import { Building2, LogOut, PlusIcon, Users } from 'lucide-react';
+import { Building2, CreditCard, LogOut, PlusIcon, Users } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import HikaflowLogo from '../../assets/png/hikaflowLogo.png';
@@ -143,6 +143,15 @@ const Sidebar = () => {
                       </Link>
                     </li>
                   )}
+                  <li>
+                    <Link
+                      to="/payment"
+                      className="flex items-center gap-x-2 px-3 py-1.5 text-[13px] text-gray-300 hover:bg-whatsapp-inputField transition-colors duration-200"
+                    >
+                      <CreditCard className="w-3.5 h-3.5" />
+                      <span>Payment</span>
+                    </Link>
+                  </li>
                   <li>
                     <button
                       onClick={handleLogout}

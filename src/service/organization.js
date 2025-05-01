@@ -64,3 +64,15 @@ export const GetOrganizationInvitations = async (id) => {
     console.log(error);
   }
 };
+
+export const getOrganizationInsights = async (organizationId) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/organization/insights/${organizationId}`,
+      Authorization
+    );
+  } catch (error) {
+    throw new Error('Failed to fetch organization insights');
+  }
+};
