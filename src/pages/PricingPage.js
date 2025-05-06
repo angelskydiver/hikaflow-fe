@@ -12,11 +12,13 @@ import {
   Check,
   ChevronRight,
   CreditCard,
+  Loader,
   Package,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import config from '../config';
+import { Success } from '../config/helpers/toast-helper';
 import { usePricingPlansStore } from '../store/pricingPlansStore';
 
 let currentEnv = window.location.hostname === 'localhost' ? 'DEV' : 'PROD';
@@ -98,13 +100,13 @@ const CheckoutForm = ({ plan, onSuccess }) => {
       >
         {processing ? (
           <>
+            Processing
             <motion.div
               animate={{ rotate: 360 }}
               transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
             >
-              <ArrowRight size={16} />
+              <Loader size={16} />
             </motion.div>
-            Processing...
           </>
         ) : (
           <>
@@ -215,7 +217,7 @@ const InvoiceItem = ({ invoice, onPayInvoice }) => {
                 transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
                 className="w-4 h-4"
               >
-                <ArrowRight size={16} />
+                <Loader size={16} />
               </motion.div>
             )}
           </button>
@@ -306,16 +308,21 @@ const PricingPage = () => {
         organizationId,
         paymentMethodId
       );
-      if (paymentMethodResp?.error) return;
-      const subscriptionId = localStorage.getItem('subscriptionId');
-      if (!subscriptionId) {
-        throw new Error('No subscription ID found');
-      }
+      if (!paymentMethodResp.success) return;
+      else {
+        Success(
+          'A $5 charge has been made to your card and will be refunded within an hour.'
+        );
+        const subscriptionId = localStorage.getItem('subscriptionId');
+        if (!subscriptionId) {
+          throw new Error('No subscription ID found');
+        }
 
-      let resp = await updateSubscription(subscriptionId, {
-        pricingPlanId: selectedPlan.id,
-      });
-      if (resp?.error) return;
+        let resp = await updateSubscription(subscriptionId, {
+          pricingPlanId: selectedPlan.id,
+        });
+        if (resp?.error) return;
+      }
       setCurrentStep(2);
     } catch (err) {
       console.error('Payment processing failed:', err);
@@ -335,14 +342,14 @@ const PricingPage = () => {
         </div>
       </motion.div>
     );
-  if (error)
-    return (
-      <div className="flex justify-center items-center h-screen">
-        <div className="text-red-400 text-center p-6 bg-red-900/20 rounded-xl border border-red-900/30">
-          Error: {error}
-        </div>
-      </div>
-    );
+  // if (error)
+  //   return (
+  //     <div className="flex justify-center items-center h-screen">
+  //       <div className="text-red-400 text-center p-6 bg-red-900/20 rounded-xl border border-red-900/30">
+  //         Error: {error}
+  //       </div>
+  //     </div>
+  //   );
 
   return (
     <motion.div

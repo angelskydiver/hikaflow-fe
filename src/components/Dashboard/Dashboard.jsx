@@ -480,12 +480,6 @@ const Dashboard = (props) => {
 
   async function getOrganizationInsights() {
     try {
-      const organizationId = localStorage.getItem('organizationId');
-      if (!organizationId) {
-        console.error('No organization ID found');
-        return;
-      }
-
       let code = searchParams.get('installation_id');
       if (code) {
         let payload = {
@@ -496,6 +490,11 @@ const Dashboard = (props) => {
         navigate('/');
       }
       fetchRepositoryStats();
+      const organizationId = localStorage.getItem('organizationId');
+      if (!organizationId) {
+        console.error('No organization ID found');
+        return;
+      }
       await fetchOrganizationInsights(organizationId);
     } catch (error) {
       console.error('Error fetching organization insights:', error);

@@ -2,7 +2,7 @@ export default {
   PROD: {
     STRIPE_PUBLIC_KEY:
       'pk_live_51RFNn7A9kyakv2Pq2maOAF2uAwDNDYnGjJukf7iw3lxqS5D052UIGJkm1Zx3fSgykp7LdHU34Y8CXcFtm6JmyxcE00xbSkGhjw',
-    GITHUB_APPLICATION_URL: `https://github.com/apps/hikaflow-test-app`,
+    GITHUB_APPLICATION_URL: `https://github.com/apps/hikaflow`,
   },
   DEV: {
     STRIPE_PUBLIC_KEY:
