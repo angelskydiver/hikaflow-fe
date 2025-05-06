@@ -93,3 +93,34 @@ export const SavedAssistedQuestion = (repositoryId) => {
     console.log(error.message);
   }
 };
+
+export const FetchImpactAnalysisReports = async (
+  repositoryId,
+  page = 1,
+  limit = 10
+) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/repositoryScan/regressionReports/${repositoryId}`,
+      Authorization,
+      { page, limit }
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
+
+export const FetchImpactAnalysisDetail = async (reportId) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/repositoryScan/regressionReports/detail/${reportId}`,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};

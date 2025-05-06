@@ -1,4 +1,9 @@
-import { GitPullRequest, Loader, MoveRight } from 'lucide-react';
+import {
+  GitPullRequest,
+  GitPullRequestArrow,
+  Loader,
+  MoveRight,
+} from 'lucide-react';
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useModalStore } from '../../store/modal';
@@ -167,7 +172,24 @@ const PullRequests = ({
         </>
       ) : data.length ? (
         <>
-          <h1 className="text-h1 font-bold text-white mb-8">{title}</h1>
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4">
+            <div className="flex items-center mb-3 sm:mb-0">
+              <div className="bg-whatsapp-primaryGreen/20 p-2 rounded-lg mr-3">
+                <GitPullRequestArrow className="h-5 w-5 text-whatsapp-primaryGreen" />
+              </div>
+              <div>
+                <h2 className="text-lg sm:text-xl font-semibold text-white">
+                  Pull Requests
+                </h2>
+                <p className="text-sm text-gray-400 mt-1 hidden sm:block">
+                  Analyze pull requests and their impact on the codebase
+                </p>
+              </div>
+            </div>
+            {/* <div className="bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-gray px-3 py-1 rounded-full text-xs sm:text-sm text-white border border-whatsapp-secondaryGreen/30 shadow-sm">
+              Find potential code breakages before they happen
+            </div> */}
+          </div>
           <div className="mb-[50px]">
             <Table
               columns={columns}

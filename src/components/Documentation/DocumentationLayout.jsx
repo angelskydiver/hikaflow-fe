@@ -514,7 +514,7 @@ function DocumentationLayout() {
           <SidebarSkeleton />
           <MainContentSkeleton />
         </div>
-      ) : fileStructure?.length ? (
+      ) : fileStructure?.length && repoScanStatus === 'COMPLETED' ? (
         <div className="flex h-screen bg-whatsapp-gray text-white">
           {/* Mobile menu button */}
           <div className="md:hidden fixed top-0 left-0 z-20 p-4">

@@ -34,11 +34,13 @@ export const usePricingPlansStore = create((set, get) => ({
       }
       await createPaymentMethod(organizationId, paymentMethodId);
       set({ loading: false });
+      return { success: true };
     } catch (error) {
       set({
         error: error.message || 'Failed to add payment method',
         loading: false,
       });
+      return { success: false };
     }
   },
 

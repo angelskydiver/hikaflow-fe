@@ -1,4 +1,4 @@
-import { Loader } from 'lucide-react';
+import { Loader, MessageCircleCode } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useCommentStore } from '../../store/comment';
 import { usePullRequestStore } from '../../store/pullRequests';
@@ -252,7 +252,24 @@ const Comments = ({
       ) : comments.length ? (
         <>
           <div className="flex items-center justify-between mb-8">
-            <h1 className="text-h1 font-bold text-white">{title}</h1>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4">
+              <div className="flex items-center mb-3 sm:mb-0">
+                <div className="bg-whatsapp-primaryGreen/20 p-2 rounded-lg mr-3">
+                  <MessageCircleCode className="h-5 w-5 text-whatsapp-primaryGreen" />
+                </div>
+                <div>
+                  <h2 className="text-lg sm:text-xl font-semibold text-white">
+                    {title}
+                  </h2>
+                  <p className="text-sm text-gray-400 mt-1 hidden sm:block">
+                    Analyze comments and issues in the codebase
+                  </p>
+                </div>
+              </div>
+              {/* <div className="bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-gray px-3 py-1 rounded-full text-xs sm:text-sm text-white border border-whatsapp-secondaryGreen/30 shadow-sm">
+              Find potential code breakages before they happen
+            </div> */}
+            </div>
             {dropDown ? (
               <div className="w-[300px]">
                 <Select

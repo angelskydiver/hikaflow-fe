@@ -6,6 +6,7 @@ import {
   CreditCard,
   DollarSign,
   History,
+  Loader,
   Package,
   Receipt,
   TrendingUp,
@@ -91,7 +92,7 @@ const InvoiceActions = ({ invoice, onRefresh }) => {
           <Receipt size={16} />
           View Invoice
         </button>
-      ) : invoice.status === 'PENDING' ? (
+      ) : (
         <button
           onClick={handlePay}
           disabled={isPaying}
@@ -105,11 +106,11 @@ const InvoiceActions = ({ invoice, onRefresh }) => {
               transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
               className="w-4 h-4"
             >
-              <ArrowRight size={16} />
+              <Loader size={16} />
             </motion.div>
           )}
         </button>
-      ) : null}
+      )}
       <InvoiceModal
         isOpen={isModalOpen}
         onRequestClose={() => setIsModalOpen(false)}
