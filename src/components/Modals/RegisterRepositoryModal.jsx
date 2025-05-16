@@ -183,6 +183,7 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
         private: selectedRepository.private,
         description: selectedRepository.description || '',
         language: selectedRepository.language,
+        baseBranch: selectedBranch.value,
         owner: selectedRepository.owner,
       };
 

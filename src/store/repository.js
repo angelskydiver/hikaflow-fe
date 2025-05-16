@@ -1,6 +1,7 @@
 import { create } from 'zustand';
 import {
   AccountRepositories,
+  CreateRepositorySettings,
   FetchGithubRepositories,
   FetchGithubRepositoryBranches,
   FetchRepositoryInfo,
@@ -165,6 +166,18 @@ export const useRepositoryStore = create((set, get) => ({
       repositorySettings: get().groupByCategory(updatedSettings),
     });
     return await UpdateRepositorySettings(id);
+  },
+
+  async createRepositorySettings(repositoryId, settings) {
+    try {
+      const result = await CreateRepositorySettings(repositoryId, settings);
+      // Refresh settings after creating new ones
+      await get().getRepositorySettings(repositoryId);
+      return result;
+    } catch (error) {
+      console.log(error);
+      throw error;
+    }
   },
 
   groupByCategory(elements) {
