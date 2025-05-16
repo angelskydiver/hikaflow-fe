@@ -1,8 +1,9 @@
 import { motion } from 'framer-motion';
-import { Cog, Loader } from 'lucide-react';
+import { Cog, Loader, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useRepositoryStore } from '../../store/repository';
+import AddCustomFlagsModal from '../Modals/AddCustomFlagsModal';
 
 function SettingsToggle({ setting, isLast }) {
   const { updateRepositorySettings } = useRepositoryStore();
@@ -77,6 +78,7 @@ export default function SettingsPage() {
     useRepositoryStore();
   const [activeCategory, setActiveCategory] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [isModalOpen, setIsModalOpen] = useState(false);
 
   let { id } = useParams();
 
@@ -98,6 +100,9 @@ export default function SettingsPage() {
 
     fetchSettings();
   }, [id, getRepositorySettings]);
+
+  // Get unique categories for the modal
+  const categories = repositorySettings.map((category) => category.category);
 
   // Skeleton loaders
   const SidebarSkeleton = () => (
@@ -147,10 +152,19 @@ export default function SettingsPage() {
         <>
           {/* Sidebar */}
           <div className="w-64 bg-whatsapp-secondaryGreen p-4 overflow-y-auto flex-shrink-0 border-r border-gray-800">
-            <h2 className="text-xl font-bold text-whatsapp-primaryGreen mb-4 flex items-center">
-              <Cog className="w-5 h-5 mr-2" />
-              Categories
-            </h2>
+            <div className="flex items-center justify-between mb-4">
+              <h2 className="text-xl font-bold text-whatsapp-primaryGreen flex items-center">
+                <Cog className="w-5 h-5 mr-2" />
+                Categories
+              </h2>
+              <button
+                onClick={() => setIsModalOpen(true)}
+                className="p-1.5 bg-whatsapp-primaryGreen/20 hover:bg-whatsapp-primaryGreen/30 rounded-full text-whatsapp-primaryGreen transition-colors"
+                title="Add Custom Flags"
+              >
+                <Plus className="w-5 h-5" />
+              </button>
+            </div>
             {repositorySettings.map((category) => (
               <button
                 key={category.category}
@@ -187,6 +201,13 @@ export default function SettingsPage() {
           </div>
         </>
       )}
+
+      {/* Add Custom Flags Modal */}
+      <AddCustomFlagsModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        categories={categories}
+      />
 
       {/* Loading overlay for settings operations */}
       {loading && !isLoading && (

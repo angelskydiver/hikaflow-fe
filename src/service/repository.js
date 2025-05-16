@@ -115,3 +115,17 @@ export const UpdateRepositorySettings = async (settingId) => {
     throw error;
   }
 };
+
+export const CreateRepositorySettings = async (repositoryId, payload) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Post(
+      `${baseUrl}/repository/createRepositorySetting/${repositoryId}`,
+      payload,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};

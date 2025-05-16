@@ -16,6 +16,7 @@ import {
   Search,
   Sparkles,
   Star,
+  StarOff,
   X,
   Zap,
 } from 'lucide-react';
