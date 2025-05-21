@@ -129,3 +129,57 @@ export const CreateRepositorySettings = async (repositoryId, payload) => {
     throw error;
   }
 };
+
+export const GetRepositoryThreads = async (repositoryId) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/repositoryScan/threads/${repositoryId}`,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
+
+export const GetThreadDetails = async (threadId) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/repositoryScan/thread/${threadId}`,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
+
+export const StarQuestion = async (questionId) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Put(
+      `${baseUrl}/repositoryScan/question/${questionId}/star`,
+      null,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
+
+export const UnstarQuestion = async (questionId) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Put(
+      `${baseUrl}/repositoryScan/question/${questionId}/unstar`,
+      null,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
