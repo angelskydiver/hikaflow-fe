@@ -7,6 +7,8 @@ import {
   FetchRepositoryInfo,
   GetRepositorySettings,
   GetRepositoryStatsById,
+  GetRepositoryThreads,
+  GetThreadDetails,
   RegisterRepository,
   RepositoryStats,
   UpdateRepository,
@@ -24,6 +26,8 @@ export const useRepositoryStore = create((set, get) => ({
   repositorySettingsDB: [],
   repositorySettings: [],
   hasActiveSubscription: false,
+  threads: [],
+  currentThread: null,
 
   async accountRepositories() {
     try {
@@ -210,5 +214,66 @@ export const useRepositoryStore = create((set, get) => ({
     });
 
     return grouped;
+  },
+
+  async fetchRepositoryThreads(repositoryId) {
+    try {
+      const threads = await GetRepositoryThreads(repositoryId);
+      set({ threads });
+      return threads;
+    } catch (error) {
+      console.log(error);
+      throw error;
+    }
+  },
+
+  async fetchThreadDetails(threadId) {
+    try {
+      const thread = await GetThreadDetails(threadId);
+      set({ currentThread: thread });
+      return thread;
+    } catch (error) {
+      console.log(error);
+      throw error;
+    }
+  },
+
+  async toggleStarQuestion(questionId) {
+    try {
+      // await StarQuestion(questionId);
+      // Update the starred status in the current thread
+      const currentThread = get().currentThread;
+      console.log('currentThread', currentThread);
+      if (currentThread) {
+        const updatedQuestions = currentThread.questions.map((q) =>
+          q.id === questionId ? { ...q, isStarred: !q.isStarred } : q
+        );
+        set({
+          currentThread: { ...currentThread, questions: updatedQuestions },
+        });
+      }
+    } catch (error) {
+      console.log(error);
+      throw error;
+    }
+  },
+
+  async unstarQuestion(questionId) {
+    try {
+      // await UnstarQuestion(questionId);
+      // Update the starred status in the current thread
+      const currentThread = get().currentThread;
+      if (currentThread) {
+        const updatedQuestions = currentThread.questions.map((q) =>
+          q.id === questionId ? { ...q, isStarred: false } : q
+        );
+        set({
+          currentThread: { ...currentThread, questions: updatedQuestions },
+        });
+      }
+    } catch (error) {
+      console.log(error);
+      throw error;
+    }
   },
 }));

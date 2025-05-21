@@ -69,16 +69,7 @@ export const useDocumentationStore = create((set, get) => ({
   },
 
   async savedAssistedQuestion(questionId, currentStatus) {
-    let { savedQuestions } = get();
-    // let question = savedQuestions.find(data => data.id == questionId)
     await SavedAssistedQuestion(questionId);
-    set({
-      savedQuestions: savedQuestions.map((data) =>
-        data.id == questionId
-          ? { ...data, isStarred: currentStatus }
-          : { ...data }
-      ),
-    });
   },
 
   async fetchImpactAnalysisReports(repositoryId, page = 1, limit = 10) {

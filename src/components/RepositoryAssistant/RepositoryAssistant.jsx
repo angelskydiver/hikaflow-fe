@@ -1,9 +1,8 @@
 'use client';
 
 // import { useDocumentationStore } from '@/store/documentation';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowLeft,
-  BookOpen,
   Bot,
   ChevronLeft,
   ChevronRight,
@@ -13,10 +12,10 @@ import {
   FileCode,
   FileText,
   Loader,
+  MessageSquare,
   Search,
   Sparkles,
   Star,
-  StarOff,
   X,
   Zap,
 } from 'lucide-react';
@@ -25,6 +24,37 @@ import ReactMarkdown from 'react-markdown';
 import { useParams } from 'react-router-dom';
 import { useRepositoryStore } from '../../store/repository';
 import { useDocumentationStore } from './../../store/documentation';
+
+// Custom hook for managing pro tips visibility
+const useProTips = () => {
+  const [visibleTips, setVisibleTips] = useState(() => {
+    const saved = localStorage.getItem('proTipsState');
+    return saved
+      ? JSON.parse(saved)
+      : {
+          threadFocus: true,
+          promptWriting: true,
+        };
+  });
+
+  const hideTip = (tipId) => {
+    setVisibleTips((prev) => {
+      const newState = { ...prev, [tipId]: false };
+      localStorage.setItem('proTipsState', JSON.stringify(newState));
+      return newState;
+    });
+  };
+
+  const showTip = (tipId) => {
+    setVisibleTips((prev) => {
+      const newState = { ...prev, [tipId]: true };
+      localStorage.setItem('proTipsState', JSON.stringify(newState));
+      return newState;
+    });
+  };
+
+  return { visibleTips, hideTip, showTip };
+};
 
 // Add this loading skeleton component after the imports
 function AssistantLoadingSkeleton() {
@@ -91,6 +121,90 @@ function AssistantLoadingSkeleton() {
   );
 }
 
+// Add this helper function to format markdown tables
+const formatMarkdownTable = (content) => {
+  if (!content.includes('|')) return content;
+
+  const lines = content.split('\n');
+  const formattedLines = lines.map((line) => {
+    if (!line.includes('|')) return line;
+
+    // Split the line into cells and trim each cell
+    const cells = line.split('|').map((cell) => cell.trim());
+
+    // Remove empty cells from start and end
+    if (!cells[0]) cells.shift();
+    if (!cells[cells.length - 1] === '') cells.pop();
+
+    // Handle separator line (contains only dashes and pipes)
+    if (cells.every((cell) => /^-+$/.test(cell))) {
+      cells.forEach((_, i) => {
+        cells[i] = '---'; // Standardize separator
+      });
+    }
+
+    // Reconstruct the line with proper spacing
+    return '| ' + cells.join(' | ') + ' |';
+  });
+
+  // Ensure there's proper spacing between table sections
+  return formattedLines.join('\n');
+};
+
+// Update the sanitizeMarkdown function
+const sanitizeMarkdown = (content) => {
+  if (!content) return 'No content available';
+  if (typeof content === 'string') {
+    return formatMarkdownTable(content);
+  }
+  return formatMarkdownTable(JSON.stringify(content));
+};
+
+// Update the table components
+const MarkdownTable = ({ children }) => (
+  <div className="overflow-x-auto my-6 rounded-lg border border-whatsapp-secondaryGreen/30">
+    <table className="min-w-full divide-y divide-whatsapp-secondaryGreen/30 bg-whatsapp-gray/20">
+      {children}
+    </table>
+  </div>
+);
+
+const MarkdownTableHead = ({ children }) => (
+  <thead className="bg-whatsapp-secondaryGreen/30">{children}</thead>
+);
+
+const MarkdownTableBody = ({ children }) => (
+  <tbody className="divide-y divide-whatsapp-secondaryGreen/30 bg-whatsapp-gray/10">
+    {children}
+  </tbody>
+);
+
+const MarkdownTableRow = ({ children }) => (
+  <tr className="transition-colors hover:bg-whatsapp-gray/30">{children}</tr>
+);
+
+const MarkdownTableCell = ({ children }) => (
+  <td className="px-6 py-4 text-sm text-white/90 border-r border-whatsapp-secondaryGreen/30 last:border-r-0">
+    <div className="break-words">{children}</div>
+  </td>
+);
+
+const MarkdownTableHeader = ({ children }) => (
+  <th className="px-6 py-4 text-left text-xs font-medium text-whatsapp-primaryGreen uppercase tracking-wider border-r border-whatsapp-secondaryGreen/30 last:border-r-0">
+    <div className="break-words">{children}</div>
+  </th>
+);
+
+// Custom components for ReactMarkdown
+const markdownComponents = {
+  table: MarkdownTable,
+  thead: MarkdownTableHead,
+  tbody: MarkdownTableBody,
+  tr: MarkdownTableRow,
+  td: MarkdownTableCell,
+  th: MarkdownTableHeader,
+};
+
 function ProjectQA() {
   const {
     askQuestion,
@@ -98,74 +212,83 @@ function ProjectQA() {
     savedQuestions,
     fetchSavedQuestion,
     savedAssistedQuestion,
-    starQuestion,
-    unstarQuestion,
   } = useDocumentationStore();
 
-  let { repositoryStats } = useRepositoryStore();
+  const {
+    repositoryStats,
+    threads,
+    currentThread,
+    fetchRepositoryThreads,
+    fetchThreadDetails,
+    toggleStarQuestion,
+  } = useRepositoryStore();
 
   // State for the question input
   const [question, setQuestion] = useState('');
+  const [followUpQuestion, setFollowUpQuestion] = useState('');
   const [isLoading, setIsLoading] = useState(false);
-  const [isPageLoading, setIsPageLoading] = useState(true); // New state for initial page loading
+  const [isPageLoading, setIsPageLoading] = useState(true);
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
-  const [currentQuestion, setCurrentQuestion] = useState(null);
-  const [activeTab, setActiveTab] = useState('answer');
-  const [selectedFileIndex, setSelectedFileIndex] = useState(0);
+  const [expandedFiles, setExpandedFiles] = useState(new Set());
+  const [selectedQuestion, setSelectedQuestion] = useState(null);
+  const { visibleTips, hideTip, showTip } = useProTips();
 
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
-  const [questionsPerPage] = useState(6);
+  const [threadsPerPage] = useState(6);
 
   // Filter state
-  const [filterType, setFilterType] = useState('all'); // "all" or "starred"
+  const [filterType, setFilterType] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   // Get the repository ID from URL params
   const { id } = useParams();
 
-  // Fetch saved questions on component mount
+  // Fetch threads on component mount
   useEffect(() => {
     const loadData = async () => {
       setIsPageLoading(true);
-      await fetchSavedQuestion(id);
-      // Add a small delay for smooth transition
+      try {
+        await fetchRepositoryThreads(id);
+      } catch (error) {
+        console.error('Error fetching threads:', error);
+      }
       setTimeout(() => setIsPageLoading(false), 500);
     };
 
     loadData();
-  }, [id, fetchSavedQuestion]);
+  }, [id, fetchRepositoryThreads]);
 
-  // Filter questions based on current filter and search
-  const filteredQuestions = (() => {
-    let result = savedQuestions || [];
+  // Filter threads based on current filter and search
+  const filteredThreads = (() => {
+    let result = threads || [];
 
     // Apply star filter
     if (filterType === 'starred') {
-      result = result.filter((q) => q.isStarred);
+      result = result.filter((t) => t.isStarred);
     }
 
     // Apply search filter
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase();
       result = result.filter(
-        (q) =>
-          q.question.toLowerCase().includes(query) ||
-          (q.answer && q.answer.toLowerCase().includes(query))
+        (t) =>
+          t.title.toLowerCase().includes(query) ||
+          t.lastQuestion?.toLowerCase().includes(query)
       );
     }
 
     return result;
   })();
 
-  // Get current questions for pagination
-  const indexOfLastQuestion = currentPage * questionsPerPage;
-  const indexOfFirstQuestion = indexOfLastQuestion - questionsPerPage;
-  const currentQuestions = filteredQuestions.slice(
-    indexOfFirstQuestion,
-    indexOfLastQuestion
+  // Get current threads for pagination
+  const indexOfLastThread = currentPage * threadsPerPage;
+  const indexOfFirstThread = indexOfLastThread - threadsPerPage;
+  const currentThreads = filteredThreads.slice(
+    indexOfFirstThread,
+    indexOfLastThread
   );
-  const totalPages = Math.ceil(filteredQuestions.length / questionsPerPage);
+  const totalPages = Math.ceil(filteredThreads.length / threadsPerPage);
 
   // Change page
   const paginate = (pageNumber) => setCurrentPage(pageNumber);
@@ -180,28 +303,16 @@ function ProjectQA() {
     setIsLoading(true);
 
     try {
-      // Call the API to ask a question
-      const analyzedContent = await askQuestion(id, { query: question });
-
-      // Set the current question with the response
-      setCurrentQuestion({
-        id: analyzedContent.id,
-        question: question,
-        answer: analyzedContent.response,
-        relatedFiles: analyzedContent.filteredFiles,
-        timestamp: new Date(),
-        isStarred: false,
+      const analyzedContent = await askQuestion(id, {
+        query: question,
       });
 
+      await fetchThreadDetails(analyzedContent.threadId);
       setIsDrawerOpen(true);
-      setSelectedFileIndex(0);
-      setActiveTab('answer');
       setQuestion('');
-
-      // Reset to first page and show all questions to include the new one
       setCurrentPage(1);
       setFilterType('all');
-      await fetchSavedQuestion(id);
+      await fetchRepositoryThreads(id);
     } catch (error) {
       console.error('Error asking question:', error);
     } finally {
@@ -209,32 +320,59 @@ function ProjectQA() {
     }
   };
 
-  // Toggle star status for a question
-  const toggleStarQuestion = async (questionId, isCurrentlyStarred) => {
-    try {
-      await savedAssistedQuestion(questionId, !isCurrentlyStarred);
-      // if (isCurrentlyStarred) {
-      // } else {
-      //   await savedAssistedQuestion(questionId, !isCurrentlyStarred);
-      // }
+  const handleFollowUpQuestion = async (e) => {
+    e.preventDefault();
+    if (!followUpQuestion.trim() || !currentThread) return;
 
-      // If the current question is being toggled, update its state
-      if (currentQuestion && currentQuestion.id === questionId) {
-        setCurrentQuestion({
-          ...currentQuestion,
-          isStarred: !isCurrentlyStarred,
-        });
-      }
+    setIsLoading(true);
+
+    try {
+      const analyzedContent = await askQuestion(id, {
+        query: followUpQuestion,
+        threadId: currentThread.id,
+      });
+
+      await fetchThreadDetails(currentThread.id);
+      setFollowUpQuestion('');
     } catch (error) {
-      console.error('Error toggling star status:', error);
+      console.error('Error asking follow-up question:', error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
-  const openSavedQuestion = (question) => {
-    setCurrentQuestion(question);
-    setSelectedFileIndex(0);
-    setActiveTab('answer');
-    setIsDrawerOpen(true);
+  const openThread = async (thread) => {
+    setIsLoading(true);
+    try {
+      await fetchThreadDetails(thread.id);
+      setIsDrawerOpen(true);
+    } catch (error) {
+      console.error('Error fetching thread:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const toggleFiles = (questionId) => {
+    setExpandedFiles((prev) => {
+      const newSet = new Set(prev);
+      if (newSet.has(questionId)) {
+        newSet.delete(questionId);
+      } else {
+        newSet.add(questionId);
+      }
+      return newSet;
+    });
+  };
+
+  const handleStarQuestion = async (e, questionId, isStarred) => {
+    e.stopPropagation();
+    try {
+      await savedAssistedQuestion(questionId, !isStarred);
+      await toggleStarQuestion(questionId);
+    } catch (error) {
+      console.error('Error toggling star:', error);
+    }
   };
 
   const formatDate = (date) => {
@@ -273,47 +411,20 @@ function ProjectQA() {
 
   return (
     <>
-      {/* bg-whatsapp-gray */}
-      {repositoryStats.repositoryScanStatus == 'COMPLETED' ? (
+      {repositoryStats.repositoryScanStatus === 'COMPLETED' ? (
         <div className="flex h-[calc(100vh - 3vh)] text-white">
-          {/* Main content */}
           <div className="flex-1 flex flex-col">
             <header className="h-16 flex items-center justify-between border-b border-whatsapp-secondaryGreen/50 px-6 bg-whatsapp-secondaryGreen">
               <div className="flex items-center gap-3">
                 <div className="p-2 rounded-full bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen">
-                  <BookOpen className="h-5 w-5" />
+                  <MessageSquare className="h-5 w-5" />
                 </div>
-                <h1 className="text-xl font-semibold text-white">
+                <h1 className="text-xl font-semibold text-white flex items-center gap-2">
                   Project Assistant
-                </h1>
-              </div>
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={() =>
-                    setFilterType(filterType === 'all' ? 'starred' : 'all')
-                  }
-                  className={`py-2 px-4 rounded-md flex items-center gap-2 transition-all duration-300 ${
-                    filterType === 'starred'
-                      ? 'bg-whatsapp-primaryGreen text-white'
-                      : 'bg-whatsapp-gray/40 text-white hover:bg-whatsapp-gray/60'
-                  }`}
-                  title={
-                    filterType === 'starred'
-                      ? 'Show all questions'
-                      : 'Show starred questions'
-                  }
-                >
-                  {filterType === 'starred' ? (
-                    <StarOff className="h-4 w-4" />
-                  ) : (
-                    <Star className="h-4 w-4" />
-                  )}
-                  <span className="text-sm font-medium">
-                    {filterType === 'starred'
-                      ? 'All Questions'
-                      : 'Starred Only'}
+                  <span className="text-xs bg-whatsapp-primaryGreen/20 px-2 py-1 rounded-full text-whatsapp-primaryGreen">
+                    AI Powered
                   </span>
-                </button>
+                </h1>
               </div>
             </header>
 
@@ -321,32 +432,115 @@ function ProjectQA() {
               <div className="max-w-5xl mx-auto">
                 <div className="mb-10">
                   <h2 className="text-2xl font-bold mb-8 text-white flex items-center gap-3">
-                    <div className="p-2 rounded-full bg-whatsapp-primaryGreen text-white">
+                    <div className="p-2 rounded-full bg-gradient-to-br from-whatsapp-primaryGreen to-whatsapp-primaryGreen/70 text-white shadow-lg shadow-whatsapp-primaryGreen/20">
                       <Bot className="h-6 w-6" />
                     </div>
-                    <span className="text-white">Ask About This Project</span>
+                    <span className="text-white">Start a New Thread</span>
                   </h2>
+
+                  {/* Pro Tips Section */}
+                  <div className="space-y-4 mb-6">
+                    {visibleTips.threadFocus && (
+                      <div className="bg-whatsapp-secondaryGreen/30 rounded-lg p-4 border border-whatsapp-secondaryGreen/50 relative group hover:border-whatsapp-primaryGreen/50 transition-all duration-300">
+                        <div className="absolute top-2 right-2 flex items-center gap-2">
+                          <button
+                            onClick={() => hideTip('threadFocus')}
+                            className="p-1.5 rounded-full hover:bg-whatsapp-gray/30 transition-colors opacity-0 group-hover:opacity-100"
+                            title="Hide this tip"
+                          >
+                            <X className="h-4 w-4 text-white/70 hover:text-white" />
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-2 text-whatsapp-primaryGreen mb-2">
+                          <Sparkles className="h-5 w-5" />
+                          <span className="font-medium">
+                            Pro Tip: Thread Focus
+                          </span>
+                        </div>
+                        <p className="text-white/80">
+                          For better assistance, keep each thread focused on a
+                          specific topic or feature. This helps maintain context
+                          and provides more accurate responses.
+                        </p>
+                      </div>
+                    )}
+
+                    {visibleTips.promptWriting && (
+                      <div className="bg-whatsapp-secondaryGreen/30 rounded-lg p-4 border border-whatsapp-secondaryGreen/50 relative group hover:border-whatsapp-primaryGreen/50 transition-all duration-300">
+                        <div className="absolute top-2 right-2 flex items-center gap-2">
+                          <button
+                            onClick={() => hideTip('promptWriting')}
+                            className="p-1.5 rounded-full hover:bg-whatsapp-gray/30 transition-colors opacity-0 group-hover:opacity-100"
+                            title="Hide this tip"
+                          >
+                            <X className="h-4 w-4 text-white/70 hover:text-white" />
+                          </button>
+                        </div>
+                        <div className="flex items-center gap-2 text-whatsapp-primaryGreen mb-2">
+                          <Sparkles className="h-5 w-5" />
+                          <span className="font-medium">
+                            Pro Tip: Writing Effective Prompts
+                          </span>
+                        </div>
+                        <p className="text-white/80">
+                          Be specific and detailed in your questions. Include
+                          relevant context like file names, functions, or
+                          features you're working with for more precise
+                          assistance.
+                        </p>
+                      </div>
+                    )}
+
+                    {!visibleTips.threadFocus && !visibleTips.promptWriting && (
+                      <div className="flex justify-end">
+                        <button
+                          onClick={() => {
+                            showTip('threadFocus');
+                            showTip('promptWriting');
+                          }}
+                          className="text-whatsapp-primaryGreen hover:text-white transition-colors flex items-center gap-2 text-sm"
+                        >
+                          <Sparkles className="h-4 w-4" />
+                          <span>Show Pro Tips</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
 
                   <form onSubmit={handleQuestionSubmit} className="mb-10">
                     <div className="w-full relative group transition-all duration-300">
+                      <div className="absolute left-5 top-1/2 transform -translate-y-1/2 text-whatsapp-primaryGreen">
+                        <MessageSquare className="h-5 w-5" />
+                      </div>
                       <input
                         type="text"
                         value={question}
                         onChange={(e) => setQuestion(e.target.value)}
-                        placeholder="Ask anything about the codebase, architecture, or workflows..."
-                        className="w-full bg-whatsapp-inputField text-white border border-whatsapp-secondaryGreen/30 rounded-xl p-5 pl-6 focus:outline-none focus:ring-2 focus:ring-whatsapp-primaryGreen focus:border-transparent"
+                        placeholder="Start a new thread by asking about the codebase, architecture, or workflows..."
+                        className="w-full bg-whatsapp-inputField text-white border border-whatsapp-secondaryGreen/30 rounded-xl py-5 pl-14 pr-6 focus:outline-none focus:ring-2 focus:ring-whatsapp-primaryGreen focus:border-transparent transition-all duration-300"
                       />
+                      <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-2">
+                        {question.trim() && (
+                          <button
+                            type="button"
+                            onClick={() => setQuestion('')}
+                            className="p-2 rounded-full hover:bg-whatsapp-gray/30 transition-colors"
+                          >
+                            <X className="h-4 w-4 text-white/60 hover:text-white" />
+                          </button>
+                        )}
+                      </div>
                     </div>
                     <div className="w-full flex justify-end">
                       <button
                         type="submit"
                         disabled={isLoading || !question.trim()}
-                        className="mt-5 bg-whatsapp-primaryGreen text-white font-medium py-3.5 px-8 rounded-xl flex items-center gap-3 transition-all duration-300 hover:bg-opacity-90 disabled:opacity-50 disabled:hover:bg-whatsapp-primaryGreen disabled:cursor-not-allowed"
+                        className="mt-5 bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 text-white font-medium py-3.5 px-8 rounded-xl flex items-center gap-3 transition-all duration-300 hover:shadow-lg hover:shadow-whatsapp-primaryGreen/20 hover:translate-y-[-1px] disabled:opacity-50 disabled:hover:shadow-none disabled:hover:translate-y-0 disabled:cursor-not-allowed group"
                       >
-                        <span className="relative z-10 text-base">
-                          {isLoading ? 'Processing...' : 'Ask Question'}
+                        <span className="relative z-10 text-base group-hover:text-white/90">
+                          {isLoading ? 'Processing...' : 'Start Thread'}
                         </span>
-                        <Sparkles className="h-5 w-5" />
+                        <Zap className="h-5 w-5 group-hover:rotate-12 transition-transform duration-300" />
                       </button>
                     </div>
                   </form>
@@ -356,12 +550,12 @@ function ProjectQA() {
                   <div className="flex justify-between items-center mb-6">
                     <h3 className="text-xl font-semibold flex items-center gap-3">
                       <div className="p-1.5 rounded-lg bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen">
-                        <BookOpen className="h-5 w-5" />
+                        <MessageSquare className="h-5 w-5" />
                       </div>
                       <span className="text-white">
                         {filterType === 'starred'
-                          ? 'Starred Questions'
-                          : 'All Questions'}
+                          ? 'Starred Threads'
+                          : 'All Threads'}
                       </span>
                     </h3>
 
@@ -372,9 +566,9 @@ function ProjectQA() {
                           value={searchQuery}
                           onChange={(e) => {
                             setSearchQuery(e.target.value);
-                            setCurrentPage(1); // Reset to first page on search
+                            setCurrentPage(1);
                           }}
-                          placeholder="Search questions..."
+                          placeholder="Search threads..."
                           className="w-72 bg-whatsapp-inputField text-white border border-whatsapp-secondaryGreen/30 rounded-lg py-2 px-4 pl-10 text-sm focus:outline-none focus:ring-2 focus:ring-whatsapp-primaryGreen focus:border-transparent"
                         />
                         <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-white/60" />
@@ -382,67 +576,32 @@ function ProjectQA() {
                     </div>
                   </div>
 
-                  {currentQuestions.length > 0 ? (
+                  {currentThreads.length > 0 ? (
                     <>
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-5 mb-8">
-                        {currentQuestions.map((q) => (
+                        {currentThreads.map((thread) => (
                           <div
-                            key={q.id}
-                            onClick={() => openSavedQuestion(q)}
-                            className="relative group flex flex-col h-full bg-whatsapp-secondaryGreen rounded-xl p-5 cursor-pointer transition-all duration-300 border border-whatsapp-secondaryGreen/50 hover:border-whatsapp-primaryGreen/50 hover:translate-y-[-2px]"
+                            key={thread.id}
+                            onClick={() => openThread(thread)}
+                            className="relative group flex flex-col h-full bg-whatsapp-secondaryGreen rounded-xl p-5 cursor-pointer transition-all duration-300 border border-whatsapp-secondaryGreen/50 hover:border-whatsapp-primaryGreen/50 hover:translate-y-[-2px] hover:shadow-lg"
                           >
                             <div className="relative flex justify-between items-start mb-3">
-                              <h4 className="font-medium text-whatsapp-primaryGreen line-clamp-1 pr-8 group-hover:text-white transition-colors duration-300">
-                                {q.question}
+                              <h4 className="font-medium text-whatsapp-primaryGreen line-clamp-1 group-hover:text-white transition-colors duration-300">
+                                {thread.title}
                               </h4>
-                              <button
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  toggleStarQuestion(q.id, q.isStarred);
-                                }}
-                                className="absolute top-0 right-0 p-2 rounded-full hover:bg-whatsapp-gray/30 transition-colors"
-                              >
-                                <Star
-                                  className={`h-5 w-5 transition-all duration-300 ${
-                                    q.isStarred
-                                      ? 'text-yellow-300 fill-yellow-300'
-                                      : 'text-whatsapp-disabledGray group-hover:text-white'
-                                  }`}
-                                />
-                              </button>
                             </div>
                             <p className="text-sm text-white/80 line-clamp-2 mb-3 flex-grow">
-                              {q.answer
-                                ? q.answer
-                                    .replace(/[#*`]/g, '')
-                                    .split('\n')
-                                    .filter((line) => line.trim())
-                                    .slice(0, 2)
-                                    .join(' ')
-                                : 'No answer available'}
+                              {thread.lastQuestion || 'No questions yet'}
                             </p>
-                            <div className="flex justify-between items-center text-xs text-whatsapp-disabledGray group-hover:text-white/70 transition-colors duration-300">
-                              <div className="flex items-center gap-1.5">
-                                <div className="p-1 rounded-full bg-whatsapp-gray/20 group-hover:bg-whatsapp-primaryGreen/20 transition-colors duration-300">
-                                  <Clock className="h-3 w-3" />
-                                </div>
-                                <span>
-                                  {formatDate(q.timestamp || new Date())}
-                                </span>
+                            <div className="flex items-center gap-1.5 text-xs text-whatsapp-disabledGray group-hover:text-white/70 transition-colors duration-300">
+                              <div className="p-1 rounded-full bg-whatsapp-gray/20 group-hover:bg-whatsapp-primaryGreen/20 transition-colors duration-300">
+                                <Clock className="h-3 w-3" />
                               </div>
-                              <div className="flex items-center gap-1.5">
-                                <div className="p-1 rounded-full bg-whatsapp-gray/20 group-hover:bg-whatsapp-primaryGreen/20 transition-colors duration-300">
-                                  <FileText className="h-3 w-3" />
-                                </div>
-                                <span>
-                                  {q.relatedFiles ? q.relatedFiles.length : 0}{' '}
-                                  file
-                                  {!q.relatedFiles ||
-                                  q.relatedFiles.length !== 1
-                                    ? 's'
-                                    : ''}
-                                </span>
-                              </div>
+                              <span>
+                                {formatDate(
+                                  thread.lastQuestionDate || thread.createdAt
+                                )}
+                              </span>
                             </div>
                           </div>
                         ))}
@@ -497,17 +656,17 @@ function ProjectQA() {
                   ) : (
                     <div className="text-center py-16 bg-whatsapp-secondaryGreen rounded-xl border border-whatsapp-secondaryGreen/50">
                       <div className="p-4 rounded-full bg-whatsapp-gray/20 w-20 h-20 mx-auto mb-5 flex items-center justify-center">
-                        <Search className="h-10 w-10 text-whatsapp-primaryGreen/70" />
+                        <MessageSquare className="h-10 w-10 text-whatsapp-primaryGreen/70" />
                       </div>
                       <p className="text-xl font-medium mb-3 text-white">
-                        No questions found
+                        No threads found
                       </p>
                       <p className="text-sm text-whatsapp-disabledGray max-w-md mx-auto px-6">
                         {filterType === 'starred'
-                          ? "You haven't starred any questions yet. Star questions to find them quickly later."
+                          ? "You haven't starred any threads yet. Star threads to find them quickly later."
                           : searchQuery
                           ? `No results found for "${searchQuery}". Try a different search term.`
-                          : 'Ask your first question to get started!'}
+                          : 'Start your first thread to get help with your codebase!'}
                       </p>
                     </div>
                   )}
@@ -516,222 +675,252 @@ function ProjectQA() {
             </div>
           </div>
 
-          {/* Side drawer for answers - 40vw width and doesn't push content */}
-          <div
-            className={`fixed top-0 right-0 w-[40vw] h-full bg-whatsapp-gray border-l border-whatsapp-secondaryGreen/50 transform transition-all duration-300 ease-in-out z-20 shadow-xl ${
-              isDrawerOpen ? 'translate-x-0' : 'translate-x-full'
-            }`}
-          >
-            {currentQuestion && (
-              <div className="flex flex-col h-full">
-                <div className="flex items-center justify-between px-5 py-4 border-b border-whatsapp-secondaryGreen/50 bg-whatsapp-secondaryGreen">
-                  <button
-                    onClick={() => setIsDrawerOpen(false)}
-                    className="p-2 rounded-full hover:bg-whatsapp-gray/20 transition-colors"
-                  >
-                    <X className="h-5 w-5 text-white" />
-                  </button>
-                  <h3 className="font-medium truncate flex-1 mx-3 text-white">
-                    {currentQuestion.question}
-                  </h3>
-                  <button
-                    onClick={() =>
-                      toggleStarQuestion(
-                        currentQuestion.id,
-                        currentQuestion.isStarred
-                      )
-                    }
-                    className="p-2 rounded-full hover:bg-whatsapp-gray/20 transition-colors"
-                    title={
-                      currentQuestion.isStarred
-                        ? 'Unstar question'
-                        : 'Star question'
-                    }
-                  >
-                    <Star
-                      className={`h-5 w-5 ${
-                        currentQuestion.isStarred
-                          ? 'text-yellow-300 fill-yellow-300'
-                          : 'text-whatsapp-primaryGreen'
-                      }`}
-                    />
-                  </button>
-                </div>
+          <AnimatePresence>
+            {isDrawerOpen && currentThread && (
+              <>
+                <motion.div
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: 20 }}
+                  className="fixed top-0 right-0 w-[40vw] h-full bg-whatsapp-gray border-l border-whatsapp-secondaryGreen/50 z-20 shadow-xl"
+                >
+                  <div className="flex flex-col h-full">
+                    <div className="flex items-center justify-between px-5 py-4 border-b border-whatsapp-secondaryGreen/50 bg-whatsapp-secondaryGreen backdrop-blur-lg bg-opacity-90">
+                      <button
+                        onClick={() => setIsDrawerOpen(false)}
+                        className="p-2 rounded-full hover:bg-whatsapp-gray/20 transition-colors group"
+                      >
+                        <X className="h-5 w-5 text-white group-hover:rotate-90 transition-transform duration-300" />
+                      </button>
+                      <h3 className="font-medium truncate flex-1 mx-3 text-white">
+                        {currentThread?.title || 'Thread'}
+                      </h3>
+                    </div>
 
-                {/* Tabs for Answer and Related Files */}
-                <div className="border-b border-whatsapp-secondaryGreen/50 bg-whatsapp-secondaryGreen/50">
-                  <div className="flex">
-                    <button
-                      className={`px-6 py-4 font-medium transition-all duration-300 ${
-                        activeTab === 'answer'
-                          ? 'text-whatsapp-primaryGreen border-b-2 border-whatsapp-primaryGreen bg-whatsapp-gray/30'
-                          : 'text-white hover:bg-whatsapp-secondaryGreen/70'
-                      }`}
-                      onClick={() => setActiveTab('answer')}
-                    >
-                      Answer
-                    </button>
-                    <button
-                      className={`px-6 py-4 font-medium transition-all duration-300 ${
-                        activeTab === 'files'
-                          ? 'text-whatsapp-primaryGreen border-b-2 border-whatsapp-primaryGreen bg-whatsapp-gray/30'
-                          : 'text-white hover:bg-whatsapp-secondaryGreen/70'
-                      }`}
-                      onClick={() => setActiveTab('files')}
-                    >
-                      Related Files
-                    </button>
-                  </div>
-                </div>
+                    <div className="flex-1 overflow-auto">
+                      <div className="flex flex-col-reverse p-6 space-y-reverse space-y-6">
+                        {currentThread?.questions?.map((q, index) => (
+                          <motion.div
+                            key={q.id}
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: index * 0.1 }}
+                            className="bg-gradient-to-br from-whatsapp-secondaryGreen to-whatsapp-secondaryGreen/90 rounded-lg overflow-hidden border border-whatsapp-secondaryGreen/50 shadow-lg"
+                          >
+                            <div className="p-4">
+                              <div className="flex items-start justify-between mb-4">
+                                <div className="flex items-center gap-2 text-whatsapp-primaryGreen">
+                                  <div className="p-1.5 rounded-full bg-whatsapp-primaryGreen/20">
+                                    <Bot className="h-4 w-4" />
+                                  </div>
+                                  <span className="font-medium">
+                                    Question{' '}
+                                    {(currentThread?.questions?.length || 0) -
+                                      index}
+                                  </span>
+                                </div>
+                                <span className="flex items-center text-xs text-whatsapp-disabledGray bg-whatsapp-gray/20 px-2 py-1 rounded-full">
+                                  {formatDate(q.createdAt)}
+                                  <button
+                                    onClick={(e) =>
+                                      handleStarQuestion(e, q.id, q.isStarred)
+                                    }
+                                    className="p-1.5 rounded-full hover:bg-whatsapp-gray/20 transition-colors"
+                                  >
+                                    <Star
+                                      className={`h-4 w-4 ${
+                                        q.isStarred
+                                          ? 'text-yellow-300 fill-yellow-300'
+                                          : 'text-whatsapp-disabledGray hover:text-white'
+                                      }`}
+                                    />
+                                  </button>
+                                </span>
+                              </div>
+                              <div className="bg-whatsapp-gray/20 rounded-lg p-4 mb-4">
+                                <p className="text-white">{q.question}</p>
+                              </div>
+                              <div className="prose prose-invert prose-headings:text-whatsapp-primaryGreen prose-a:text-whatsapp-primaryGreen max-w-none bg-whatsapp-gray/10 rounded-lg p-4">
+                                <ReactMarkdown components={markdownComponents}>
+                                  {sanitizeMarkdown(q.answer.response)}
+                                </ReactMarkdown>
+                              </div>
 
-                <div className="flex-1 overflow-auto scrollbar-hide">
-                  {/* Answer Tab */}
-                  {activeTab === 'answer' && (
-                    <div className="p-6">
-                      <div className="prose prose-invert prose-headings:text-whatsapp-primaryGreen prose-a:text-whatsapp-primaryGreen max-w-none">
-                        <ReactMarkdown>
-                          {currentQuestion.answer || 'No answer available'}
-                        </ReactMarkdown>
+                              {q.relatedFiles && q.relatedFiles.length > 0 && (
+                                <div className="mt-4 bg-whatsapp-gray/10 rounded-lg p-4">
+                                  <button
+                                    onClick={() => toggleFiles(q.id)}
+                                    className="flex items-center gap-2 text-whatsapp-primaryGreen hover:text-white transition-colors"
+                                  >
+                                    <FileCode className="h-4 w-4" />
+                                    <span className="text-sm">
+                                      {expandedFiles.has(q.id)
+                                        ? 'Hide'
+                                        : 'Show'}{' '}
+                                      Related Files ({q.relatedFiles.length})
+                                    </span>
+                                  </button>
+
+                                  <AnimatePresence>
+                                    {expandedFiles.has(q.id) && (
+                                      <motion.div
+                                        initial={{ height: 0, opacity: 0 }}
+                                        animate={{ height: 'auto', opacity: 1 }}
+                                        exit={{ height: 0, opacity: 0 }}
+                                        transition={{ duration: 0.2 }}
+                                        className="mt-3 space-y-2"
+                                      >
+                                        {q.relatedFiles.map(
+                                          (file, fileIndex) => (
+                                            <div
+                                              key={fileIndex}
+                                              className="bg-whatsapp-gray/30 rounded-lg p-3 border border-whatsapp-secondaryGreen/30"
+                                            >
+                                              <div className="flex items-center justify-between mb-2">
+                                                <div className="flex items-center gap-2">
+                                                  <FileText className="h-4 w-4 text-whatsapp-primaryGreen" />
+                                                  <span className="text-sm text-white">
+                                                    {file.name ||
+                                                      'Unnamed file'}
+                                                  </span>
+                                                </div>
+                                              </div>
+                                              <pre className="text-sm font-mono text-white/80 overflow-x-auto p-2 bg-whatsapp-gray/20 rounded">
+                                                <code>
+                                                  {file.content ||
+                                                    'No content available'}
+                                                </code>
+                                              </pre>
+                                            </div>
+                                          )
+                                        )}
+                                      </motion.div>
+                                    )}
+                                  </AnimatePresence>
+                                </div>
+                              )}
+                            </div>
+                          </motion.div>
+                        ))}
                       </div>
                     </div>
-                  )}
 
-                  {/* Related Files Tab */}
-                  {activeTab === 'files' &&
-                    currentQuestion.relatedFiles &&
-                    currentQuestion.relatedFiles.length > 0 && (
-                      <div className="p-6">
-                        <h4 className="font-medium text-whatsapp-primaryGreen mb-4 flex items-center gap-2">
-                          <FileCode className="h-5 w-5" />
-                          Related Files
-                        </h4>
-
-                        <div className="flex border-b border-whatsapp-secondaryGreen/50 overflow-x-auto scrollbar-hide mb-4">
-                          {currentQuestion.relatedFiles.map((file, index) => (
-                            <button
-                              key={index}
-                              className={`px-4 py-3 flex items-center whitespace-nowrap transition-all duration-300 ${
-                                selectedFileIndex === index
-                                  ? 'bg-whatsapp-primaryGreen text-white border-b-2 border-white'
-                                  : 'text-white hover:bg-whatsapp-secondaryGreen/70'
-                              }`}
-                              onClick={() => setSelectedFileIndex(index)}
-                            >
-                              <FileText className="h-4 w-4 mr-2" />
-                              {file.name}
-                            </button>
-                          ))}
+                    {/* Follow-up question input */}
+                    <div className="p-4 border-t border-whatsapp-secondaryGreen/50 bg-whatsapp-secondaryGreen/50 backdrop-blur-lg">
+                      <form
+                        onSubmit={handleFollowUpQuestion}
+                        className="flex gap-2"
+                      >
+                        <div className="relative flex-1">
+                          <input
+                            type="text"
+                            value={followUpQuestion}
+                            onChange={(e) =>
+                              setFollowUpQuestion(e.target.value)
+                            }
+                            placeholder="Ask a follow-up question..."
+                            className="w-full bg-whatsapp-inputField text-white border border-whatsapp-secondaryGreen/30 rounded-lg py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-whatsapp-primaryGreen focus:border-transparent transition-all duration-300"
+                          />
+                          <MessageSquare className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-whatsapp-primaryGreen/70" />
                         </div>
-
-                        <div className="mt-4 bg-whatsapp-secondaryGreen rounded-lg p-4 overflow-auto max-h-[calc(100vh-250px)] scrollbar-hide border border-whatsapp-secondaryGreen/50">
-                          <pre className="text-sm font-mono text-white">
-                            <code>
-                              {
-                                currentQuestion.relatedFiles[selectedFileIndex]
-                                  .content
-                              }
-                            </code>
-                          </pre>
-                        </div>
-                      </div>
-                    )}
-                </div>
-
-                {/* Back to Answer button - only shown in files tab */}
-                {activeTab === 'files' && (
-                  <div className="p-4 border-t border-whatsapp-secondaryGreen/50 bg-whatsapp-secondaryGreen/30">
-                    <button
-                      onClick={() => setActiveTab('answer')}
-                      className="w-full py-3 flex items-center justify-center gap-2 bg-whatsapp-primaryGreen hover:bg-opacity-90 rounded-lg text-white transition-all duration-300"
-                    >
-                      <ArrowLeft className="h-4 w-4" />
-                      <span>Back to Answer</span>
-                    </button>
+                        <button
+                          type="submit"
+                          disabled={isLoading || !followUpQuestion.trim()}
+                          className="bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 text-white px-6 rounded-lg flex items-center gap-2 transition-all duration-300 hover:shadow-lg hover:shadow-whatsapp-primaryGreen/20 disabled:opacity-50 disabled:hover:shadow-none disabled:cursor-not-allowed group"
+                        >
+                          {isLoading ? (
+                            <Loader className="h-5 w-5 animate-spin" />
+                          ) : (
+                            <>
+                              <span>Send</span>
+                              <Zap className="h-5 w-5 group-hover:rotate-12 transition-transform duration-300" />
+                            </>
+                          )}
+                        </button>
+                      </form>
+                    </div>
                   </div>
-                )}
-              </div>
+                </motion.div>
+                <motion.div
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  className="md:hidden fixed inset-0 bg-black bg-opacity-70 backdrop-blur-sm z-10"
+                  onClick={() => setIsDrawerOpen(false)}
+                />
+              </>
             )}
-          </div>
-
-          {/* Backdrop for mobile */}
-          {isDrawerOpen && (
-            <div
-              className="md:hidden fixed inset-0 bg-black bg-opacity-70 backdrop-blur-sm z-10 transition-opacity duration-300"
-              onClick={() => setIsDrawerOpen(false)}
-            ></div>
-          )}
+          </AnimatePresence>
         </div>
       ) : repositoryStats.repositoryScanStatus ? (
-        <>
-          <div className="flex h-screen items-center justify-center bg-whatsapp-gray text-white p-6">
-            <div className="max-w-md w-full bg-whatsapp-secondaryGreen rounded-lg shadow-xl p-10 text-center border border-whatsapp-secondaryGreen/50">
-              <div className="relative mb-8">
-                {/* Scanning animation */}
-                <div className="relative w-28 h-36 mx-auto border border-whatsapp-primaryGreen rounded-lg bg-whatsapp-gray/70 overflow-hidden">
-                  {/* Document lines */}
-                  {[...Array(8)].map((_, i) => (
-                    <div
-                      key={i}
-                      className="h-2 rounded-sm mx-3 my-2.5"
-                      style={{
-                        width: `${70 + Math.random() * 20}%`,
-                        opacity: 0.7,
-                        background:
-                          'linear-gradient(to right, rgba(0,168,132,0.3), rgba(0,168,132,0.1))',
-                      }}
-                    ></div>
-                  ))}
-
-                  {/* Scanning line */}
+        <div className="flex h-screen items-center justify-center bg-whatsapp-gray text-white p-6">
+          <div className="max-w-md w-full bg-whatsapp-secondaryGreen rounded-lg shadow-xl p-10 text-center border border-whatsapp-secondaryGreen/50">
+            <div className="relative mb-8">
+              {/* Scanning animation */}
+              <div className="relative w-28 h-36 mx-auto border border-whatsapp-primaryGreen rounded-lg bg-whatsapp-gray/70 overflow-hidden">
+                {/* Document lines */}
+                {[...Array(8)].map((_, i) => (
                   <div
-                    className="absolute left-0 right-0 h-1.5 bg-whatsapp-primaryGreen"
+                    key={i}
+                    className="h-2 rounded-sm mx-3 my-2.5"
                     style={{
-                      animation: 'scanMove 2.5s ease-in-out infinite',
-                      boxShadow: '0 0 10px #00A884',
+                      width: `${70 + Math.random() * 20}%`,
+                      opacity: 0.7,
+                      background:
+                        'linear-gradient(to right, rgba(0,168,132,0.3), rgba(0,168,132,0.1))',
                     }}
                   ></div>
-                </div>
+                ))}
 
-                {/* Orbiting elements */}
-                <div className="absolute inset-0 flex items-center justify-center">
-                  {[Code, Database, FileCode].map((Icon, i) => (
-                    <div
-                      key={i}
-                      className="absolute w-10 h-10 flex items-center justify-center bg-whatsapp-secondaryGreen rounded-full border border-whatsapp-primaryGreen/50"
-                      style={{
-                        animation: `orbit ${3 + i * 0.5}s linear infinite`,
-                        animationDelay: `${i * 0.3}s`,
-                      }}
-                    >
-                      <Icon className="h-5 w-5 text-whatsapp-primaryGreen" />
-                    </div>
-                  ))}
-                </div>
+                {/* Scanning line */}
+                <div
+                  className="absolute left-0 right-0 h-1.5 bg-whatsapp-primaryGreen"
+                  style={{
+                    animation: 'scanMove 2.5s ease-in-out infinite',
+                    boxShadow: '0 0 10px #00A884',
+                  }}
+                ></div>
               </div>
 
-              <h2 className="text-2xl font-bold mb-4 text-white">
-                Repository Scan in Progress
-              </h2>
-
-              <p className="text-lg mb-6 text-white/90">
-                Please wait while we analyze your codebase. This process may
-                take a few minutes.
-              </p>
-
-              <div className="flex items-center justify-center space-x-3 py-3 px-4 bg-whatsapp-gray/30 rounded-lg border border-whatsapp-secondaryGreen/50 mb-5">
-                <Loader className="h-5 w-5 text-whatsapp-primaryGreen animate-spin" />
-                <span className="text-whatsapp-primaryGreen font-medium">
-                  Scanning repository...
-                </span>
+              {/* Orbiting elements */}
+              <div className="absolute inset-0 flex items-center justify-center">
+                {[Code, Database, FileCode].map((Icon, i) => (
+                  <div
+                    key={i}
+                    className="absolute w-10 h-10 flex items-center justify-center bg-whatsapp-secondaryGreen rounded-full border border-whatsapp-primaryGreen/50"
+                    style={{
+                      animation: `orbit ${3 + i * 0.5}s linear infinite`,
+                      animationDelay: `${i * 0.3}s`,
+                    }}
+                  >
+                    <Icon className="h-5 w-5 text-whatsapp-primaryGreen" />
+                  </div>
+                ))}
               </div>
-
-              <p className="mt-4 text-sm text-white/70">
-                We're analyzing your code structure, dependencies, and patterns
-                to provide intelligent answers about your codebase.
-              </p>
             </div>
+
+            <h2 className="text-2xl font-bold mb-4 text-white">
+              Repository Scan in Progress
+            </h2>
+
+            <p className="text-lg mb-6 text-white/90">
+              Please wait while we analyze your codebase. This process may take
+              a few minutes.
+            </p>
+
+            <div className="flex items-center justify-center space-x-3 py-3 px-4 bg-whatsapp-gray/30 rounded-lg border border-whatsapp-secondaryGreen/50 mb-5">
+              <Loader className="h-5 w-5 text-whatsapp-primaryGreen animate-spin" />
+              <span className="text-whatsapp-primaryGreen font-medium">
+                Scanning repository...
+              </span>
+            </div>
+
+            <p className="mt-4 text-sm text-white/70">
+              We're analyzing your code structure, dependencies, and patterns to
+              provide intelligent answers about your codebase.
+            </p>
           </div>
-        </>
+        </div>
       ) : (
         <div className="flex h-screen items-center justify-center bg-whatsapp-gray text-white p-6">
           <div className="max-w-md w-full bg-whatsapp-secondaryGreen rounded-lg shadow-xl p-10 text-center border border-whatsapp-secondaryGreen/50">
