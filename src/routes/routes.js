@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router-dom';
+import CollaboratorProfile from '../components/Collaborators/CollaboratorProfile';
 import { InviteUsersForm } from '../components/InviteUserForm/InviteUserForm';
 import { Auth } from '../pages/Auth/Auth';
 import { Collaborators } from '../pages/Collaborators/Collaborators';
@@ -72,6 +73,10 @@ export const router = createBrowserRouter([
       {
         path: 'collaborators',
         element: <Collaborators />,
+      },
+      {
+        path: 'collaborator/:id',
+        element: <CollaboratorProfile />,
       },
       {
         path: 'pricing',

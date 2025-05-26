@@ -244,14 +244,14 @@ const ImpactAnalysisDetailModal = ({ visible, onClose, reportId }) => {
     switch (status) {
       case 'WILL_BREAK':
       case 'INCOMPATIBLE':
-        return <AlertTriangle className="h-4 w-4 text-red-500" />;
+        return AlertTriangle;
       case 'MIGHT_BREAK':
-        return <AlertTriangle className="h-4 w-4 text-yellow-500" />;
+        return AlertTriangle;
       case 'WONT_BREAK':
       case 'COMPATIBLE':
-        return <Check className="h-4 w-4 text-green-500" />;
+        return Check;
       default:
-        return <Activity className="h-4 w-4 text-blue-500" />;
+        return Activity;
     }
   };
 
@@ -338,7 +338,16 @@ const ImpactAnalysisDetailModal = ({ visible, onClose, reportId }) => {
                     flow.breakageStatus
                   )} text-white shadow-soft`}
                 >
-                  {getStatusIcon(flow.breakageStatus)}
+                  {(() => {
+                    const StatusIcon = getStatusIcon(flow.breakageStatus);
+                    return (
+                      <StatusIcon
+                        className={`h-4 w-4 ${getBreakageStatusTextColor(
+                          flow.breakageStatus
+                        )}`}
+                      />
+                    );
+                  })()}
                   <span>{flow.breakageStatus}</span>
                 </span>
               </div>
@@ -443,7 +452,18 @@ const ImpactAnalysisDetailModal = ({ visible, onClose, reportId }) => {
                         item.compatibilityStatus
                       )} text-white shadow-soft`}
                     >
-                      {getStatusIcon(item.compatibilityStatus)}
+                      {(() => {
+                        const StatusIcon = getStatusIcon(
+                          item.compatibilityStatus
+                        );
+                        return (
+                          <StatusIcon
+                            className={`h-4 w-4 ${getBreakageStatusTextColor(
+                              item.compatibilityStatus
+                            )}`}
+                          />
+                        );
+                      })()}
                       <span>{item.compatibilityStatus}</span>
                     </span>
                   </div>
@@ -478,7 +498,16 @@ const ImpactAnalysisDetailModal = ({ visible, onClose, reportId }) => {
                 breakage.breakageStatus
               )} text-white shadow-soft`}
             >
-              {getStatusIcon(breakage.breakageStatus)}
+              {(() => {
+                const StatusIcon = getStatusIcon(breakage.breakageStatus);
+                return (
+                  <StatusIcon
+                    className={`h-4 w-4 ${getBreakageStatusTextColor(
+                      breakage.breakageStatus
+                    )}`}
+                  />
+                );
+              })()}
               <span>{breakage.breakageStatus}</span>
             </span>
           </div>

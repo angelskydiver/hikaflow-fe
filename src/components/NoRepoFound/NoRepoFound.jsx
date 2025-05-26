@@ -3,7 +3,7 @@ import { GitBranch, Rocket, Stars } from 'lucide-react';
 import { useModalStore } from '../../store/modal';
 import { useOrganizationStore } from '../../store/organization';
 
-const NoRepoFound = () => {
+export const NoRepoFound = () => {
   let { handleRegisterRepositoryModal, handleCreateOrganizationModal } =
     useModalStore();
   let { isAdmin } = useOrganizationStore();
@@ -66,5 +66,3 @@ const NoRepoFound = () => {
     </motion.div>
   );
 };
-
-export default NoRepoFound;
