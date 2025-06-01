@@ -342,7 +342,14 @@ const AdvancedMetrics = ({ data = {} }) => {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
           <div className="col-span-1 md:col-span-3">
             <TrendChart
-              timeData={timeBasedMetrics[timeframe]}
+              timeData={{
+                ...timeBasedMetrics[timeframe],
+                dates: timeBasedMetrics[timeframe].dates.map((_, index) => {
+                  return timeBasedMetrics[timeframe].dates[
+                    timeBasedMetrics[timeframe].dates.length - 1 - index
+                  ];
+                }),
+              }}
               period={timeframe}
             />
           </div>
