@@ -1,69 +1,12 @@
 import { Loader, MessageCircleCode } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useCommentStore } from '../../store/comment';
+import { useModalStore } from '../../store/modal';
 import { usePullRequestStore } from '../../store/pullRequests';
+import { CodeDetailsModal } from '../Modals/CodeDetailsModal';
 import { NoRecordFound } from '../NotFound/NotFound';
 import { Select } from '../Select/Select';
 import Table from '../Table/Table';
-
-const columns = [
-  {
-    header: 'Content',
-    accessorKey: 'content',
-    cell: ({ row }) => (
-      <div>
-        <div
-          className="text-white cursor-pointer transition-colors hover:text-whatsapp-primaryGreen"
-          title={row.original.content.length > 30 ? row.original.content : ''}
-        >
-          {row.original.content.length > 30
-            ? `${row.original.content.slice(0, 30)}...`
-            : row.original.content}
-        </div>
-      </div>
-    ),
-  },
-  {
-    header: 'Status',
-    accessorKey: 'status',
-  },
-  {
-    header: 'Severity',
-    accessorKey: 'severity',
-  },
-  {
-    header: 'Type',
-    accessorKey: 'type',
-  },
-  {
-    header: 'Line',
-    accessorKey: 'line',
-  },
-  {
-    header: 'File',
-    accessorKey: 'file',
-    cell: ({ row }) => (
-      <div>
-        <div
-          className="text-white cursor-pointer transition-colors hover:text-whatsapp-primaryGreen"
-          title={row.original.file.length > 30 ? row.original.file : ''}
-        >
-          {row.original.file.length > 30
-            ? `${row.original.file.slice(0, 30)}...`
-            : row.original.file}
-        </div>
-      </div>
-    ),
-  },
-  {
-    header: 'Issue',
-    accessorKey: 'issue',
-  },
-  // {
-  //   header: 'Pull Request',
-  //   accessorKey: 'pullRequest',
-  // },
-];
 
 const Comments = ({
   title = 'Recent Comments',
@@ -75,17 +18,10 @@ const Comments = ({
   noRecordFoundTitle = '',
   noRecordFoundDescription = '',
 }) => {
-  const darkTheme = {
-    tableWrapper:
-      'overflow-x-auto bg-whatsapp-gray rounded-md overflow-hidden shadow-lg border border-gray-800',
-    tableStyle: 'min-w-full divide-y divide-whatsapp-secondaryGreen',
-    headerStyle: 'bg-whatsapp-secondaryGreen/30 text-left',
-    bodyStyle:
-      'bg-whatsapp-gray divide-y divide-gray-700 font-normal text-[14px]',
-    rowStyle: 'hover:bg-whatsapp-inputField transition-colors duration-150',
-    cellStyle: 'px-6 py-4 whitespace-nowrap text-gray-300',
-  };
-
+  const { handleCodeDetailsModal } = useModalStore();
+  const showCodeDetailsModal = useModalStore(
+    (state) => state.showCodeDetailsModal
+  );
   const {
     comments,
     commentCount,
@@ -114,7 +50,6 @@ const Comments = ({
           pageSize: 10,
         });
       }
-      // Add slight delay for smooth transition
       setTimeout(() => setIsLoading(false), 500);
     };
 
@@ -195,10 +130,98 @@ const Comments = ({
     setTimeout(() => setIsLoading(false), 300);
   };
 
+  const formatFilePath = (filePath) => {
+    if (!filePath) return '';
+    const parts = filePath.split('/');
+    if (parts.length <= 1) return filePath;
+
+    const lastThreeParts = parts.slice(-1);
+    return `.../${lastThreeParts.join('/')}`;
+  };
+
+  const columns = [
+    {
+      header: 'Issue',
+      accessorKey: 'issue',
+    },
+    {
+      header: 'File',
+      accessorKey: 'file',
+      cell: ({ row }) => (
+        <div
+          className="text-gray-300 hover:text-whatsapp-primaryGreen transition-colors cursor-default"
+          title={row.original.file}
+        >
+          {formatFilePath(row.original.file)}
+        </div>
+      ),
+    },
+    // {
+    //   header: 'Content',
+    //   accessorKey: 'content',
+    //   cell: ({ row }) => {
+    //     return (
+    //       <div className="text-gray-300" title={row.original.content}>
+    //         {row.original.content.length > 50
+    //           ? row.original.content.slice(0, 50).trim() + '...'
+    //           : row.original.content.trim()}
+    //       </div>
+    //     );
+    //   },
+    // },
+    {
+      header: 'Line',
+      accessorKey: 'line',
+    },
+
+    {
+      header: 'Category',
+      accessorKey: 'issueCategory',
+    },
+    {
+      header: 'Severity',
+      accessorKey: 'severity',
+    },
+    {
+      header: 'Status',
+      accessorKey: 'status',
+    },
+    {
+      header: 'Actions',
+      accessorKey: 'actions',
+      cell: ({ row }) => {
+        // if (!row.original.affectedCodeBlock.startLine)
+        //   return <div className="text-gray-300 text-center">-</div>;
+
+        return (
+          <button
+            onClick={() => {
+              handleCodeDetailsModal(true);
+              useModalStore.setState({ selectedComment: row.original });
+            }}
+            className="px-2 py-1 bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen rounded hover:bg-whatsapp-primaryGreen/30"
+          >
+            View Details
+          </button>
+        );
+      },
+    },
+  ];
+
+  const darkTheme = {
+    tableWrapper:
+      'overflow-x-auto bg-whatsapp-gray rounded-md overflow-hidden shadow-lg border border-gray-800',
+    tableStyle: 'min-w-full divide-y divide-whatsapp-secondaryGreen',
+    headerStyle: 'bg-whatsapp-secondaryGreen/30 text-left',
+    bodyStyle:
+      'bg-whatsapp-gray divide-y divide-gray-700 font-normal text-[14px]',
+    rowStyle: 'hover:bg-whatsapp-inputField transition-colors duration-150',
+    cellStyle: 'px-6 py-4 whitespace-nowrap text-gray-300',
+  };
+
   // Table skeleton loader
   const TableSkeleton = () => (
     <div className="animate-pulse">
-      {/* Table header skeleton */}
       <div className="overflow-x-auto bg-whatsapp-gray rounded-md overflow-hidden shadow-lg border border-gray-800">
         <table className="min-w-full divide-y divide-whatsapp-secondaryGreen">
           <thead className="bg-whatsapp-secondaryGreen/30">
@@ -213,7 +236,7 @@ const Comments = ({
           <tbody className="bg-whatsapp-gray divide-y divide-gray-700">
             {[...Array(5)].map((_, rowIndex) => (
               <tr key={rowIndex} className="hover:bg-whatsapp-inputField">
-                {columns.map((column, colIndex) => (
+                {columns.map((_, colIndex) => (
                   <td key={colIndex} className="px-6 py-4 whitespace-nowrap">
                     <div className="h-4 bg-whatsapp-secondaryGreen/40 rounded w-full"></div>
                   </td>
@@ -223,16 +246,10 @@ const Comments = ({
           </tbody>
         </table>
       </div>
-
-      {/* Footer pagination skeleton */}
-      <div className="flex justify-between items-center pt-4 px-2 mt-4">
-        <div className="h-8 bg-whatsapp-secondaryGreen/40 rounded w-24"></div>
-        <div className="h-8 bg-whatsapp-secondaryGreen/40 rounded w-24"></div>
-      </div>
     </div>
   );
 
-  // Header skeleton with dropdown
+  // Header skeleton
   const HeaderSkeleton = () => (
     <div className="flex items-center justify-between mb-8 animate-pulse">
       <div className="h-10 bg-whatsapp-secondaryGreen/40 rounded w-48"></div>
@@ -266,9 +283,6 @@ const Comments = ({
                   </p>
                 </div>
               </div>
-              {/* <div className="bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-gray px-3 py-1 rounded-full text-xs sm:text-sm text-white border border-whatsapp-secondaryGreen/30 shadow-sm">
-              Find potential code breakages before they happen
-            </div> */}
             </div>
             {dropDown ? (
               <div className="w-[300px]">
@@ -293,6 +307,10 @@ const Comments = ({
               footer={true}
             />
           </div>
+          <CodeDetailsModal
+            isOpen={showCodeDetailsModal}
+            onRequestClose={() => handleCodeDetailsModal(false)}
+          />
         </>
       ) : (
         <NoRecordFound
@@ -302,7 +320,6 @@ const Comments = ({
         />
       )}
 
-      {/* Global loading overlay for table operations */}
       {commentLoading && !isLoading && (
         <div className="fixed inset-0 flex items-center justify-center bg-black bg-opacity-50 z-50">
           <div className="bg-whatsapp-gray p-6 rounded-lg shadow-xl flex items-center space-x-4">

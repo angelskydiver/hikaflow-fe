@@ -381,7 +381,7 @@ const Collaborators = ({ title = 'Project Collaborators' }) => {
         </div>
 
         {/* Top Contributors Section */}
-        <motion.div
+        {/* <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
@@ -402,7 +402,7 @@ const Collaborators = ({ title = 'Project Collaborators' }) => {
               />
             ))}
           </div>
-        </motion.div>
+        </motion.div> */}
 
         {/* Table Section */}
         <motion.div
