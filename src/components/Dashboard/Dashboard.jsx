@@ -9,6 +9,7 @@ import {
   MessageCircle,
   Shield,
   TrendingUp,
+  Users,
 } from 'lucide-react';
 import React, { useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
@@ -32,8 +33,9 @@ import {
 import { IdentifierType } from '../../config/constants/identifier';
 import { useOrganizationInsightsStore } from '../../store/organizationInsights';
 import { useRepositoryStore } from '../../store/repository';
+import CollaboratorTable from '../Collaborators/CollaboratorTable';
 import { Header } from '../Header/Header';
-import NoRepoFound from '../NoRepoFound/NoRepoFound';
+import { NoRepoFound } from '../NoRepoFound/NoRepoFound';
 import { useAuthStore } from './../../store/auth';
 
 // Chart colors configuration
@@ -90,6 +92,28 @@ export const InfoCard = ({ title, value, icon: Icon, color = 'emerald' }) => {
   );
 };
 
+const getIcon = (type, severity) => {
+  if (type === 'security') {
+    switch (severity) {
+      case 'critical':
+        return Shield;
+      case 'high':
+        return AlertTriangle;
+      default:
+        return Lock;
+    }
+  } else {
+    switch (severity) {
+      case 'error':
+        return Bug;
+      case 'warning':
+        return AlertTriangle;
+      default:
+        return Code;
+    }
+  }
+};
+
 export const IssueItem = ({ issue, type }) => {
   const getSeverityColor = (severity) => {
     switch (severity) {
@@ -110,32 +134,12 @@ export const IssueItem = ({ issue, type }) => {
     }
   };
 
-  const getIcon = () => {
-    if (type === 'security') {
-      switch (issue.severity) {
-        case 'critical':
-          return <Shield className="h-4 w-4 text-red-500 mr-2" />;
-        case 'high':
-          return <AlertTriangle className="h-4 w-4 text-orange-500 mr-2" />;
-        default:
-          return <Lock className="h-4 w-4 text-yellow-500 mr-2" />;
-      }
-    } else {
-      switch (issue.severity) {
-        case 'error':
-          return <Bug className="h-4 w-4 text-red-400 mr-2" />;
-        case 'warning':
-          return <AlertTriangle className="h-4 w-4 text-yellow-400 mr-2" />;
-        default:
-          return <Code className="h-4 w-4 text-blue-400 mr-2" />;
-      }
-    }
-  };
+  const Icon = getIcon(type, issue.severity);
 
   return (
     <div className="flex items-center justify-between py-3 border-b border-whatsapp-secondaryGreen">
       <div className="flex items-center">
-        {getIcon()}
+        <Icon className="h-4 w-4 text-whatsapp-primaryGreen mr-2" />
         <span className={`${getSeverityColor(issue.severity)} mr-2`}>•</span>
         <span className="text-white">{issue.title}</span>
       </div>
@@ -515,43 +519,62 @@ const Dashboard = (props) => {
       {loading ? (
         <DashboardSkeleton />
       ) : insights ? (
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6 max-h-[95vh] overflow-y-auto scroll-bar">
-          <InfoCard
-            title={'Total PRs Assisted'}
-            value={dashboardStats?.pullRequests}
-            icon={GitPullRequestArrow}
-            color={getCardColor(0)}
-          />
-          <InfoCard
-            title={'Comments'}
-            value={dashboardStats?.comments}
-            icon={MessageCircle}
-            color={getCardColor(1)}
-          />
-          <InfoCard
-            title={'Code Issues'}
-            value={dashboardStats?.codeIssues}
-            icon={Bug}
-            color={getCardColor(2)}
-          />
-          <InfoCard
-            title={'Security Concerns'}
-            value={dashboardStats?.securityIssues}
-            icon={Shield}
-            color={getCardColor(3)}
-          />
-
-          <div className="col-span-2">
-            <IssueMetricsChart data={insights} />
+        <div className="grid grid-cols-1 gap-6 mb-6 max-h-[95vh] overflow-y-auto scroll-bar">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <InfoCard
+              title={'Total PRs Assisted'}
+              value={dashboardStats?.pullRequests}
+              icon={GitPullRequestArrow}
+              color={getCardColor(0)}
+            />
+            <InfoCard
+              title={'Comments'}
+              value={dashboardStats?.comments}
+              icon={MessageCircle}
+              color={getCardColor(1)}
+            />
+            <InfoCard
+              title={'Code Issues'}
+              value={dashboardStats?.codeIssues}
+              icon={Bug}
+              color={getCardColor(2)}
+            />
+            <InfoCard
+              title={'Security Concerns'}
+              value={dashboardStats?.securityIssues}
+              icon={Shield}
+              color={getCardColor(3)}
+            />
           </div>
-          <div className="col-span-2">
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <IssueMetricsChart data={insights} />
             <PRFrequencyChart data={insights} />
           </div>
-          <div className="col-span-2">
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <CodeQualityTrendChart data={insights} />
-          </div>
-          <div className="col-span-2">
             <UsageTrendChart data={insights} />
+          </div>
+
+          {/* Collaborator Table Section */}
+          <div className="bg-whatsapp-gray rounded-lg p-6 border border-whatsapp-gray/20">
+            <div className="flex items-center justify-between mb-6">
+              <div className="flex items-center">
+                <div className="bg-whatsapp-primaryGreen/20 p-2 rounded-lg mr-3">
+                  <Users className="h-5 w-5 text-whatsapp-primaryGreen" />
+                </div>
+                <div>
+                  <h2 className="text-lg font-semibold text-white">
+                    Top Contributors
+                  </h2>
+                  <p className="text-sm text-gray-400 mt-1">
+                    Recent team performance and activity
+                  </p>
+                </div>
+              </div>
+            </div>
+            <CollaboratorTable compact={true} />
           </div>
         </div>
       ) : (

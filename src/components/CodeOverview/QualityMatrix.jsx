@@ -35,35 +35,35 @@ export function CodeQualityMetrics({ metrics }) {
         variants={containerVariants}
       >
         <QualityMetric
-          icon={<Code className="w-6 h-6" />}
+          icon={Code}
           title="Consistency"
           rate={metrics.consistency.rate}
           reason={metrics.consistency.reason}
           variants={itemVariants}
         />
         <QualityMetric
-          icon={<Book className="w-6 h-6" />}
+          icon={Book}
           title="Readability"
           rate={metrics.readability.rate}
           reason={metrics.readability.reason}
           variants={itemVariants}
         />
         <QualityMetric
-          icon={<Zap className="w-6 h-6" />}
+          icon={Zap}
           title="Efficiency"
           rate={metrics.efficiency.rate}
           reason={metrics.efficiency.reason}
           variants={itemVariants}
         />
         <QualityMetric
-          icon={<Tool className="w-6 h-6" />}
+          icon={Tool}
           title="Maintainability"
           rate={metrics.maintainability.rate}
           reason={metrics.maintainability.reason}
           variants={itemVariants}
         />
         <QualityMetric
-          icon={<Scale className="w-6 h-6" />}
+          icon={Scale}
           title="Scalability"
           rate={metrics.scalability.rate}
           reason={metrics.scalability.reason}
@@ -74,10 +74,12 @@ export function CodeQualityMetrics({ metrics }) {
   );
 }
 
-function QualityMetric({ icon, title, rate, reason, variants }) {
+function QualityMetric({ icon: Icon, title, rate, reason, variants }) {
   return (
     <motion.div className="flex items-start space-x-4" variants={variants}>
-      <div className="text-whatsapp-primaryGreen">{icon}</div>
+      <div className="text-whatsapp-primaryGreen">
+        <Icon className="w-6 h-6" />
+      </div>
       <div className="flex-1">
         <h3 className="text-lg font-semibold text-white">{title}</h3>
         <div className="mt-1 bg-whatsapp-gray rounded-full h-2">

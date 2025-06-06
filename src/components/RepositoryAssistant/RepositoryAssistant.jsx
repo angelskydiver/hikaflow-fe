@@ -205,6 +205,34 @@ const markdownComponents = {
   th: MarkdownTableHeader,
 };
 
+// Add these helper functions at the top with other functions
+const getPlaceholderForMode = (mode) => {
+  const placeholders = {
+    standard:
+      "Ask about implementation details, specific functions, or basic code flows...\nE.g., 'How is user authentication implemented?' or 'Where is the login function defined?'",
+    senior:
+      "Ask for expert-level insights, performance analysis, or best practices...\nE.g., 'What are the potential performance bottlenecks?' or 'How can we improve error handling?'",
+    code_review:
+      "Request detailed code analysis, standards compliance, or potential issues...\nE.g., 'Review these changes for bugs' or 'Check if this follows best practices'",
+    architecture:
+      "Explore system design, patterns, and component relationships...\nE.g., 'Explain the overall architecture' or 'How do components interact?'",
+    release_analysis:
+      "Analyze code changes, commit history, and release impacts...\nE.g., 'What are the main changes in recent commits?' or 'How has the codebase evolved?'",
+  };
+  return placeholders[mode] || placeholders.standard;
+};
+
+const getFollowUpPlaceholderForMode = (mode) => {
+  const placeholders = {
+    standard: 'Ask a follow-up about implementation details...',
+    senior: 'Ask for deeper technical insights or improvements...',
+    code_review: 'Request more specific code review feedback...',
+    architecture: 'Explore more architectural aspects...',
+    release_analysis: 'Inquire about specific changes or impacts...',
+  };
+  return placeholders[mode] || placeholders.standard;
+};
+
 function ProjectQA() {
   const {
     askQuestion,
@@ -231,6 +259,7 @@ function ProjectQA() {
   const [isDrawerOpen, setIsDrawerOpen] = useState(false);
   const [expandedFiles, setExpandedFiles] = useState(new Set());
   const [selectedQuestion, setSelectedQuestion] = useState(null);
+  const [analysisMode, setAnalysisMode] = useState('standard');
   const { visibleTips, hideTip, showTip } = useProTips();
 
   // Pagination state
@@ -243,6 +272,43 @@ function ProjectQA() {
 
   // Get the repository ID from URL params
   const { id } = useParams();
+
+  // Analysis mode options
+  const analysisOptions = [
+    {
+      value: 'standard',
+      label: 'Standard Analysis',
+      icon: MessageSquare,
+      color: '#00A884', // whatsapp green
+    },
+    {
+      value: 'senior',
+      label: 'Senior Dev Review',
+      icon: Star,
+      color: '#F59E0B', // amber
+    },
+    {
+      value: 'code_review',
+      label: 'Code Review',
+      icon: Code,
+      color: '#3B82F6', // blue
+    },
+    {
+      value: 'architecture',
+      label: 'Architecture Analysis',
+      icon: Database,
+      color: '#8B5CF6', // purple
+    },
+    {
+      value: 'release_analysis',
+      label: 'Release Analysis (Beta)',
+      icon: Zap,
+      color: '#EC4899', // pink
+    },
+  ];
+
+  // Add this new state for the hovered icon
+  const [hoveredIcon, setHoveredIcon] = useState(null);
 
   // Fetch threads on component mount
   useEffect(() => {
@@ -303,8 +369,10 @@ function ProjectQA() {
     setIsLoading(true);
 
     try {
+      console.log(question, analysisMode);
       const analyzedContent = await askQuestion(id, {
         query: question,
+        analysisMode: analysisMode,
       });
 
       await fetchThreadDetails(analyzedContent.threadId);
@@ -330,6 +398,7 @@ function ProjectQA() {
       const analyzedContent = await askQuestion(id, {
         query: followUpQuestion,
         threadId: currentThread.id,
+        analysisMode: analysisMode,
       });
 
       await fetchThreadDetails(currentThread.id);
@@ -409,39 +478,51 @@ function ProjectQA() {
     };
   }, []);
 
+  // Add this handler function near other handlers
+  const handleKeyDown = (e, submitFn) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      e.preventDefault();
+      submitFn(e);
+    }
+  };
+
   return (
     <>
       {repositoryStats.repositoryScanStatus === 'COMPLETED' ? (
-        <div className="flex h-[calc(100vh - 3vh)] text-white">
+        <div className="flex h-[calc(100vh-3vh)] text-white bg-gradient-to-b from-whatsapp-gray to-whatsapp-gray/95">
           <div className="flex-1 flex flex-col">
-            <header className="h-16 flex items-center justify-between border-b border-whatsapp-secondaryGreen/50 px-6 bg-whatsapp-secondaryGreen">
+            <header className="h-16 flex items-center justify-between px-6 bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-secondaryGreen/90 shadow-lg backdrop-blur-sm">
               <div className="flex items-center gap-3">
-                <div className="p-2 rounded-full bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen">
+                <div className="p-2.5 rounded-xl bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen backdrop-blur-sm">
                   <MessageSquare className="h-5 w-5" />
                 </div>
-                <h1 className="text-xl font-semibold text-white flex items-center gap-2">
-                  Project Assistant
-                  <span className="text-xs bg-whatsapp-primaryGreen/20 px-2 py-1 rounded-full text-whatsapp-primaryGreen">
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl font-semibold text-white">
+                    Project Assistant
+                  </h1>
+                  <span className="text-xs bg-whatsapp-primaryGreen/20 px-3 py-1 rounded-full text-whatsapp-primaryGreen font-medium backdrop-blur-sm">
                     AI Powered
                   </span>
-                </h1>
+                </div>
               </div>
             </header>
 
-            <div className="flex-1 overflow-auto p-6 scrollbar-hide mb-10 bg-whatsapp-gray">
-              <div className="max-w-5xl mx-auto">
-                <div className="mb-10">
+            <div className="flex-1 overflow-auto p-6 scrollbar-hide mb-10">
+              <div className="max-w-5xl mx-auto space-y-10">
+                <div>
                   <h2 className="text-2xl font-bold mb-8 text-white flex items-center gap-3">
-                    <div className="p-2 rounded-full bg-gradient-to-br from-whatsapp-primaryGreen to-whatsapp-primaryGreen/70 text-white shadow-lg shadow-whatsapp-primaryGreen/20">
+                    <div className="p-2.5 rounded-xl bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 text-white shadow-lg">
                       <Bot className="h-6 w-6" />
                     </div>
-                    <span className="text-white">Start a New Thread</span>
+                    <span className="bg-gradient-to-r from-white to-white/90 text-transparent bg-clip-text">
+                      Start a New Thread
+                    </span>
                   </h2>
 
-                  {/* Pro Tips Section */}
-                  <div className="space-y-4 mb-6">
+                  {/* Pro Tips Section with enhanced styling */}
+                  <div className="space-y-4 mb-8">
                     {visibleTips.threadFocus && (
-                      <div className="bg-whatsapp-secondaryGreen/30 rounded-lg p-4 border border-whatsapp-secondaryGreen/50 relative group hover:border-whatsapp-primaryGreen/50 transition-all duration-300">
+                      <div className="bg-gradient-to-r from-whatsapp-secondaryGreen/30 to-whatsapp-secondaryGreen/20 rounded-xl p-4 border border-whatsapp-secondaryGreen/30 relative group hover:border-whatsapp-primaryGreen/50 transition-all duration-300 backdrop-blur-sm">
                         <div className="absolute top-2 right-2 flex items-center gap-2">
                           <button
                             onClick={() => hideTip('threadFocus')}
@@ -457,7 +538,7 @@ function ProjectQA() {
                             Pro Tip: Thread Focus
                           </span>
                         </div>
-                        <p className="text-white/80">
+                        <p className="text-white/80 leading-relaxed">
                           For better assistance, keep each thread focused on a
                           specific topic or feature. This helps maintain context
                           and provides more accurate responses.
@@ -466,7 +547,7 @@ function ProjectQA() {
                     )}
 
                     {visibleTips.promptWriting && (
-                      <div className="bg-whatsapp-secondaryGreen/30 rounded-lg p-4 border border-whatsapp-secondaryGreen/50 relative group hover:border-whatsapp-primaryGreen/50 transition-all duration-300">
+                      <div className="bg-gradient-to-r from-whatsapp-secondaryGreen/30 to-whatsapp-secondaryGreen/20 rounded-xl p-4 border border-whatsapp-secondaryGreen/30 relative group hover:border-whatsapp-primaryGreen/50 transition-all duration-300 backdrop-blur-sm">
                         <div className="absolute top-2 right-2 flex items-center gap-2">
                           <button
                             onClick={() => hideTip('promptWriting')}
@@ -482,7 +563,7 @@ function ProjectQA() {
                             Pro Tip: Writing Effective Prompts
                           </span>
                         </div>
-                        <p className="text-white/80">
+                        <p className="text-white/80 leading-relaxed">
                           Be specific and detailed in your questions. Include
                           relevant context like file names, functions, or
                           features you're working with for more precise
@@ -498,7 +579,7 @@ function ProjectQA() {
                             showTip('threadFocus');
                             showTip('promptWriting');
                           }}
-                          className="text-whatsapp-primaryGreen hover:text-white transition-colors flex items-center gap-2 text-sm"
+                          className="text-whatsapp-primaryGreen hover:text-white transition-colors flex items-center gap-2 text-sm bg-whatsapp-secondaryGreen/30 px-4 py-2 rounded-lg hover:bg-whatsapp-secondaryGreen/40"
                         >
                           <Sparkles className="h-4 w-4" />
                           <span>Show Pro Tips</span>
@@ -507,52 +588,96 @@ function ProjectQA() {
                     )}
                   </div>
 
+                  {/* Question form with enhanced styling */}
                   <form onSubmit={handleQuestionSubmit} className="mb-10">
-                    <div className="w-full relative group transition-all duration-300">
-                      <div className="absolute left-5 top-1/2 transform -translate-y-1/2 text-whatsapp-primaryGreen">
-                        <MessageSquare className="h-5 w-5" />
+                    <div className="space-y-6">
+                      <div className="w-full relative group">
+                        <div className="rounded-xl bg-gradient-to-r from-whatsapp-secondaryGreen/30 to-whatsapp-secondaryGreen/20 p-4 backdrop-blur-sm border border-whatsapp-secondaryGreen/30 shadow-lg transition-all duration-300 hover:border-whatsapp-primaryGreen/30">
+                          <div className="relative">
+                            <textarea
+                              value={question}
+                              onChange={(e) => setQuestion(e.target.value)}
+                              onKeyDown={(e) =>
+                                handleKeyDown(e, handleQuestionSubmit)
+                              }
+                              placeholder={getPlaceholderForMode(analysisMode)}
+                              rows={Math.min(
+                                Math.max(question.split('\n').length, 3),
+                                5
+                              )}
+                              className="w-full bg-whatsapp-gray/10 text-white rounded-lg py-2 transition-all duration-300 resize-none placeholder-white/50 focus:ring-0 focus:outline-none border border-none focus:border-none"
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-end mt-1">
+                            <div className="flex items-center gap-1 bg-whatsapp-gray/10 rounded-lg p-1 border border-whatsapp-secondaryGreen/20">
+                              {analysisOptions.map((option) => {
+                                const Icon = option.icon;
+                                const isSelected =
+                                  analysisMode === option.value;
+                                const isHovered = hoveredIcon === option.value;
+
+                                return (
+                                  <button
+                                    key={option.value}
+                                    type="button"
+                                    onClick={() =>
+                                      setAnalysisMode(option.value)
+                                    }
+                                    onMouseEnter={() =>
+                                      setHoveredIcon(option.value)
+                                    }
+                                    onMouseLeave={() => setHoveredIcon(null)}
+                                    className="relative p-2 rounded-lg transition-all duration-300 hover:bg-whatsapp-gray/20"
+                                  >
+                                    <Icon
+                                      className={`h-4 w-4 transition-all duration-300 ${
+                                        isSelected ? 'scale-110' : ''
+                                      }`}
+                                      color={
+                                        isSelected
+                                          ? option.color
+                                          : 'rgba(255,255,255,0.5)'
+                                      }
+                                      strokeWidth={isSelected ? 2.5 : 2}
+                                    />
+                                    {isHovered && (
+                                      <div className="absolute bottom-full right-0 mb-2 min-w-max bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-secondaryGreen/90 px-3 py-1.5 rounded-lg text-xs font-medium text-white shadow-xl animate-fade-in">
+                                        {option.label}
+                                      </div>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        </div>
                       </div>
-                      <input
-                        type="text"
-                        value={question}
-                        onChange={(e) => setQuestion(e.target.value)}
-                        placeholder="Start a new thread by asking about the codebase, architecture, or workflows..."
-                        className="w-full bg-whatsapp-inputField text-white border border-whatsapp-secondaryGreen/30 rounded-xl py-5 pl-14 pr-6 focus:outline-none focus:ring-2 focus:ring-whatsapp-primaryGreen focus:border-transparent transition-all duration-300"
-                      />
-                      <div className="absolute right-3 top-1/2 transform -translate-y-1/2 flex items-center gap-2">
-                        {question.trim() && (
-                          <button
-                            type="button"
-                            onClick={() => setQuestion('')}
-                            className="p-2 rounded-full hover:bg-whatsapp-gray/30 transition-colors"
-                          >
-                            <X className="h-4 w-4 text-white/60 hover:text-white" />
-                          </button>
-                        )}
+
+                      <div className="w-full flex justify-end">
+                        <button
+                          type="submit"
+                          disabled={isLoading || !question.trim()}
+                          className="mt-5 bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 text-white font-medium py-3.5 px-8 rounded-xl flex items-center gap-3 transition-all duration-300 hover:shadow-lg hover:shadow-whatsapp-primaryGreen/20 hover:translate-y-[-1px] disabled:opacity-50 disabled:hover:shadow-none disabled:hover:translate-y-0 disabled:cursor-not-allowed group"
+                        >
+                          <span className="relative z-10 text-base group-hover:text-white/90">
+                            {isLoading ? 'Processing...' : 'Start Thread'}
+                          </span>
+                          <Zap className="h-5 w-5 group-hover:rotate-12 transition-transform duration-300" />
+                        </button>
                       </div>
-                    </div>
-                    <div className="w-full flex justify-end">
-                      <button
-                        type="submit"
-                        disabled={isLoading || !question.trim()}
-                        className="mt-5 bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 text-white font-medium py-3.5 px-8 rounded-xl flex items-center gap-3 transition-all duration-300 hover:shadow-lg hover:shadow-whatsapp-primaryGreen/20 hover:translate-y-[-1px] disabled:opacity-50 disabled:hover:shadow-none disabled:hover:translate-y-0 disabled:cursor-not-allowed group"
-                      >
-                        <span className="relative z-10 text-base group-hover:text-white/90">
-                          {isLoading ? 'Processing...' : 'Start Thread'}
-                        </span>
-                        <Zap className="h-5 w-5 group-hover:rotate-12 transition-transform duration-300" />
-                      </button>
                     </div>
                   </form>
                 </div>
 
+                {/* Threads section with enhanced styling */}
                 <div>
                   <div className="flex justify-between items-center mb-6">
                     <h3 className="text-xl font-semibold flex items-center gap-3">
-                      <div className="p-1.5 rounded-lg bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen">
+                      <div className="p-2 rounded-xl bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen backdrop-blur-sm">
                         <MessageSquare className="h-5 w-5" />
                       </div>
-                      <span className="text-white">
+                      <span className="bg-gradient-to-r from-white to-white/90 text-transparent bg-clip-text">
                         {filterType === 'starred'
                           ? 'Starred Threads'
                           : 'All Threads'}
@@ -583,7 +708,7 @@ function ProjectQA() {
                           <div
                             key={thread.id}
                             onClick={() => openThread(thread)}
-                            className="relative group flex flex-col h-full bg-whatsapp-secondaryGreen rounded-xl p-5 cursor-pointer transition-all duration-300 border border-whatsapp-secondaryGreen/50 hover:border-whatsapp-primaryGreen/50 hover:translate-y-[-2px] hover:shadow-lg"
+                            className="relative group flex flex-col h-full bg-gradient-to-r from-whatsapp-secondaryGreen/30 to-whatsapp-secondaryGreen/20 rounded-xl p-5 cursor-pointer transition-all duration-300 border border-whatsapp-secondaryGreen/30 hover:border-whatsapp-primaryGreen/50 hover:translate-y-[-2px] hover:shadow-lg backdrop-blur-sm"
                           >
                             <div className="relative flex justify-between items-start mb-3">
                               <h4 className="font-medium text-whatsapp-primaryGreen line-clamp-1 group-hover:text-white transition-colors duration-300">
@@ -607,7 +732,7 @@ function ProjectQA() {
                         ))}
                       </div>
 
-                      {/* Pagination */}
+                      {/* Pagination with enhanced styling */}
                       {totalPages > 1 && (
                         <div className="flex justify-center items-center gap-2 mt-8">
                           <button
@@ -616,7 +741,7 @@ function ProjectQA() {
                             className={`p-2 rounded-lg transition-all duration-300 ${
                               currentPage === 1
                                 ? 'text-whatsapp-disabledGray cursor-not-allowed'
-                                : 'text-white hover:bg-whatsapp-secondaryGreen hover:shadow-md'
+                                : 'text-white hover:bg-whatsapp-secondaryGreen/30 hover:shadow-md'
                             }`}
                           >
                             <ChevronLeft className="h-5 w-5" />
@@ -631,8 +756,8 @@ function ProjectQA() {
                               onClick={() => paginate(number)}
                               className={`w-9 h-9 rounded-lg flex items-center justify-center transition-all duration-300 ${
                                 currentPage === number
-                                  ? 'bg-whatsapp-primaryGreen text-white'
-                                  : 'text-white hover:bg-whatsapp-secondaryGreen'
+                                  ? 'bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 text-white shadow-lg'
+                                  : 'text-white hover:bg-whatsapp-secondaryGreen/30'
                               }`}
                             >
                               {number}
@@ -645,7 +770,7 @@ function ProjectQA() {
                             className={`p-2 rounded-lg transition-all duration-300 ${
                               currentPage === totalPages
                                 ? 'text-whatsapp-disabledGray cursor-not-allowed'
-                                : 'text-white hover:bg-whatsapp-secondaryGreen hover:shadow-md'
+                                : 'text-white hover:bg-whatsapp-secondaryGreen/30 hover:shadow-md'
                             }`}
                           >
                             <ChevronRight className="h-5 w-5" />
@@ -654,7 +779,7 @@ function ProjectQA() {
                       )}
                     </>
                   ) : (
-                    <div className="text-center py-16 bg-whatsapp-secondaryGreen rounded-xl border border-whatsapp-secondaryGreen/50">
+                    <div className="text-center py-16 bg-gradient-to-r from-whatsapp-secondaryGreen/30 to-whatsapp-secondaryGreen/20 rounded-xl border border-whatsapp-secondaryGreen/30 backdrop-blur-sm">
                       <div className="p-4 rounded-full bg-whatsapp-gray/20 w-20 h-20 mx-auto mb-5 flex items-center justify-center">
                         <MessageSquare className="h-10 w-10 text-whatsapp-primaryGreen/70" />
                       </div>
@@ -675,17 +800,18 @@ function ProjectQA() {
             </div>
           </div>
 
+          {/* Drawer with enhanced styling */}
           <AnimatePresence>
             {isDrawerOpen && currentThread && (
               <>
                 <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 20 }}
-                  className="fixed top-0 right-0 w-[40vw] h-full bg-whatsapp-gray border-l border-whatsapp-secondaryGreen/50 z-20 shadow-xl"
+                  initial={{ opacity: 0, x: 20 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  exit={{ opacity: 0, x: 20 }}
+                  className="fixed top-0 right-0 w-[40vw] h-full bg-gradient-to-b from-whatsapp-gray to-whatsapp-gray/95 border-l border-whatsapp-secondaryGreen/30 z-20 shadow-xl"
                 >
                   <div className="flex flex-col h-full">
-                    <div className="flex items-center justify-between px-5 py-4 border-b border-whatsapp-secondaryGreen/50 bg-whatsapp-secondaryGreen backdrop-blur-lg bg-opacity-90">
+                    <div className="flex items-center justify-between px-5 py-4 border-b border-whatsapp-secondaryGreen/30 bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-secondaryGreen/90 backdrop-blur-lg">
                       <button
                         onClick={() => setIsDrawerOpen(false)}
                         className="p-2 rounded-full hover:bg-whatsapp-gray/20 transition-colors group"
@@ -705,7 +831,7 @@ function ProjectQA() {
                             initial={{ opacity: 0, y: 20 }}
                             animate={{ opacity: 1, y: 0 }}
                             transition={{ delay: index * 0.1 }}
-                            className="bg-gradient-to-br from-whatsapp-secondaryGreen to-whatsapp-secondaryGreen/90 rounded-lg overflow-hidden border border-whatsapp-secondaryGreen/50 shadow-lg"
+                            className="bg-gradient-to-r from-whatsapp-secondaryGreen/30 to-whatsapp-secondaryGreen/20 rounded-xl overflow-hidden border border-whatsapp-secondaryGreen/30 shadow-lg backdrop-blur-sm"
                           >
                             <div className="p-4">
                               <div className="flex items-start justify-between mb-4">
@@ -725,7 +851,7 @@ function ProjectQA() {
                                     onClick={(e) =>
                                       handleStarQuestion(e, q.id, q.isStarred)
                                     }
-                                    className="p-1.5 rounded-full hover:bg-whatsapp-gray/20 transition-colors"
+                                    className="p-1.5 rounded-full hover:bg-whatsapp-gray/20 transition-colors ml-1"
                                   >
                                     <Star
                                       className={`h-4 w-4 ${
@@ -805,38 +931,94 @@ function ProjectQA() {
                       </div>
                     </div>
 
-                    {/* Follow-up question input */}
-                    <div className="p-4 border-t border-whatsapp-secondaryGreen/50 bg-whatsapp-secondaryGreen/50 backdrop-blur-lg">
+                    {/* Follow-up section with enhanced styling */}
+                    <div className="p-4 border-t border-whatsapp-secondaryGreen/30 bg-gradient-to-r from-whatsapp-secondaryGreen/50 to-whatsapp-secondaryGreen/30 backdrop-blur-lg">
                       <form
                         onSubmit={handleFollowUpQuestion}
-                        className="flex gap-2"
+                        className="space-y-3"
                       >
-                        <div className="relative flex-1">
-                          <input
-                            type="text"
-                            value={followUpQuestion}
-                            onChange={(e) =>
-                              setFollowUpQuestion(e.target.value)
-                            }
-                            placeholder="Ask a follow-up question..."
-                            className="w-full bg-whatsapp-inputField text-white border border-whatsapp-secondaryGreen/30 rounded-lg py-3 pl-10 pr-4 focus:outline-none focus:ring-2 focus:ring-whatsapp-primaryGreen focus:border-transparent transition-all duration-300"
-                          />
-                          <MessageSquare className="absolute left-3 top-1/2 transform -translate-y-1/2 h-5 w-5 text-whatsapp-primaryGreen/70" />
+                        <div className="rounded-xl bg-gradient-to-r from-whatsapp-secondaryGreen/30 to-whatsapp-secondaryGreen/20 p-4 backdrop-blur-sm border border-whatsapp-secondaryGreen/30">
+                          <div className="relative">
+                            <textarea
+                              value={followUpQuestion}
+                              onChange={(e) =>
+                                setFollowUpQuestion(e.target.value)
+                              }
+                              onKeyDown={(e) =>
+                                handleKeyDown(e, handleFollowUpQuestion)
+                              }
+                              placeholder={getFollowUpPlaceholderForMode(
+                                analysisMode
+                              )}
+                              rows={Math.min(
+                                Math.max(
+                                  followUpQuestion.split('\n').length,
+                                  3
+                                ),
+                                6
+                              )}
+                              className="w-full bg-whatsapp-gray/10 text-white rounded-lg py-3 px-6 transition-all duration-300 resize-none placeholder-white/50 focus:ring-0 focus:outline-none border border-whatsapp-secondaryGreen/20 focus:border-none"
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between mt-3">
+                            <div className="flex items-center gap-1 bg-whatsapp-gray/10 rounded-lg p-1 border border-whatsapp-secondaryGreen/20">
+                              {analysisOptions.map((option) => {
+                                const Icon = option.icon;
+                                const isSelected =
+                                  analysisMode === option.value;
+                                const isHovered = hoveredIcon === option.value;
+
+                                return (
+                                  <button
+                                    key={option.value}
+                                    type="button"
+                                    onClick={() =>
+                                      setAnalysisMode(option.value)
+                                    }
+                                    onMouseEnter={() =>
+                                      setHoveredIcon(option.value)
+                                    }
+                                    onMouseLeave={() => setHoveredIcon(null)}
+                                    className="relative p-1.5 rounded-lg transition-all duration-300 hover:bg-whatsapp-gray/20"
+                                  >
+                                    <Icon
+                                      className={`h-3.5 w-3.5 transition-all duration-300 ${
+                                        isSelected ? 'scale-110' : ''
+                                      }`}
+                                      color={
+                                        isSelected
+                                          ? option.color
+                                          : 'rgba(255,255,255,0.5)'
+                                      }
+                                      strokeWidth={isSelected ? 2.5 : 2}
+                                    />
+                                    {isHovered && (
+                                      <div className="absolute bottom-full right-0 mb-2 min-w-max bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-secondaryGreen/90 px-3 py-1.5 rounded-lg text-xs font-medium text-white shadow-xl animate-fade-in">
+                                        {option.label}
+                                      </div>
+                                    )}
+                                  </button>
+                                );
+                              })}
+                            </div>
+
+                            <button
+                              type="submit"
+                              disabled={isLoading || !followUpQuestion.trim()}
+                              className="bg-whatsapp-primaryGreen text-white px-4 py-1.5 rounded-lg flex items-center gap-2 transition-all duration-300 hover:shadow-lg disabled:opacity-50 disabled:hover:shadow-none disabled:cursor-not-allowed group text-sm"
+                            >
+                              {isLoading ? (
+                                <Loader className="h-4 w-4 animate-spin" />
+                              ) : (
+                                <>
+                                  <span>Send</span>
+                                  <Zap className="h-4 w-4 group-hover:rotate-12 transition-transform duration-300" />
+                                </>
+                              )}
+                            </button>
+                          </div>
                         </div>
-                        <button
-                          type="submit"
-                          disabled={isLoading || !followUpQuestion.trim()}
-                          className="bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 text-white px-6 rounded-lg flex items-center gap-2 transition-all duration-300 hover:shadow-lg hover:shadow-whatsapp-primaryGreen/20 disabled:opacity-50 disabled:hover:shadow-none disabled:cursor-not-allowed group"
-                        >
-                          {isLoading ? (
-                            <Loader className="h-5 w-5 animate-spin" />
-                          ) : (
-                            <>
-                              <span>Send</span>
-                              <Zap className="h-5 w-5 group-hover:rotate-12 transition-transform duration-300" />
-                            </>
-                          )}
-                        </button>
                       </form>
                     </div>
                   </div>
@@ -853,7 +1035,7 @@ function ProjectQA() {
           </AnimatePresence>
         </div>
       ) : repositoryStats.repositoryScanStatus ? (
-        <div className="flex h-screen items-center justify-center bg-whatsapp-gray text-white p-6">
+        <div className="flex h-screen items-center justify-center bg-gradient-to-b from-whatsapp-gray to-whatsapp-gray/95 text-white p-6">
           <div className="max-w-md w-full bg-whatsapp-secondaryGreen rounded-lg shadow-xl p-10 text-center border border-whatsapp-secondaryGreen/50">
             <div className="relative mb-8">
               {/* Scanning animation */}
@@ -922,7 +1104,7 @@ function ProjectQA() {
           </div>
         </div>
       ) : (
-        <div className="flex h-screen items-center justify-center bg-whatsapp-gray text-white p-6">
+        <div className="flex h-screen items-center justify-center bg-gradient-to-b from-whatsapp-gray to-whatsapp-gray/95 text-white p-6">
           <div className="max-w-md w-full bg-whatsapp-secondaryGreen rounded-lg shadow-xl p-10 text-center border border-whatsapp-secondaryGreen/50">
             <div className="relative mb-8">
               <div className="w-20 h-20 mx-auto rounded-full bg-whatsapp-primaryGreen flex items-center justify-center">

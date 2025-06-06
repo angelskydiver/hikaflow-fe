@@ -191,7 +191,7 @@ const Repository = () => {
                       key={key}
                       ref={(el) => (tabRefs.current[value] = el)}
                       onClick={() => setCurrentTab(value)}
-                      className={`px-3 sm:px-4 py-2 sm:py-3 text-xs sm:text-base whitespace-nowrap focus:outline-none transition-colors duration-200 ease-in-out flex items-center gap-1 sm:gap-2 ${
+                      className={`px-3 sm:px-3 py-2 sm:py-3 text-xs sm:text-base whitespace-nowrap focus:outline-none transition-colors duration-200 ease-in-out flex items-center gap-1 sm:gap-2 ${
                         currentTab === value
                           ? 'text-whatsapp-primaryGreen bg-whatsapp-secondaryGreen rounded-t-md'
                           : 'text-whatsapp-disabledGray hover:bg-whatsapp-secondaryGreen/50 hover:text-white'

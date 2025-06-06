@@ -7,10 +7,12 @@ export const useModalStore = create((set, get) => ({
   showPrSummaryModal: false,
   showPrReportModal: false,
   showDuplicateCodeModal: false,
+  showCodeDetailsModal: false,
   prSummary: null,
   prReport: null,
 
   duplicateCode: {},
+  codeDetails: null,
 
   handleRegisterRepositoryModal(value) {
     set({ showRegisterRepositoryModal: value });
@@ -42,5 +44,9 @@ export const useModalStore = create((set, get) => ({
 
   handleShowDuplicateCodeModal(value, duplicateCode = {}) {
     set({ showDuplicateCodeModal: value, duplicateCode });
+  },
+
+  handleCodeDetailsModal(value, codeDetails = null) {
+    set({ showCodeDetailsModal: value, codeDetails });
   },
 }));

@@ -2,6 +2,7 @@ import React from 'react';
 import { RouterProvider } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import './App.css';
+import { CodeDetailsModal } from './components/Modals/CodeDetailsModal';
 import { DuplicateCodeReference } from './components/Modals/DuplicateCodeReference';
 import { PRReportModal } from './components/Modals/PrReportModal';
 import { PrSummaryModal } from './components/Modals/PRSummaryModal';
@@ -19,6 +20,7 @@ function App() {
     showPrSummaryModal,
     showPrReportModal,
     showDuplicateCodeModal,
+    showCodeDetailsModal,
 
     handleShowDuplicateCodeModal,
     handleRegisterRepositoryModal,
@@ -26,6 +28,7 @@ function App() {
     handleCreateOrganizationModal,
     handlePrSummaryModal,
     handlePrReportModal,
+    handleCodeDetailsModal,
   } = useModalStore();
 
   return (
@@ -58,6 +61,11 @@ function App() {
       <DuplicateCodeReference
         isOpen={showDuplicateCodeModal}
         onRequestClose={() => handleShowDuplicateCodeModal(false)}
+      />
+
+      <CodeDetailsModal
+        isOpen={showCodeDetailsModal}
+        onRequestClose={() => handleCodeDetailsModal(false)}
       />
 
       <ToastContainer />
