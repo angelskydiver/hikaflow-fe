@@ -1,8 +1,13 @@
 import axios from 'axios';
+import config from '../config';
 import { Error } from '../config/helpers/toast-helper';
 
 // export const baseUrl = 'http://localhost:3000';
-export const baseUrl = 'https://api.hikaflow.com';
+export const baseUrl =
+  window.location.hostname === 'localhost'
+    ? config.DEV.BE_URL
+    : config.PROD.BE_URL;
+
 export const Post = async (url, data, credentials) => {
   try {
     const response = await axios.post(url, data, {

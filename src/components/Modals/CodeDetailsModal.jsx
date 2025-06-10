@@ -266,6 +266,19 @@ export const CodeDetailsModal = () => {
     selectedComment.affectedCodeBlock.startLine &&
     selectedComment.improvedCodeBlock.startLine;
 
+  const processMarkdownContent = (content) => {
+    if (!content || typeof content !== 'string') return '';
+
+    // Replace escaped newlines with actual newlines
+    let processed = content
+      .replace(/\\n\\n/g, '\n\n') // Double newlines for paragraphs
+      .replace(/\\n/g, '\n') // Single newlines
+      .replace(/\\t/g, '\t') // Tabs
+      .replace(/\\\\/g, '\\'); // Escaped backslashes
+
+    return processed;
+  };
+
   console.log(
     JSON.stringify(selectedComment.affectedCodeBlock),
     JSON.stringify(selectedComment.improvedCodeBlock),
@@ -394,7 +407,7 @@ export const CodeDetailsModal = () => {
                     </h3>
                     <div className="bg-whatsapp-inputField rounded-lg p-4 overflow-auto scrollbar">
                       <ReactMarkdown className="text-gray-300">
-                        {selectedComment.reason}
+                        {processMarkdownContent(selectedComment.reason)}
                       </ReactMarkdown>
                     </div>
                   </div>
@@ -408,7 +421,7 @@ export const CodeDetailsModal = () => {
                     </h3>
                     <div className="bg-whatsapp-inputField rounded-lg p-4 overflow-auto scrollbar">
                       <ReactMarkdown className="text-gray-300">
-                        {selectedComment.explanation}
+                        {processMarkdownContent(selectedComment.explanation)}
                       </ReactMarkdown>
                     </div>
                   </div>

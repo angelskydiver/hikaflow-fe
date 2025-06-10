@@ -63,6 +63,14 @@ export const useDocumentationStore = create((set, get) => ({
     return response;
   },
 
+  async askQuestionStream(repositoryId, question, onProgress) {
+    // Import the streaming function dynamically to avoid import issues
+    const { AskQuestionStream } = await import('../service/documentation');
+    let response = await AskQuestionStream(repositoryId, question, onProgress);
+    set({ answer: response });
+    return response;
+  },
+
   async fetchSavedQuestion(repositoryId) {
     let savedQuestions = await FetchSavedQuestion(repositoryId);
     set({ savedQuestions: savedQuestions });
