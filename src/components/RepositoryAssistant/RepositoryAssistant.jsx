@@ -19,7 +19,7 @@ import {
   X,
   Zap,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useParams } from 'react-router-dom';
 import { useRepositoryStore } from '../../store/repository';
@@ -55,71 +55,6 @@ const useProTips = () => {
 
   return { visibleTips, hideTip, showTip };
 };
-
-// Add this loading skeleton component after the imports
-function AssistantLoadingSkeleton() {
-  return (
-    <div className="flex h-screen items-center justify-center bg-whatsapp-gray text-white p-6 animate-pulse">
-      <div className="max-w-3xl w-full bg-whatsapp-secondaryGreen rounded-lg shadow-xl p-8 border border-whatsapp-secondaryGreen/70">
-        {/* Header */}
-        <div className="flex items-center gap-4 mb-10">
-          <div className="h-10 w-10 bg-whatsapp-primaryGreen/30 rounded-full"></div>
-          <div className="h-9 w-72 bg-whatsapp-primaryGreen/20 rounded-lg"></div>
-        </div>
-
-        {/* Question input */}
-        <div className="mb-12">
-          <div className="h-14 w-full bg-whatsapp-inputField rounded-lg mb-5"></div>
-          <div className="h-12 w-48 bg-whatsapp-primaryGreen/40 rounded-lg ml-auto"></div>
-        </div>
-
-        {/* Questions section */}
-        <div className="mb-8">
-          <div className="flex items-center justify-between mb-6">
-            <div className="h-8 w-56 bg-whatsapp-primaryGreen/20 rounded-lg"></div>
-            <div className="h-10 w-72 bg-whatsapp-inputField rounded-lg"></div>
-          </div>
-
-          {/* Question cards */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {[...Array(4)].map((_, i) => (
-              <div
-                key={i}
-                className="h-40 bg-whatsapp-secondaryGreen/80 border border-whatsapp-secondaryGreen rounded-lg p-5"
-              >
-                <div className="h-7 w-3/4 bg-whatsapp-primaryGreen/30 rounded-lg mb-4"></div>
-                <div className="h-4 w-full bg-whatsapp-gray/30 rounded-md mb-3"></div>
-                <div className="h-4 w-5/6 bg-whatsapp-gray/30 rounded-md mb-5"></div>
-                <div className="flex justify-between">
-                  <div className="flex items-center gap-2">
-                    <div className="h-5 w-5 bg-whatsapp-gray/30 rounded-full"></div>
-                    <div className="h-4 w-24 bg-whatsapp-gray/30 rounded-md"></div>
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <div className="h-5 w-5 bg-whatsapp-gray/30 rounded-full"></div>
-                    <div className="h-4 w-16 bg-whatsapp-gray/30 rounded-md"></div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Pagination */}
-        <div className="flex justify-center items-center gap-3 mt-10">
-          {[...Array(3)].map((_, i) => (
-            <div
-              key={i}
-              className={`h-9 w-9 rounded-lg ${
-                i === 1 ? 'bg-whatsapp-primaryGreen/40' : 'bg-whatsapp-gray/30'
-              }`}
-            ></div>
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
 
 // Add this helper function to format markdown tables
 const formatMarkdownTable = (content) => {
@@ -233,9 +168,225 @@ const getFollowUpPlaceholderForMode = (mode) => {
   return placeholders[mode] || placeholders.standard;
 };
 
+// Helper functions for streaming progress
+const getProgressWidth = (step) => {
+  const progressMap = {
+    initializing: '10%',
+    preparing: '20%',
+    validating: '30%',
+    enhancing: '40%',
+    categorizing: '50%',
+    processing: '70%',
+    analyzing: '85%',
+    finalizing: '95%',
+    completed: '100%',
+    error: '100%',
+  };
+  return progressMap[step] || '5%';
+};
+
+const getProgressPercentage = (step) => {
+  const progressMap = {
+    thinking: 5,
+    initializing: 15,
+    preparing: 25,
+    validating: 35,
+    enhancing: 45,
+    categorizing: 55,
+    processing: 75,
+    analyzing: 85,
+    finalizing: 95,
+    completed: 100,
+    error: 100,
+  };
+  return progressMap[step] || 5;
+};
+
+// Simple background process component
+const ThinkingMessage = ({
+  step,
+  message,
+  timestamp,
+  isLatest,
+  progress = null,
+}) => {
+  const isCompleted = !isLatest || step === 'completed';
+
+  const getStepColor = (stepType, completed) => {
+    if (completed) {
+      return 'border-whatsapp-primaryGreen/40 bg-whatsapp-primaryGreen/8';
+    }
+    switch (stepType) {
+      case 'thinking':
+        return 'border-blue-400/40 bg-blue-400/8';
+      case 'initializing':
+        return 'border-yellow-400/40 bg-yellow-400/8';
+      case 'finalizing':
+        return 'border-green-400/40 bg-green-400/8';
+      default:
+        return 'border-whatsapp-primaryGreen/40 bg-whatsapp-primaryGreen/8';
+    }
+  };
+
+  const getStepIcon = (stepType, completed) => {
+    if (completed) {
+      return (
+        <motion.div
+          initial={{ scale: 0 }}
+          animate={{ scale: 1 }}
+          transition={{ delay: 0.2, type: 'spring', stiffness: 500 }}
+          className="w-5 h-5 rounded-full bg-whatsapp-primaryGreen flex items-center justify-center"
+        >
+          <motion.svg
+            initial={{ pathLength: 0 }}
+            animate={{ pathLength: 1 }}
+            transition={{ delay: 0.4, duration: 0.3 }}
+            className="w-3 h-3 text-white"
+            fill="none"
+            viewBox="0 0 24 24"
+            stroke="currentColor"
+            strokeWidth={3}
+          >
+            <path
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              d="M5 13l4 4L19 7"
+            />
+          </motion.svg>
+        </motion.div>
+      );
+    }
+
+    return (
+      <div className="w-5 h-5 rounded-full bg-whatsapp-primaryGreen/30 flex items-center justify-center">
+        <div className="w-2 h-2 rounded-full bg-whatsapp-primaryGreen animate-pulse" />
+      </div>
+    );
+  };
+
+  const getStatusColor = (stepType, completed) => {
+    if (completed) return 'text-whatsapp-primaryGreen';
+    switch (stepType) {
+      case 'thinking':
+        return 'text-blue-400';
+      case 'initializing':
+        return 'text-yellow-400';
+      case 'finalizing':
+        return 'text-green-400';
+      default:
+        return 'text-whatsapp-primaryGreen';
+    }
+  };
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, x: -10 }}
+      animate={{ opacity: 1, x: 0 }}
+      transition={{ duration: 0.3 }}
+      className={`border rounded-lg p-3 transition-all duration-300 ${getStepColor(
+        step,
+        isCompleted
+      )}`}
+    >
+      <div className="flex items-center gap-3">
+        {getStepIcon(step, isCompleted)}
+
+        <div className="flex-1 min-w-0">
+          <div className="flex items-center justify-between">
+            <span className="text-sm text-white/90 font-medium">{message}</span>
+            <span className="text-xs text-whatsapp-disabledGray">
+              {new Date(timestamp).toLocaleTimeString()}
+            </span>
+          </div>
+
+          <div className="flex items-center justify-between mt-1">
+            <span
+              className={`text-xs font-medium capitalize ${getStatusColor(
+                step,
+                isCompleted
+              )}`}
+            >
+              {isCompleted ? 'Completed' : step.replace('_', ' ')}
+            </span>
+            {isCompleted && (
+              <motion.span
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: 0.5 }}
+                className="text-xs text-whatsapp-primaryGreen font-medium"
+              >
+                ✓ Done
+              </motion.span>
+            )}
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+
+// Collapsible thinking container
+const CollapsibleThinking = ({
+  isCollapsed,
+  onToggle,
+  children,
+  title,
+  questionText,
+  analysisMode,
+}) => {
+  return (
+    <div className="bg-gradient-to-r from-whatsapp-secondaryGreen/30 to-whatsapp-secondaryGreen/20 rounded-xl border border-whatsapp-secondaryGreen/30 backdrop-blur-sm overflow-hidden mb-4">
+      <button
+        onClick={onToggle}
+        className="w-full px-4 py-3 flex items-center justify-between hover:bg-whatsapp-gray/10 transition-colors"
+      >
+        <div className="flex items-center gap-3">
+          <div className="p-1.5 rounded-full bg-whatsapp-primaryGreen/20">
+            <Bot className="h-4 w-4 text-whatsapp-primaryGreen" />
+          </div>
+          <div className="text-left">
+            <h4 className="text-sm font-medium text-whatsapp-primaryGreen">
+              {title}
+            </h4>
+            <p className="text-xs text-white/70 truncate max-w-xs">
+              {questionText}
+            </p>
+          </div>
+          {analysisMode && (
+            <span className="text-xs bg-whatsapp-primaryGreen/20 px-2 py-1 rounded-full text-whatsapp-primaryGreen">
+              {analysisMode}
+            </span>
+          )}
+        </div>
+        <div
+          className={`transform transition-transform duration-200 ${
+            isCollapsed ? 'rotate-0' : 'rotate-180'
+          }`}
+        >
+          <ChevronRight className="h-4 w-4 text-white/70" />
+        </div>
+      </button>
+
+      <AnimatePresence>
+        {!isCollapsed && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            transition={{ duration: 0.3, ease: 'easeInOut' }}
+          >
+            {children}
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </div>
+  );
+};
+
 function ProjectQA() {
   const {
     askQuestion,
+    askQuestionStream,
     answer,
     savedQuestions,
     fetchSavedQuestion,
@@ -262,6 +413,27 @@ function ProjectQA() {
   const [analysisMode, setAnalysisMode] = useState('standard');
   const { visibleTips, hideTip, showTip } = useProTips();
 
+  // Streaming progress state
+  const [streamingProgress, setStreamingProgress] = useState(null);
+  const [isStreaming, setIsStreaming] = useState(false);
+  const [thinkingSteps, setThinkingSteps] = useState([]);
+
+  // Individual collapse states for each question's analysis
+  const [collapsedAnalysis, setCollapsedAnalysis] = useState({});
+
+  // Track current processing question in drawer
+  const [processingQuestion, setProcessingQuestion] = useState(null);
+  const [processingSteps, setProcessingSteps] = useState([]);
+
+  // Track current question being processed in main view
+  const [currentQuestionData, setCurrentQuestionData] = useState(null);
+
+  // State for collapsible thinking in main view
+  const [isThinkingCollapsed, setIsThinkingCollapsed] = useState(false);
+
+  // Ref for auto-scroll to new answers
+  const drawerContentRef = useRef(null);
+
   // Pagination state
   const [currentPage, setCurrentPage] = useState(1);
   const [threadsPerPage] = useState(6);
@@ -272,6 +444,17 @@ function ProjectQA() {
 
   // Get the repository ID from URL params
   const { id } = useParams();
+
+  // Smooth scroll to latest content
+  const scrollToLatest = () => {
+    if (drawerContentRef.current) {
+      const drawerContent = drawerContentRef.current;
+      drawerContent.scrollTo({
+        top: drawerContent.scrollHeight, // Scroll to bottom to show the latest question/answer
+        behavior: 'smooth',
+      });
+    }
+  };
 
   // Analysis mode options
   const analysisOptions = [
@@ -366,25 +549,161 @@ function ProjectQA() {
     e.preventDefault();
     if (!question.trim()) return;
 
+    const currentQuestionText = question;
+    setQuestion(''); // Reset input immediately when user submits
+
+    // Store current question for thinking display
+    const questionData = {
+      text: currentQuestionText,
+      timestamp: new Date().toISOString(),
+      analysisMode: analysisMode,
+    };
+    setCurrentQuestionData(questionData);
+
     setIsLoading(true);
+    setIsStreaming(true);
+    setStreamingProgress(null);
+    setThinkingSteps([]);
+    setIsThinkingCollapsed(true); // Default collapsed for new questions
 
     try {
-      console.log(question, analysisMode);
-      const analyzedContent = await askQuestion(id, {
-        query: question,
-        analysisMode: analysisMode,
-      });
+      console.log(currentQuestionText, analysisMode);
 
-      await fetchThreadDetails(analyzedContent.threadId);
-      setIsDrawerOpen(true);
-      setQuestion('');
-      setCurrentPage(1);
-      setFilterType('all');
-      await fetchRepositoryThreads(id);
+      // Handle progress updates from streaming
+      const onProgress = (progressData) => {
+        setStreamingProgress(progressData);
+
+        // Add to thinking steps for all progress updates (thinking, progress, completion)
+        if (
+          progressData.thinking ||
+          progressData.step === 'thinking' ||
+          progressData.step === 'completed' ||
+          progressData.step === 'finalizing'
+        ) {
+          setThinkingSteps((prev) => [
+            ...prev,
+            {
+              ...progressData,
+              id: Date.now() + Math.random(),
+            },
+          ]);
+        }
+
+        // Auto-complete thinking when stream completes for initial questions
+        if (progressData.step === 'completed') {
+          // Don't clear state here, let the main completion flow handle it
+          setTimeout(() => {
+            setIsStreaming(false);
+            setStreamingProgress(null);
+            // Auto-collapse thinking after completion
+            setIsThinkingCollapsed(true);
+          }, 2000);
+        }
+      };
+
+      const analyzedContent = await askQuestionStream(
+        id,
+        {
+          query: currentQuestionText,
+          analysisMode: analysisMode,
+        },
+        onProgress
+      );
+
+      // Check if we have valid response and extract threadId from various possible locations
+      let threadId = null;
+      if (analyzedContent) {
+        threadId =
+          analyzedContent.threadId ||
+          analyzedContent.data?.threadId ||
+          analyzedContent.data?.thread?.id ||
+          analyzedContent.thread?.id ||
+          (analyzedContent.response && analyzedContent.response.threadId);
+      }
+
+      // Check if we have valid threadId
+      if (threadId) {
+        // Store analysis steps for this question in the thread data
+        if (thinkingSteps.length > 0) {
+          sessionStorage.setItem(
+            `analysis_steps_${threadId}_latest`,
+            JSON.stringify(thinkingSteps)
+          );
+        }
+
+        // Fetch thread details and refresh threads list in parallel
+        try {
+          const [threadDetails] = await Promise.all([
+            fetchThreadDetails(threadId),
+            fetchRepositoryThreads(id),
+          ]);
+
+          // Open drawer immediately
+          setIsDrawerOpen(true);
+          setCurrentPage(1);
+          setFilterType('all');
+          // Auto-scroll to new content after drawer opens
+          setTimeout(() => {
+            scrollToLatest();
+          }, 500);
+
+          console.log('Thread details fetched:', threadDetails);
+          console.log('Drawer opened and data fetched successfully');
+        } catch (fetchError) {
+          console.error('Error fetching thread details:', fetchError);
+          // Even if fetch fails, keep drawer open
+        }
+      } else {
+        console.error(
+          'No valid thread ID received from stream:',
+          analyzedContent
+        );
+        console.error(
+          'Full analyzedContent structure:',
+          JSON.stringify(analyzedContent, null, 2)
+        );
+
+        // Try to open drawer anyway if we have any response
+        // if (
+        //   analyzedContent &&
+        //   (analyzedContent.response || analyzedContent.data)
+        // ) {
+        //   console.log('Opening drawer anyway since we have a response');
+        //   setIsDrawerOpen(true);
+        //   setCurrentPage(1);
+        //   setFilterType('all');
+
+        //   // Refresh threads list to see if a new thread was created
+        //   try {
+        //     await fetchRepositoryThreads(id);
+        //   } catch (refreshError) {
+        //     console.error('Error refreshing threads:', refreshError);
+        //   }
+        // }
+      }
     } catch (error) {
       console.error('Error asking question:', error);
+      const errorStep = {
+        step: 'error',
+        message: 'An error occurred during analysis',
+        timestamp: new Date().toISOString(),
+        id: Date.now(),
+      };
+      setStreamingProgress(errorStep);
+      setThinkingSteps((prev) => [...prev, errorStep]);
     } finally {
+      // Clean up loading and thinking states, but don't close drawer
       setIsLoading(false);
+      // Only clear streaming and thinking after a longer delay to ensure drawer has time to open
+      setTimeout(() => {
+        // Only clear if drawer opened successfully or if we're still in main view
+        if (isDrawerOpen || !currentQuestionData) {
+          setIsStreaming(false);
+          setStreamingProgress(null);
+          setThinkingSteps([]);
+          setCurrentQuestionData(null);
+        }
+      }, 3000); // Give more time for drawer to open and load
     }
   };
 
@@ -392,21 +711,173 @@ function ProjectQA() {
     e.preventDefault();
     if (!followUpQuestion.trim() || !currentThread) return;
 
+    const currentQuestionText = followUpQuestion;
+    const questionId = `temp_${Date.now()}`;
+    setFollowUpQuestion(''); // Reset input immediately when user submits
+    setTimeout(() => {
+      scrollToLatest();
+    }, 100);
+
+    // Immediately create a temporary question block in the UI
+    const tempQuestion = {
+      id: questionId,
+      question: currentQuestionText,
+      answer: { response: '' }, // Empty response initially
+      createdAt: new Date().toISOString(),
+      analysisMode: analysisMode,
+      isProcessing: true,
+      analysisSteps: [],
+    };
+
+    // Add temporary question to current thread for immediate display
+    setProcessingQuestion(tempQuestion);
+    setProcessingSteps([]);
     setIsLoading(true);
+    setIsStreaming(true);
+    setStreamingProgress(null);
 
     try {
-      const analyzedContent = await askQuestion(id, {
-        query: followUpQuestion,
-        threadId: currentThread.id,
-        analysisMode: analysisMode,
-      });
+      // Handle progress updates from streaming
+      const onProgress = (progressData) => {
+        setStreamingProgress(progressData);
 
-      await fetchThreadDetails(currentThread.id);
-      setFollowUpQuestion('');
+        // Add completed thinking steps to processing question for all progress types
+        if (
+          progressData.thinking ||
+          progressData.step === 'thinking' ||
+          progressData.step === 'completed' ||
+          progressData.step === 'finalizing'
+        ) {
+          const newStep = {
+            ...progressData,
+            id: Date.now() + Math.random(),
+            completed: true,
+          };
+
+          setProcessingSteps((prev) => [...prev, newStep]);
+
+          // Update the processing question with completed steps
+          setProcessingQuestion((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  analysisSteps: [...(prev.analysisSteps || []), newStep],
+                }
+              : null
+          );
+        }
+
+        // Auto-complete when stream finishes and update response
+        if (progressData.step === 'completed') {
+          // Mark processing question as completed immediately
+          setProcessingQuestion((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  isCompleted: true,
+                  completedAt: new Date().toISOString(),
+                }
+              : null
+          );
+
+          setTimeout(() => {
+            setIsStreaming(false);
+            setStreamingProgress(null);
+          }, 500);
+        }
+      };
+
+      const analyzedContent = await askQuestionStream(
+        id,
+        {
+          query: currentQuestionText,
+          threadId: currentThread.id,
+          analysisMode: analysisMode,
+        },
+        onProgress
+      );
+
+      // Update processing question with completed response immediately
+      if (analyzedContent?.response) {
+        setProcessingQuestion((prev) =>
+          prev
+            ? {
+                ...prev,
+                answer: { response: analyzedContent.response },
+                isCompleted: true,
+                completedAt: new Date().toISOString(),
+              }
+            : null
+        );
+
+        // Store analysis steps for the new question with the response
+        if (currentThread.id && processingSteps.length > 0) {
+          const finalSteps = [
+            ...processingSteps,
+            {
+              step: 'completed',
+              message: 'Analysis completed successfully',
+              timestamp: new Date().toISOString(),
+              id: Date.now() + Math.random(),
+              completed: true,
+            },
+          ];
+
+          sessionStorage.setItem(
+            `analysis_steps_${currentThread.id}_latest`,
+            JSON.stringify(finalSteps)
+          );
+        }
+
+        // Show completed response for a few seconds, then refresh
+        setTimeout(async () => {
+          setProcessingQuestion(null);
+          setProcessingSteps([]);
+          await fetchThreadDetails(currentThread.id);
+          // Auto-scroll to show the new answer
+          setTimeout(() => {
+            scrollToLatest();
+          }, 300);
+        }, 3000);
+      } else {
+        // If no response, refresh immediately
+        setTimeout(async () => {
+          setProcessingQuestion(null);
+          setProcessingSteps([]);
+          await fetchThreadDetails(currentThread.id);
+          // Auto-scroll to show the refreshed content
+          setTimeout(() => {
+            scrollToLatest();
+          }, 300);
+        }, 1000);
+      }
     } catch (error) {
       console.error('Error asking follow-up question:', error);
+      const errorStep = {
+        step: 'error',
+        message: 'An error occurred during analysis',
+        timestamp: new Date().toISOString(),
+        id: Date.now(),
+        completed: true,
+      };
+
+      setProcessingSteps((prev) => [...prev, errorStep]);
+      setProcessingQuestion((prev) =>
+        prev
+          ? {
+              ...prev,
+              analysisSteps: [...(prev.analysisSteps || []), errorStep],
+              answer: {
+                response:
+                  'An error occurred while processing your question. Please try again.',
+              },
+            }
+          : null
+      );
     } finally {
       setIsLoading(false);
+      setIsStreaming(false);
+      setStreamingProgress(null);
     }
   };
 
@@ -415,6 +886,10 @@ function ProjectQA() {
     try {
       await fetchThreadDetails(thread.id);
       setIsDrawerOpen(true);
+      // Auto-scroll to top of thread when opened
+      setTimeout(() => {
+        scrollToLatest();
+      }, 300);
     } catch (error) {
       console.error('Error fetching thread:', error);
     } finally {
@@ -453,7 +928,7 @@ function ProjectQA() {
   };
 
   useEffect(() => {
-    // Add keyframe animation for floating particles
+    // Add keyframe animation for floating particles and thinking effects
     const style = document.createElement('style');
     style.textContent = `
       @keyframes floatParticle {
@@ -469,6 +944,33 @@ function ProjectQA() {
       @keyframes shimmer {
         0% { background-position: -200% 0; }
         100% { background-position: 200% 0; }
+      }
+      
+      @keyframes thinking-pulse {
+        0%, 100% { opacity: 0.4; transform: scale(0.95); }
+        50% { opacity: 1; transform: scale(1.1); }
+      }
+      
+      @keyframes fade-in {
+        0% { opacity: 0; transform: translateY(10px); }
+        100% { opacity: 1; transform: translateY(0); }
+      }
+      
+      .animate-fade-in {
+        animation: fade-in 0.3s ease-out;
+      }
+      
+      .thinking-pulse {
+        animation: thinking-pulse 2s ease-in-out infinite;
+      }
+      
+      .scrollbar-hide {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      
+      .scrollbar-hide::-webkit-scrollbar {
+        display: none;
       }
     `;
     document.head.appendChild(style);
@@ -605,7 +1107,7 @@ function ProjectQA() {
                                 Math.max(question.split('\n').length, 3),
                                 5
                               )}
-                              className="w-full bg-whatsapp-gray/10 text-white rounded-lg py-2 transition-all duration-300 resize-none placeholder-white/50 focus:ring-0 focus:outline-none border border-none focus:border-none"
+                              className="w-full bg-transparent text-white rounded-lg py-2 px-2 transition-all duration-300 resize-none placeholder-white/50 outline-none"
                             />
                           </div>
 
@@ -668,6 +1170,65 @@ function ProjectQA() {
                       </div>
                     </div>
                   </form>
+
+                  {/* Simple Background Process Display */}
+                  {isStreaming && currentQuestionData && (
+                    <CollapsibleThinking
+                      isCollapsed={isThinkingCollapsed}
+                      onToggle={() =>
+                        setIsThinkingCollapsed(!isThinkingCollapsed)
+                      }
+                      title="Background Processing"
+                      questionText={currentQuestionData.text}
+                      analysisMode={currentQuestionData.analysisMode}
+                    >
+                      <div className="p-4 border-t border-whatsapp-secondaryGreen/30 bg-whatsapp-gray/5">
+                        {/* Main Progress Bar */}
+                        {streamingProgress && (
+                          <div className="mb-4 p-3 bg-whatsapp-gray/10 rounded-lg border border-whatsapp-secondaryGreen/20">
+                            <div className="flex items-center justify-between mb-2">
+                              <span className="text-sm text-whatsapp-primaryGreen font-medium">
+                                Overall Progress
+                              </span>
+                              <span className="text-xs text-whatsapp-primaryGreen">
+                                {getProgressPercentage(streamingProgress.step)}%
+                              </span>
+                            </div>
+                            <div className="w-full bg-whatsapp-gray/30 rounded-full h-2">
+                              <div
+                                className="bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 h-2 rounded-full transition-all duration-1000 shadow-lg"
+                                style={{
+                                  width: getProgressWidth(
+                                    streamingProgress.step
+                                  ),
+                                }}
+                              />
+                            </div>
+                          </div>
+                        )}
+
+                        {/* Background Process Steps */}
+                        <div className="space-y-3 max-h-64 overflow-y-auto scrollbar-hide">
+                          {thinkingSteps.map((step, index, array) => (
+                            <ThinkingMessage
+                              key={step.id}
+                              step={step.step}
+                              message={step.message}
+                              timestamp={step.timestamp}
+                              isLatest={index === array.length - 1}
+                              progress={
+                                streamingProgress && index === array.length - 1
+                                  ? getProgressPercentage(
+                                      streamingProgress.step
+                                    )
+                                  : null
+                              }
+                            />
+                          ))}
+                        </div>
+                      </div>
+                    </CollapsibleThinking>
+                  )}
                 </div>
 
                 {/* Threads section with enhanced styling */}
@@ -823,8 +1384,194 @@ function ProjectQA() {
                       </h3>
                     </div>
 
-                    <div className="flex-1 overflow-auto">
+                    <div
+                      className="flex-1 overflow-auto scrollbar-hide"
+                      ref={drawerContentRef}
+                    >
                       <div className="flex flex-col-reverse p-6 space-y-reverse space-y-6">
+                        {/* Processing Question Display */}
+                        {processingQuestion && (
+                          <motion.div
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            className="bg-gradient-to-r from-whatsapp-secondaryGreen/30 to-whatsapp-secondaryGreen/20 rounded-xl overflow-hidden border border-whatsapp-secondaryGreen/30 shadow-lg backdrop-blur-sm"
+                          >
+                            <div className="p-4">
+                              <div className="flex items-start justify-between mb-4">
+                                <div className="flex items-center gap-2 text-whatsapp-primaryGreen">
+                                  <div className="p-1.5 rounded-full bg-whatsapp-primaryGreen/20">
+                                    <Bot
+                                      className={`h-4 w-4 ${
+                                        processingQuestion.isCompleted
+                                          ? ''
+                                          : 'animate-pulse'
+                                      }`}
+                                    />
+                                  </div>
+                                  <span className="font-medium">
+                                    {processingQuestion.isCompleted
+                                      ? 'Question Completed'
+                                      : 'Processing Question...'}
+                                  </span>
+                                  {processingQuestion.isCompleted && (
+                                    <span className="text-xs bg-green-500/20 text-green-400 px-2 py-1 rounded-full">
+                                      ✓ Done
+                                    </span>
+                                  )}
+                                </div>
+                                <span className="flex items-center text-xs text-whatsapp-disabledGray bg-whatsapp-gray/20 px-2 py-1 rounded-full">
+                                  {new Date(
+                                    processingQuestion.createdAt
+                                  ).toLocaleTimeString()}
+                                </span>
+                              </div>
+
+                              <div className="bg-whatsapp-gray/20 rounded-lg p-4 mb-4">
+                                <p className="text-white">
+                                  {processingQuestion.question}
+                                </p>
+                              </div>
+
+                              {/* Real-time Thinking Display */}
+                              {processingQuestion.analysisSteps &&
+                                processingQuestion.analysisSteps.length > 0 && (
+                                  <div className="mb-4">
+                                    <CollapsibleThinking
+                                      isCollapsed={
+                                        processingQuestion.isCompleted
+                                      }
+                                      onToggle={() => {}}
+                                      title={
+                                        processingQuestion.isCompleted
+                                          ? 'Completed Analysis Process'
+                                          : 'Live Analysis Process'
+                                      }
+                                      questionText={processingQuestion.question}
+                                      analysisMode={
+                                        processingQuestion.analysisMode ||
+                                        'standard'
+                                      }
+                                    >
+                                      <div className="p-4 border-t border-whatsapp-secondaryGreen/30 bg-whatsapp-gray/5">
+                                        <div className="space-y-3">
+                                          <div className="flex items-center gap-2 mb-4">
+                                            <Bot className="h-4 w-4 text-whatsapp-primaryGreen animate-pulse" />
+                                            <h6 className="text-sm text-whatsapp-primaryGreen font-medium">
+                                              {processingQuestion.isCompleted
+                                                ? 'Analysis Completed'
+                                                : 'Processing in real-time'}
+                                            </h6>
+                                            <span className="text-xs bg-whatsapp-primaryGreen/20 px-2 py-1 rounded-full text-whatsapp-primaryGreen">
+                                              {
+                                                processingQuestion.analysisSteps
+                                                  .length
+                                              }{' '}
+                                              steps
+                                            </span>
+                                          </div>
+
+                                          {/* Live Progress Bar for Processing Question */}
+                                          {!processingQuestion.isCompleted &&
+                                            streamingProgress && (
+                                              <div className="mb-4 p-3 bg-whatsapp-gray/10 rounded-lg border border-whatsapp-secondaryGreen/20">
+                                                <div className="flex items-center justify-between mb-2">
+                                                  <span className="text-xs text-whatsapp-primaryGreen font-medium">
+                                                    Processing Progress
+                                                  </span>
+                                                  <span className="text-xs text-whatsapp-primaryGreen">
+                                                    {getProgressPercentage(
+                                                      streamingProgress.step
+                                                    )}
+                                                    %
+                                                  </span>
+                                                </div>
+                                                <div className="w-full bg-whatsapp-gray/30 rounded-full h-1.5">
+                                                  <div
+                                                    className="bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 h-1.5 rounded-full transition-all duration-1000 shadow-lg"
+                                                    style={{
+                                                      width: getProgressWidth(
+                                                        streamingProgress.step
+                                                      ),
+                                                    }}
+                                                  />
+                                                </div>
+                                              </div>
+                                            )}
+                                          <div className="space-y-3 max-h-64 overflow-y-auto scrollbar-hide">
+                                            {processingQuestion.analysisSteps.map(
+                                              (step, stepIndex, array) => (
+                                                <ThinkingMessage
+                                                  key={step.id}
+                                                  step={step.step}
+                                                  message={step.message}
+                                                  timestamp={step.timestamp}
+                                                  isLatest={
+                                                    stepIndex ===
+                                                      array.length - 1 &&
+                                                    !processingQuestion.isCompleted
+                                                  }
+                                                  progress={
+                                                    stepIndex ===
+                                                      array.length - 1 &&
+                                                    !processingQuestion.isCompleted &&
+                                                    streamingProgress
+                                                      ? getProgressPercentage(
+                                                          streamingProgress.step
+                                                        )
+                                                      : null
+                                                  }
+                                                />
+                                              )
+                                            )}
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </CollapsibleThinking>
+                                  </div>
+                                )}
+
+                              {/* Answer Block */}
+                              <div className="prose prose-invert prose-headings:text-whatsapp-primaryGreen prose-a:text-whatsapp-primaryGreen max-w-none bg-whatsapp-gray/10 rounded-lg p-4">
+                                {processingQuestion.answer.response ? (
+                                  <div>
+                                    <ReactMarkdown
+                                      components={markdownComponents}
+                                    >
+                                      {sanitizeMarkdown(
+                                        processingQuestion.answer.response
+                                      )}
+                                    </ReactMarkdown>
+                                    {processingQuestion.isCompleted && (
+                                      <div className="mt-4 pt-4 border-t border-whatsapp-gray/20 text-center">
+                                        <span className="inline-flex items-center gap-2 text-xs text-whatsapp-primaryGreen bg-whatsapp-primaryGreen/20 px-3 py-1 rounded-full">
+                                          <div className="w-2 h-2 bg-whatsapp-primaryGreen rounded-full"></div>
+                                          Response completed • Analysis
+                                          preserved in question history
+                                        </span>
+                                      </div>
+                                    )}
+                                  </div>
+                                ) : (
+                                  <div className="flex items-center justify-center py-8">
+                                    <div className="flex items-center gap-3 text-whatsapp-primaryGreen">
+                                      <Loader className="h-5 w-5 animate-spin" />
+                                      <span className="text-sm">
+                                        {isStreaming
+                                          ? streamingProgress?.step ===
+                                            'completed'
+                                            ? 'Finalizing response...'
+                                            : streamingProgress?.message ||
+                                              'Generating response...'
+                                          : 'Generating response...'}
+                                      </span>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </motion.div>
+                        )}
+
                         {currentThread?.questions?.map((q, index) => (
                           <motion.div
                             key={q.id}
@@ -866,6 +1613,67 @@ function ProjectQA() {
                               <div className="bg-whatsapp-gray/20 rounded-lg p-4 mb-4">
                                 <p className="text-white">{q.question}</p>
                               </div>
+
+                              {/* Analysis Steps Between Question and Answer */}
+                              {q.analysisSteps &&
+                                q.analysisSteps.length > 0 && (
+                                  <div className="mb-4">
+                                    <CollapsibleThinking
+                                      isCollapsed={
+                                        collapsedAnalysis[q.id] !== false
+                                      }
+                                      onToggle={() =>
+                                        setCollapsedAnalysis((prev) => ({
+                                          ...prev,
+                                          [q.id]:
+                                            prev[q.id] === false ? true : false,
+                                        }))
+                                      }
+                                      title="Analysis Process"
+                                      questionText={q.question}
+                                      analysisMode={
+                                        q.analysisMode || 'standard'
+                                      }
+                                    >
+                                      <div className="p-4 border-t border-whatsapp-secondaryGreen/30 bg-whatsapp-gray/5">
+                                        <div className="space-y-3">
+                                          <div className="flex items-center gap-2 mb-4">
+                                            <Bot className="h-4 w-4 text-whatsapp-primaryGreen" />
+                                            <h6 className="text-sm text-whatsapp-primaryGreen font-medium">
+                                              How I analyzed this question:
+                                            </h6>
+                                            <span className="text-xs bg-whatsapp-primaryGreen/20 px-2 py-1 rounded-full text-whatsapp-primaryGreen">
+                                              {q.analysisSteps.length} steps
+                                            </span>
+                                          </div>
+                                          <div className="space-y-3 max-h-96 overflow-y-auto scrollbar-hide">
+                                            {q.analysisSteps.map(
+                                              (step, stepIndex) => (
+                                                <ThinkingMessage
+                                                  key={stepIndex}
+                                                  step={step.step}
+                                                  message={step.message}
+                                                  timestamp={step.timestamp}
+                                                  isLatest={false}
+                                                  progress={null}
+                                                />
+                                              )
+                                            )}
+                                          </div>
+                                          <div className="text-xs text-whatsapp-disabledGray text-center pt-2 border-t border-whatsapp-gray/20">
+                                            Analysis completed • Total
+                                            processing time: ~
+                                            {Math.ceil(
+                                              q.analysisSteps.length * 0.5
+                                            )}
+                                            s
+                                          </div>
+                                        </div>
+                                      </div>
+                                    </CollapsibleThinking>
+                                  </div>
+                                )}
+
                               <div className="prose prose-invert prose-headings:text-whatsapp-primaryGreen prose-a:text-whatsapp-primaryGreen max-w-none bg-whatsapp-gray/10 rounded-lg p-4">
                                 <ReactMarkdown components={markdownComponents}>
                                   {sanitizeMarkdown(q.answer.response)}
@@ -953,11 +1761,11 @@ function ProjectQA() {
                               rows={Math.min(
                                 Math.max(
                                   followUpQuestion.split('\n').length,
-                                  3
+                                  2
                                 ),
-                                6
+                                4
                               )}
-                              className="w-full bg-whatsapp-gray/10 text-white rounded-lg py-3 px-6 transition-all duration-300 resize-none placeholder-white/50 focus:ring-0 focus:outline-none border border-whatsapp-secondaryGreen/20 focus:border-none"
+                              className="w-full bg-transparent text-white rounded-lg py-2 px-2 transition-all duration-300 resize-none placeholder-white/50 outline-none"
                             />
                           </div>
 

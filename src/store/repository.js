@@ -230,6 +230,24 @@ export const useRepositoryStore = create((set, get) => ({
   async fetchThreadDetails(threadId) {
     try {
       const thread = await GetThreadDetails(threadId);
+
+      // Check for stored analysis steps for the latest question
+      const storedStepsKey = `analysis_steps_${threadId}_latest`;
+      const storedSteps = sessionStorage.getItem(storedStepsKey);
+
+      if (storedSteps && thread.questions && thread.questions.length > 0) {
+        try {
+          const analysisSteps = JSON.parse(storedSteps);
+          // Attach to the most recent question (first in the array since it's ordered by createdAt desc)
+          thread.questions[0].analysisSteps = analysisSteps;
+
+          // Clean up the session storage
+          sessionStorage.removeItem(storedStepsKey);
+        } catch (e) {
+          console.warn('Failed to parse stored analysis steps:', e);
+        }
+      }
+
       set({ currentThread: thread });
       return thread;
     } catch (error) {
