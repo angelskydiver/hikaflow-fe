@@ -2,6 +2,7 @@ import {
   Activity,
   AlertTriangle,
   ArrowLeft,
+  BarChart3,
   Calendar,
   Check,
   ChevronDown,
@@ -10,12 +11,13 @@ import {
   Code,
   FileText,
   GitPullRequestArrow,
+  PieChart,
   Shield,
   Sparkles,
   TestTube,
   X,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useDocumentationStore } from '../../store/documentation';
 
 // Custom CSS for animations and styles
@@ -113,7 +115,7 @@ const SkeletonLoader = ({ type = 'default' }) => {
       );
     case 'summary':
       return (
-        <div className="bg-gradient-to-r from-whatsapp-secondaryGreen/10 to-whatsapp-gray/10 border border-whatsapp-secondaryGreen/20 rounded-xl p-6 mb-8">
+        <div className="bg-gradient-to-r from-whatsapp-secondaryGreen/10 to-whatsapp-gray/10 border border-whatsapp-secondaryGreen/20 rounded-lg p-6 mb-8">
           <div className="flex items-center gap-2 mb-4">
             <div className={`${pulse} h-5 w-5`}></div>
             <div className={`${pulse} h-7 w-44`}></div>
@@ -129,6 +131,228 @@ const SkeletonLoader = ({ type = 'default' }) => {
     default:
       return <div className={`${pulse} h-10 w-full`}></div>;
   }
+};
+
+// Add new chart components
+const ImpactSeverityChart = ({ data }) => {
+  const severityData = data.reduce((acc, flow) => {
+    acc[flow.impactSeverity] = (acc[flow.impactSeverity] || 0) + 1;
+    return acc;
+  }, {});
+
+  const total = Object.values(severityData).reduce((sum, val) => sum + val, 0);
+  const colors = {
+    HIGH: '#ef4444',
+    MEDIUM: '#f59e0b',
+    LOW: '#10b981',
+  };
+
+  return (
+    <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/70 to-whatsapp-gray/80 backdrop-blur-sm border border-whatsapp-secondaryGreen/50 rounded-lg p-4 shadow-md">
+      <div className="flex items-center justify-between mb-4">
+        <h4 className="text-lg font-semibold text-white flex items-start gap-2">
+          <PieChart className="h-5 w-5 text-whatsapp-primaryGreen" />
+          Impact Severity Distribution
+        </h4>
+      </div>
+
+      <div className="flex items-center justify-center mb-4">
+        <svg
+          width="120"
+          height="120"
+          viewBox="0 0 120 120"
+          className="transform -rotate-90"
+        >
+          {Object.entries(severityData).map(([severity, count], index) => {
+            const percentage = (count / total) * 100;
+            const circumference = 2 * Math.PI * 45;
+            const strokeDasharray = `${
+              (percentage / 100) * circumference
+            } ${circumference}`;
+            const strokeDashoffset = -Object.entries(severityData)
+              .slice(0, index)
+              .reduce((acc, [, c]) => acc + (c / total) * circumference, 0);
+
+            return (
+              <circle
+                key={severity}
+                cx="60"
+                cy="60"
+                r="45"
+                fill="none"
+                stroke={colors[severity]}
+                strokeWidth="8"
+                strokeDasharray={strokeDasharray}
+                strokeDashoffset={strokeDashoffset}
+                className="transition-all duration-500 hover:stroke-8"
+              />
+            );
+          })}
+        </svg>
+      </div>
+
+      <div className="space-y-2">
+        {Object.entries(severityData).map(([severity, count]) => (
+          <div key={severity} className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <div
+                className="w-3 h-3 rounded-full"
+                style={{ backgroundColor: colors[severity] }}
+              />
+              <span className="text-sm text-gray-300">{severity}</span>
+            </div>
+            <div className="text-sm text-white font-medium">
+              {count} ({Math.round((count / total) * 100)}%)
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const ComponentImpactChart = ({ data }) => {
+  const componentData = {};
+  data.forEach((flow) => {
+    flow.affectedComponents.forEach((component) => {
+      componentData[component] = (componentData[component] || 0) + 1;
+    });
+  });
+
+  const sortedComponents = Object.entries(componentData)
+    .sort(([, a], [, b]) => b - a)
+    .slice(0, 6);
+
+  const maxCount = Math.max(...Object.values(componentData));
+
+  return (
+    <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/70 to-whatsapp-gray/80 backdrop-blur-sm border border-whatsapp-secondaryGreen/50 rounded-lg p-4 shadow-md">
+      <div className="flex items-center justify-between mb-4">
+        <h4 className="text-lg font-semibold text-white flex items-start gap-2">
+          <BarChart3 className="h-5 w-5 text-whatsapp-primaryGreen" />
+          Component Impact Frequency
+        </h4>
+      </div>
+
+      <div className="space-y-3">
+        {sortedComponents.map(([component, count], index) => (
+          <div key={component} className="flex items-center gap-3">
+            <div
+              className="w-24 text-xs text-gray-300 truncate"
+              title={component}
+            >
+              {component}
+            </div>
+            <div className="flex-1 bg-whatsapp-gray/50 rounded-full h-2">
+              <div
+                className="h-2 rounded-full bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-secondaryGreen transition-all duration-500"
+                style={{ width: `${(count / maxCount) * 100}%` }}
+              />
+            </div>
+            <div className="w-8 text-xs text-gray-300 text-right">{count}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const BreakageStatusChart = ({ data }) => {
+  const statusData = data.reduce((acc, item) => {
+    const status = item.breakageStatus || item.compatibilityStatus;
+    acc[status] = (acc[status] || 0) + 1;
+    return acc;
+  }, {});
+
+  const colors = {
+    WILL_BREAK: '#ef4444',
+    MIGHT_BREAK: '#f59e0b',
+    WONT_BREAK: '#10b981',
+    INCOMPATIBLE: '#ef4444',
+    COMPATIBLE: '#10b981',
+  };
+
+  return (
+    <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/70 to-whatsapp-gray/80 backdrop-blur-sm border border-whatsapp-secondaryGreen/50 rounded-lg p-4 shadow-md">
+      <div className="flex items-center justify-between mb-4">
+        <h4 className="text-lg font-semibold text-white flex items-start gap-2">
+          <Shield className="h-5 w-5 text-whatsapp-primaryGreen" />
+          Breakage Risk Analysis
+        </h4>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        {Object.entries(statusData).map(([status, count]) => (
+          <div
+            key={status}
+            className="bg-whatsapp-gray/30 rounded-lg p-3 border border-whatsapp-secondaryGreen/30 hover:bg-whatsapp-secondaryGreen/40 transition-all duration-200"
+          >
+            <div className="flex items-center gap-2 mb-2">
+              <div
+                className="w-3 h-3 rounded-full"
+                style={{ backgroundColor: colors[status] }}
+              />
+              <span className="text-xs text-gray-300">
+                {status.replace('_', ' ')}
+              </span>
+            </div>
+            <div className="text-lg font-bold text-white">{count}</div>
+            <div className="text-xs text-gray-400">items</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+const TestCoverageChart = ({ data }) => {
+  const willCatch = data.filter((test) => test.willCatchBreakage).length;
+  const wontCatch = data.length - willCatch;
+  const coveragePercentage =
+    data.length > 0 ? Math.round((willCatch / data.length) * 100) : 0;
+
+  return (
+    <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/70 to-whatsapp-gray/80 backdrop-blur-sm border border-whatsapp-secondaryGreen/50 rounded-lg p-4 shadow-md">
+      <div className="flex items-center justify-between mb-4">
+        <h4 className="text-lg font-semibold text-white flex items-start gap-2">
+          <TestTube className="h-5 w-5 text-whatsapp-primaryGreen" />
+          Test Coverage Analysis
+        </h4>
+      </div>
+
+      <div className="text-center mb-4">
+        <div className="text-3xl font-bold text-white mb-1">
+          {coveragePercentage}%
+        </div>
+        <div className="text-sm text-gray-400">Coverage Effectiveness</div>
+      </div>
+
+      <div className="space-y-3">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-green-500" />
+            <span className="text-sm text-gray-300">Will Catch Breakage</span>
+          </div>
+          <span className="text-sm text-white font-medium">{willCatch}</span>
+        </div>
+
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="w-3 h-3 rounded-full bg-red-500" />
+            <span className="text-sm text-gray-300">Won't Catch Breakage</span>
+          </div>
+          <span className="text-sm text-white font-medium">{wontCatch}</span>
+        </div>
+
+        <div className="w-full bg-whatsapp-gray/50 rounded-full h-2">
+          <div
+            className="h-2 rounded-full bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-secondaryGreen transition-all duration-500"
+            style={{ width: `${coveragePercentage}%` }}
+          />
+        </div>
+      </div>
+    </div>
+  );
 };
 
 const ImpactAnalysisDetailModal = ({ visible, onClose, reportId }) => {
@@ -266,47 +490,88 @@ const ImpactAnalysisDetailModal = ({ visible, onClose, reportId }) => {
   };
 
   const renderSummarySection = () => (
-    <div className="bg-gradient-to-r from-whatsapp-secondaryGreen/20 to-whatsapp-gray/20 p-6 rounded-xl border border-whatsapp-secondaryGreen/30 mb-8 backdrop-blur-sm shadow-soft transition-all duration-300 hover:shadow-glow-soft">
-      <h4 className="text-lg sm:text-xl font-semibold text-whatsapp-primaryGreen mb-4 flex items-center gap-2">
-        <Sparkles className="h-5 w-5 animate-twinkle" />
-        Impact Summary
-      </h4>
+    <div className="space-y-6 mb-8">
+      {/* Enhanced Summary Header */}
+      <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/70 to-whatsapp-gray/80 backdrop-blur-sm border border-whatsapp-secondaryGreen/50 rounded-lg p-6 shadow-md transition-all duration-300 hover:border-whatsapp-secondaryGreen/60">
+        <h4 className="text-lg sm:text-xl font-semibold text-whatsapp-primaryGreen mb-4 flex items-center gap-2">
+          <Sparkles className="h-5 w-5 animate-twinkle" />
+          Impact Analysis Overview
+        </h4>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
-        <div className="flex flex-col bg-whatsapp-secondaryGreen/30 p-4 rounded-lg border border-whatsapp-secondaryGreen/20 transition-all duration-300 hover:bg-whatsapp-secondaryGreen/40 hover:shadow-inner">
-          <span className="text-gray-400 text-sm mb-1 flex items-center gap-1">
-            <GitPullRequestArrow className="h-4 w-4" />
-            Pull Request
-          </span>
-          <span className="text-xl text-white font-semibold">
-            #{impactReportDetail.prNumber}
-          </span>
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+          <div className="bg-whatsapp-gray/30 p-4 rounded-lg border border-whatsapp-secondaryGreen/30 hover:bg-whatsapp-secondaryGreen/40 transition-all duration-200">
+            <div className="flex items-center gap-2 mb-2">
+              <GitPullRequestArrow className="h-4 w-4 text-whatsapp-primaryGreen" />
+              <span className="text-gray-400 text-sm">Pull Request</span>
+            </div>
+            <span className="text-2xl text-white font-bold">
+              #{impactReportDetail.prNumber}
+            </span>
+            <div className="text-xs text-gray-400 mt-1">
+              {impactReportDetail.repositoryName}
+            </div>
+          </div>
+
+          <div className="bg-whatsapp-gray/30 p-4 rounded-lg border border-whatsapp-secondaryGreen/30 hover:bg-whatsapp-secondaryGreen/40 transition-all duration-200">
+            <div className="flex items-center gap-2 mb-2">
+              <Calendar className="h-4 w-4 text-whatsapp-primaryGreen" />
+              <span className="text-gray-400 text-sm">Created</span>
+            </div>
+            <span className="text-2xl text-white font-bold">
+              {formatDate(impactReportDetail.createdAt)}
+            </span>
+            <div className="text-xs text-gray-400 mt-1">Analysis Date</div>
+          </div>
+
+          <div className="bg-whatsapp-gray/30 p-4 rounded-lg border border-whatsapp-secondaryGreen/30 hover:bg-whatsapp-secondaryGreen/40 transition-all duration-200">
+            <div className="flex items-center gap-2 mb-2">
+              <Clock className="h-4 w-4 text-whatsapp-primaryGreen" />
+              <span className="text-gray-400 text-sm">Status</span>
+            </div>
+            <span className="text-2xl text-white font-bold">
+              {impactReportDetail.status}
+            </span>
+            <div className="text-xs text-gray-400 mt-1">Current State</div>
+          </div>
         </div>
 
-        <div className="flex flex-col bg-whatsapp-secondaryGreen/30 p-4 rounded-lg border border-whatsapp-secondaryGreen/20 transition-all duration-300 hover:bg-whatsapp-secondaryGreen/40 hover:shadow-inner">
-          <span className="text-gray-400 text-sm mb-1 flex items-center gap-1">
-            <Calendar className="h-4 w-4" />
-            Created
-          </span>
-          <span className="text-xl text-white font-semibold">
-            {formatDate(impactReportDetail.createdAt)}
-          </span>
-        </div>
-
-        <div className="flex flex-col bg-whatsapp-secondaryGreen/30 p-4 rounded-lg border border-whatsapp-secondaryGreen/20 transition-all duration-300 hover:bg-whatsapp-secondaryGreen/40 hover:shadow-inner">
-          <span className="text-gray-400 text-sm mb-1 flex items-center gap-1">
-            <Clock className="h-4 w-4" />
-            Status
-          </span>
-          <span className="text-xl text-white font-semibold">
-            {impactReportDetail.status}
-          </span>
+        <div className="bg-whatsapp-gray/20 p-4 rounded-lg border border-whatsapp-secondaryGreen/30">
+          <h5 className="text-sm font-semibold text-white mb-2 flex items-center gap-2">
+            <FileText className="h-4 w-4" />
+            Summary
+          </h5>
+          <p className="text-gray-300 leading-relaxed">
+            {impactReportDetail.summary}
+          </p>
         </div>
       </div>
 
-      <p className="text-base sm:text-lg text-white leading-relaxed bg-whatsapp-secondaryGreen/20 p-4 rounded-lg border border-whatsapp-secondaryGreen/10">
-        {impactReportDetail.summary}
-      </p>
+      {/* Interactive Charts Section */}
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-4 gap-4">
+        {impactReportDetail.impactedFlows?.length > 0 && (
+          <ImpactSeverityChart data={impactReportDetail.impactedFlows} />
+        )}
+
+        {impactReportDetail.impactedFlows?.length > 0 && (
+          <ComponentImpactChart data={impactReportDetail.impactedFlows} />
+        )}
+
+        {(impactReportDetail.impactedFlows?.length > 0 ||
+          impactReportDetail.changedBehavior?.length > 0) && (
+          <BreakageStatusChart
+            data={[
+              ...(impactReportDetail.impactedFlows || []),
+              ...(impactReportDetail.changedBehavior?.flatMap(
+                (b) => b.invocations || []
+              ) || []),
+            ]}
+          />
+        )}
+
+        {impactReportDetail.testCases?.length > 0 && (
+          <TestCoverageChart data={impactReportDetail.testCases} />
+        )}
+      </div>
     </div>
   );
 
@@ -644,7 +909,7 @@ const ImpactAnalysisDetailModal = ({ visible, onClose, reportId }) => {
     // Full page modal with backdrop filter for elegance
     <div className="fixed inset-0 z-50 overflow-hidden bg-black/80 backdrop-blur-sm flex flex-col transition-all duration-300 ease-in-out">
       {/* Header with enhanced gradient and animation */}
-      <div className="px-6 py-4 bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-gray flex items-center justify-between border-b border-whatsapp-secondaryGreen/50 shadow-lg animate-fadeIn">
+      <div className="px-6 py-4 bg-gradient-to-r from-whatsapp-secondaryGreen/90 to-whatsapp-gray/90 backdrop-blur-sm flex items-center justify-between border-b border-whatsapp-secondaryGreen/50 shadow-lg animate-fadeIn">
         <div className="flex items-center">
           <button
             onClick={onClose}
