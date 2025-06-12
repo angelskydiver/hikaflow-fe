@@ -325,3 +325,62 @@ export const FetchImpactAnalysisDetail = async (reportId) => {
     throw error;
   }
 };
+
+export const FetchImpactAnalytics = async (
+  repositoryId,
+  timeframe = '30d',
+  includeRecommendations = true
+) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/repositoryScan/impactAnalytics/${repositoryId}`,
+      Authorization,
+      { timeframe, includeRecommendations }
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
+
+export const FetchRealtimeInsights = async (repositoryId) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/repositoryScan/realtimeInsights/${repositoryId}`,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
+
+export const FetchImpactTrends = async (repositoryId, period = '3m') => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/repositoryScan/impactTrends/${repositoryId}`,
+      Authorization,
+      { period }
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};
+
+export const FetchFlowDependencies = async (repositoryId, depth = 3) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/repositoryScan/flowDependencies/${repositoryId}`,
+      Authorization,
+      { depth }
+    );
+  } catch (error) {
+    console.log(error);
+    throw error;
+  }
+};

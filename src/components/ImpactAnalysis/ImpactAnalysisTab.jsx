@@ -1,12 +1,14 @@
-import { Activity, AlertCircle, Loader } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { Activity, AlertCircle, BarChart3, Loader, Table } from 'lucide-react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useDocumentationStore } from '../../store/documentation';
+import ImpactAnalysisDashboard from './ImpactAnalysisDashboard';
 import ImpactAnalysisTable from './ImpactAnalysisTable';
 
 const ImpactAnalysisTab = () => {
-  const { repositoryId } = useParams();
+  const { id: repositoryId } = useParams();
   const [isLoading, setIsLoading] = useState(true);
+  const [viewMode, setViewMode] = useState('dashboard'); // 'dashboard' or 'table'
   const { fetchImpactAnalysisReports } = useDocumentationStore();
 
   useEffect(() => {
@@ -65,8 +67,8 @@ const ImpactAnalysisTab = () => {
         </div>
       ) : (
         <div className="p-2 sm:p-4 mb-10 overflow-x-hidden">
-          {/* Header with icon */}
-          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4 whitespace-nowrap overflow-hidden text-ellipsis">
+          {/* Enhanced Header with View Toggle */}
+          <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-6 whitespace-nowrap overflow-hidden text-ellipsis">
             <div className="flex items-center mb-3 sm:mb-0">
               <div className="bg-whatsapp-primaryGreen/20 p-1.5 sm:p-2 rounded-lg mr-2 sm:mr-3 flex-shrink-0">
                 <Activity className="h-4 w-4 sm:h-5 sm:w-5 text-whatsapp-primaryGreen" />
@@ -76,30 +78,76 @@ const ImpactAnalysisTab = () => {
                   Impact Analysis
                 </h2>
                 <p className="text-xs sm:text-sm text-gray-400 mt-0.5 sm:mt-1 hidden sm:block truncate">
-                  Analyze potential impact of code changes
+                  {viewMode === 'dashboard'
+                    ? 'Interactive insights and trends visualization'
+                    : 'Detailed analysis reports and data'}
                 </p>
               </div>
             </div>
-            {/* <div className="bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-gray px-3 py-1 rounded-full text-xs sm:text-sm text-white border border-whatsapp-secondaryGreen/30 shadow-sm">
-              Find potential code breakages before they happen
-            </div> */}
-          </div>
 
-          {/* Description */}
-          <div className="mb-6 bg-whatsapp-secondaryGreen/20 p-3 sm:p-4 rounded-lg border border-whatsapp-secondaryGreen/30">
-            <div className="flex items-start">
-              <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5 text-whatsapp-primaryGreen mr-2 mt-0.5 flex-shrink-0" />
-              <p className="text-gray-300 text-xs sm:text-sm md:text-base">
-                Impact Analysis identifies potential code breakages by analyzing
-                component dependencies and behavior changes. Review components
-                that might be affected by recent changes and take proactive
-                measures to prevent issues in production.
-              </p>
+            {/* View Mode Toggle */}
+            <div className="flex items-center bg-whatsapp-secondaryGreen/20 p-1 rounded-lg border border-whatsapp-secondaryGreen/30">
+              <button
+                onClick={() => setViewMode('dashboard')}
+                className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+                  viewMode === 'dashboard'
+                    ? 'bg-whatsapp-primaryGreen text-white shadow-lg'
+                    : 'text-gray-400 hover:text-white hover:bg-whatsapp-secondaryGreen/30'
+                }`}
+              >
+                <BarChart3 className="h-4 w-4" />
+                <span className="hidden sm:inline">Dashboard</span>
+              </button>
+              <button
+                onClick={() => setViewMode('table')}
+                className={`flex items-center gap-2 px-3 py-2 rounded-md text-sm font-medium transition-all duration-200 ${
+                  viewMode === 'table'
+                    ? 'bg-whatsapp-primaryGreen text-white shadow-lg'
+                    : 'text-gray-400 hover:text-white hover:bg-whatsapp-secondaryGreen/30'
+                }`}
+              >
+                <Table className="h-4 w-4" />
+                <span className="hidden sm:inline">Table</span>
+              </button>
             </div>
           </div>
 
-          {/* Table Component */}
-          <ImpactAnalysisTable />
+          {/* Enhanced Description */}
+          <div className="mb-6 bg-gradient-to-r from-whatsapp-secondaryGreen/20 to-whatsapp-gray/20 p-3 sm:p-4 rounded-lg border border-whatsapp-secondaryGreen/30 backdrop-blur-sm">
+            <div className="flex items-start">
+              <AlertCircle className="h-4 w-4 sm:h-5 sm:w-5 text-whatsapp-primaryGreen mr-2 mt-0.5 flex-shrink-0" />
+              <div>
+                <p className="text-gray-300 text-xs sm:text-sm md:text-base mb-2">
+                  Impact Analysis identifies potential code breakages by
+                  analyzing component dependencies and behavior changes. Review
+                  components that might be affected by recent changes and take
+                  proactive measures to prevent issues in production.
+                </p>
+                {/* {viewMode === 'dashboard' && (
+                  <div className="flex flex-wrap gap-2 mt-3">
+                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen border border-whatsapp-primaryGreen/30">
+                      📊 Interactive Visualizations
+                    </span>
+                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                      🎯 AI Recommendations
+                    </span>
+                    <span className="inline-flex items-center px-2 py-1 rounded-full text-xs bg-purple-500/20 text-purple-300 border border-purple-500/30">
+                      📈 Trend Analysis
+                    </span>
+                  </div>
+                )} */}
+              </div>
+            </div>
+          </div>
+
+          {/* Main Content - Dashboard or Table View */}
+          <div className="transition-all duration-300">
+            {viewMode === 'dashboard' ? (
+              <ImpactAnalysisDashboard />
+            ) : (
+              <ImpactAnalysisTable />
+            )}
+          </div>
 
           {/* Loading overlay */}
           {isLoading && (
