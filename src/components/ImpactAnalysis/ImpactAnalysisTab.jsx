@@ -15,7 +15,12 @@ const ImpactAnalysisTab = () => {
     const loadData = async () => {
       setIsLoading(true);
       try {
-        await fetchImpactAnalysisReports(repositoryId);
+        // Only load table data when we're in table view or need basic data
+        // Dashboard will handle its own data loading with proper date ranges
+        if (viewMode === 'table') {
+          await fetchImpactAnalysisReports(repositoryId, 1, 10);
+        }
+        // Note: Dashboard component will handle its own data loading independently
       } catch (error) {
         console.error('Failed to load impact analysis reports:', error);
       } finally {
@@ -25,7 +30,7 @@ const ImpactAnalysisTab = () => {
     };
 
     loadData();
-  }, [repositoryId]);
+  }, [repositoryId, viewMode]); // Add viewMode dependency
 
   const SkeletonLoader = () => (
     <div className="animate-pulse space-y-6">
