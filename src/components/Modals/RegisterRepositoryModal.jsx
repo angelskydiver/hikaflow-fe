@@ -4,6 +4,7 @@ import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import ReactModal from 'react-modal';
 import { GitProvider } from '../../config/constants/gitProviders';
+import { RefreshTaskProgress } from '../../service/user';
 import { useOrganizationStore } from '../../store/organization';
 import { useRepositoryStore } from '../../store/repository';
 import Button from '../Button/Button';
@@ -189,6 +190,16 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
 
       await registerRepository(payload);
       await accountRepositories();
+
+      // Refresh task progress after successful repository connection
+      try {
+        await RefreshTaskProgress();
+        console.log('Task progress updated after repository connection');
+      } catch (taskError) {
+        console.error('Failed to update task progress:', taskError);
+        // Don't fail the whole operation if task progress update fails
+      }
+
       onRequestClose();
     } catch (error) {
       console.log(error.message);

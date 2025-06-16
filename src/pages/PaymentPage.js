@@ -11,7 +11,7 @@ import {
   Receipt,
   TrendingUp,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import DashboardLayout from '../components/Layout/DashboardLayout';
 import { InvoiceModal } from '../components/Modals/InvoiceModal';
@@ -228,11 +228,29 @@ const PaymentPage = () => {
       ),
     },
     {
-      header: 'Amount',
-      accessorKey: 'amount',
+      header: 'amount',
+      accessorKey: 'total',
       cell: ({ row }) => (
         <div className="text-white">
           ${row.original.amount?.toFixed(2) || '0.00'}
+        </div>
+      ),
+    },
+    {
+      header: 'Total',
+      accessorKey: 'total',
+      cell: ({ row }) => (
+        <div className="text-white">
+          ${row.original.total?.toFixed(2) || '0.00'}
+        </div>
+      ),
+    },
+    {
+      header: 'Discount',
+      accessorKey: 'discountAmount',
+      cell: ({ row }) => (
+        <div className="text-white">
+          ${row.original.discountAmount?.toFixed(2) || '0.00'}
         </div>
       ),
     },

@@ -9,11 +9,18 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowLeft,
   ArrowRight,
+  Building2,
   Check,
   ChevronRight,
   CreditCard,
+  GitPullRequest,
+  Info,
   Loader,
+  MessageSquare,
   Package,
+  Star,
+  Users,
+  Zap
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -29,6 +36,38 @@ const steps = [
   { id: 'payment', name: 'Payment' },
   { id: 'confirmation', name: 'Confirmation' },
 ];
+
+// Company recommendations based on plan type
+const getCompanyRecommendation = (planType) => {
+  switch (planType) {
+    case 'BASIC':
+      return {
+        title: 'Perfect for Small Teams',
+        description: 'Ideal for startups and small teams with 1-5 repositories',
+        features: ['Up to 5 repositories', '10-20 PRs per month', 'Basic AI assistance'],
+        teamSize: '1-10 developers',
+        icon: Users,
+      };
+    case 'STANDARD':
+      return {
+        title: 'Great for Growing Companies',
+        description: 'Best for mid-sized teams with 5-15 repositories',
+        features: ['Up to 15 repositories', '50-100 PRs per month', 'Enhanced AI support'],
+        teamSize: '10-50 developers',
+        icon: Building2,
+      };
+    case 'PREMIUM':
+      return {
+        title: 'Enterprise Solution',
+        description: 'Perfect for large organizations with 15+ repositories',
+        features: ['Unlimited repositories', '100+ PRs per month', 'Priority AI assistance'],
+        teamSize: '50+ developers',
+        icon: Star,
+      };
+    default:
+      return null;
+  }
+};
 
 const CheckoutForm = ({ plan, onSuccess }) => {
   const stripe = useStripe();
@@ -227,6 +266,162 @@ const InvoiceItem = ({ invoice, onPayInvoice }) => {
   );
 };
 
+const PricingCard = ({ plan, isSelected, onSelect, isPopular = false }) => {
+  const recommendation = getCompanyRecommendation(plan.planType);
+  const RecommendationIcon = recommendation?.icon || Building2;
+  const [showTooltip, setShowTooltip] = useState(false);
+
+  return (
+    <motion.div
+      whileHover={{ y: -8, scale: 1.02 }}
+      className={`relative bg-gradient-to-br from-whatsapp-secondaryGreen/90 to-whatsapp-gray/80 backdrop-blur-sm rounded-3xl p-8 border-2 ${
+        isSelected
+          ? 'border-whatsapp-primaryGreen shadow-2xl shadow-whatsapp-primaryGreen/20'
+          : isPopular
+          ? 'border-whatsapp-primaryGreen/60 shadow-xl shadow-whatsapp-primaryGreen/10'
+          : 'border-whatsapp-gray/30 hover:border-whatsapp-primaryGreen/40'
+      } transition-all duration-500 overflow-hidden`}
+      style={{ marginTop: isPopular ? '20px' : '0px' }}
+    >
+      {/* Popular Badge */}
+      {isPopular && (
+        <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 z-10">
+          <div className="bg-gradient-to-r from-whatsapp-primaryGreen to-green-400 text-white px-6 py-2 rounded-full text-sm font-semibold flex items-center gap-2 shadow-lg">
+            <Zap size={14} />
+            Most Popular
+          </div>
+        </div>
+      )}
+
+      {/* Info Icon with Tooltip */}
+      <div className="absolute top-4 right-4">
+        <div className="relative">
+          <motion.div
+            className="p-2 bg-whatsapp-primaryGreen/10 rounded-full cursor-pointer hover:bg-whatsapp-primaryGreen/20 transition-colors"
+            onMouseEnter={() => setShowTooltip(true)}
+            onMouseLeave={() => setShowTooltip(false)}
+            whileHover={{ scale: 1.1 }}
+          >
+            <Info className="w-4 h-4 text-whatsapp-primaryGreen" />
+          </motion.div>
+          
+          {/* Tooltip */}
+          <AnimatePresence>
+            {showTooltip && recommendation && (
+              <motion.div
+                initial={{ opacity: 0, scale: 0.8, y: 10 }}
+                animate={{ opacity: 1, scale: 1, y: 0 }}
+                exit={{ opacity: 0, scale: 0.8, y: 10 }}
+                transition={{ duration: 0.2 }}
+                className="absolute top-12 right-0 w-72 bg-whatsapp-gray/95 backdrop-blur-sm rounded-2xl p-4 border border-whatsapp-primaryGreen/30 shadow-xl z-20"
+              >
+                <div className="flex items-center gap-2 mb-2">
+                  <RecommendationIcon className="w-4 h-4 text-whatsapp-primaryGreen" />
+                  <h4 className="font-semibold text-whatsapp-primaryGreen text-sm">
+                    {recommendation.title}
+                  </h4>
+                </div>
+                <p className="text-gray-300 text-xs mb-2">{recommendation.description}</p>
+                <div className="text-xs text-whatsapp-primaryGreen font-medium mb-2">
+                  Team Size: {recommendation.teamSize}
+                </div>
+                <div className="space-y-1">
+                  {recommendation.features.map((feature, index) => (
+                    <div key={index} className="flex items-center gap-2 text-xs text-gray-300">
+                      <Check className="w-3 h-3 text-whatsapp-primaryGreen flex-shrink-0" />
+                      {feature}
+                    </div>
+                  ))}
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+
+      {/* Plan Header */}
+      <div className="text-center mb-8">
+        <div className="flex items-center justify-center gap-3 mb-4">
+          <div className={`p-3 rounded-2xl ${
+            isPopular 
+              ? 'bg-whatsapp-primaryGreen/20 shadow-lg' 
+              : 'bg-whatsapp-primaryGreen/10'
+          }`}>
+            <Package className="w-8 h-8 text-whatsapp-primaryGreen" />
+          </div>
+          <div>
+            <h3 className="text-2xl font-bold text-white">{plan.name}</h3>
+            <p className="text-sm text-gray-400 capitalize">{plan.planType.toLowerCase()} Plan</p>
+          </div>
+        </div>
+      </div>
+
+      {/* Pricing */}
+      <div className="space-y-6 mb-8">
+        {/* Base Price */}
+        <div className="bg-gradient-to-r from-whatsapp-gray/40 to-whatsapp-gray/20 p-6 rounded-2xl border border-whatsapp-gray/30">
+          <div className="flex items-center justify-between mb-3">
+            <p className="text-sm font-medium text-gray-400">Monthly Base Price</p>
+            <Package className="w-4 h-4 text-whatsapp-primaryGreen" />
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-3xl font-bold text-white">${plan.basePrice}</span>
+            <span className="text-sm text-gray-400">/month</span>
+          </div>
+        </div>
+
+        {/* Quotas */}
+        <div className="grid grid-cols-2 gap-4">
+          <div className="bg-gradient-to-br from-whatsapp-primaryGreen/10 to-whatsapp-primaryGreen/5 p-4 rounded-xl border border-whatsapp-primaryGreen/20">
+            <div className="flex items-center gap-2 mb-2">
+              <GitPullRequest className="w-4 h-4 text-whatsapp-primaryGreen" />
+              <span className="text-xs font-medium text-whatsapp-primaryGreen">PR Analysis</span>
+            </div>
+            <div className="text-xl font-bold text-white">{plan.prAnalysisQuota}</div>
+            <div className="text-xs text-gray-400">per month</div>
+          </div>
+          
+          <div className="bg-gradient-to-br from-blue-500/10 to-blue-500/5 p-4 rounded-xl border border-blue-500/20">
+            <div className="flex items-center gap-2 mb-2">
+              <MessageSquare className="w-4 h-4 text-blue-400" />
+              <span className="text-xs font-medium text-blue-400">AI Assistant</span>
+            </div>
+            <div className="text-xl font-bold text-white">{plan.assistantQuota}</div>
+            <div className="text-xs text-gray-400">questions/month</div>
+          </div>
+        </div>
+
+        {/* Beyond Quota Pricing */}
+        <div className="bg-gradient-to-r from-orange-500/10 to-orange-500/5 p-4 rounded-xl border border-orange-500/20">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm font-medium text-orange-400">Beyond Quota</span>
+            <Zap className="w-4 h-4 text-orange-400" />
+          </div>
+          <div className="flex items-baseline gap-2">
+            <span className="text-xl font-bold text-white">${plan.evaluationPrice}</span>
+            <span className="text-sm text-gray-400">per evaluation</span>
+          </div>
+        </div>
+      </div>
+
+      {/* CTA Button */}
+      <motion.button
+        whileHover={{ scale: 1.03 }}
+        whileTap={{ scale: 0.97 }}
+        onClick={() => onSelect(plan)}
+        className={`w-full py-4 px-6 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 ${
+          isPopular
+            ? 'bg-whatsapp-primaryGreen text-white shadow-lg hover:shadow-xl hover:bg-whatsapp-primaryGreen/90'
+            : 'bg-whatsapp-primaryGreen/10 text-whatsapp-primaryGreen hover:bg-whatsapp-primaryGreen/20'
+        }`}
+      >
+        <span>Choose {plan.name}</span>
+        <ArrowRight size={16} />
+      </motion.button>
+    </motion.div>
+  );
+};
+
 const PricingPageSkeleton = () => (
   <div className="w-full">
     {/* Header Skeleton */}
@@ -342,37 +537,29 @@ const PricingPage = () => {
         </div>
       </motion.div>
     );
-  // if (error)
-  //   return (
-  //     <div className="flex justify-center items-center h-screen">
-  //       <div className="text-red-400 text-center p-6 bg-red-900/20 rounded-xl border border-red-900/30">
-  //         Error: {error}
-  //       </div>
-  //     </div>
-  //   );
 
   return (
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.5 }}
-      className="min-h-screen bg-gradient-to-b from-whatsapp-gray to-whatsapp-secondaryGreen/20"
+      className="min-h-screen bg-gradient-to-b from-whatsapp-gray via-whatsapp-gray to-whatsapp-secondaryGreen/20"
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <div className="max-w-9xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         {/* Header */}
-        <div className="max-h-[calc(100vh)] overflow-y-auto scroll-bar no-scrollbar">
+        <div className="max-h-[calc(100vh)] overflow-y-auto scrollbar-hide">
           <motion.div
             initial={{ opacity: 0, y: -20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.2 }}
-            className="text-center mb-12"
+            className="text-center mb-16"
           >
-            <h1 className="text-4xl font-bold text-white mb-4">
+            <h1 className="text-5xl font-bold text-white mb-6 bg-gradient-to-r from-white to-gray-300 bg-clip-text text-transparent">
               Choose Your Plan
             </h1>
-            <p className="text-gray-400 max-w-2xl mx-auto">
-              Select the perfect plan for your needs and start building amazing
-              projects today
+            <p className="text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
+              Supercharge your development workflow with AI-powered PR analysis and intelligent code assistance. 
+              Select the perfect plan that scales with your team's needs.
             </p>
           </motion.div>
 
@@ -381,7 +568,7 @@ const PricingPage = () => {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.3 }}
-            className="mb-16"
+            className="mb-20"
           >
             <nav aria-label="Progress">
               <ol className="flex items-center justify-center">
@@ -395,28 +582,28 @@ const PricingPage = () => {
                   >
                     <div className="flex flex-col items-center">
                       <div
-                        className={`flex h-10 w-10 items-center justify-center rounded-full transition-all duration-300 ${
+                        className={`flex h-12 w-12 items-center justify-center rounded-full transition-all duration-300 ${
                           index < currentStep
-                            ? 'bg-whatsapp-primaryGreen text-white shadow-lg shadow-whatsapp-primaryGreen/20'
+                            ? 'bg-whatsapp-primaryGreen text-white shadow-lg shadow-whatsapp-primaryGreen/30'
                             : index === currentStep
-                            ? 'bg-whatsapp-primaryGreen/10 text-whatsapp-primaryGreen border-2 border-whatsapp-primaryGreen'
-                            : 'bg-whatsapp-gray/20 text-whatsapp-gray/30 border-2 border-whatsapp-gray/30'
+                            ? 'bg-whatsapp-primaryGreen/10 text-whatsapp-primaryGreen border-2 border-whatsapp-primaryGreen shadow-lg'
+                            : 'bg-whatsapp-gray/20 text-whatsapp-gray/40 border-2 border-whatsapp-gray/30'
                         }`}
                       >
                         {index < currentStep ? (
-                          <Check className="h-5 w-5" />
+                          <Check className="h-6 w-6" />
                         ) : (
-                          <span className="text-sm font-medium">
+                          <span className="text-sm font-bold">
                             {index + 1}
                           </span>
                         )}
                       </div>
-                      <div className="absolute -bottom-8 left-1/2 -translate-x-1/2 whitespace-nowrap">
+                      <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 whitespace-nowrap">
                         <span
-                          className={`text-sm font-medium transition-colors duration-300 ${
+                          className={`text-sm font-semibold transition-colors duration-300 ${
                             index <= currentStep
                               ? 'text-whatsapp-primaryGreen'
-                              : 'text-whatsapp-gray/30'
+                              : 'text-whatsapp-gray/40'
                           }`}
                         >
                           {step.name}
@@ -424,12 +611,12 @@ const PricingPage = () => {
                       </div>
                     </div>
                     {index !== steps.length - 1 && (
-                      <div className="mx-4 sm:mx-8">
+                      <div className="mx-6 sm:mx-12">
                         <ChevronRight
-                          className={`h-5 w-5 transition-colors duration-300 ${
+                          className={`h-6 w-6 transition-colors duration-300 ${
                             index < currentStep
                               ? 'text-whatsapp-primaryGreen'
-                              : 'text-whatsapp-gray/30'
+                              : 'text-whatsapp-gray/40'
                           }`}
                         />
                       </div>
@@ -449,57 +636,21 @@ const PricingPage = () => {
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: -20 }}
                 transition={{ duration: 0.3 }}
-                className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3"
+                className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3 mb-10"
               >
-                {plans.map((plan) => (
+                {plans.map((plan, index) => (
                   <motion.div
                     key={plan.id}
-                    whileHover={{ y: -5 }}
-                    className={`bg-whatsapp-secondaryGreen/80 backdrop-blur-sm rounded-2xl p-8 border ${
-                      selectedPlan?.id === plan.id
-                        ? 'border-whatsapp-primaryGreen shadow-lg shadow-whatsapp-primaryGreen/20'
-                        : 'border-whatsapp-gray/30 hover:border-whatsapp-primaryGreen/50'
-                    } transition-all duration-300`}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ delay: 0.1 * index }}
                   >
-                    <div className="flex items-center gap-3 mb-6">
-                      <div className="p-2 bg-whatsapp-primaryGreen/20 rounded-lg">
-                        <Package className="w-6 h-6 text-whatsapp-primaryGreen" />
-                      </div>
-                      <h3 className="text-xl font-semibold text-white">
-                        {plan.name}
-                      </h3>
-                    </div>
-                    <div className="space-y-6">
-                      <div className="bg-whatsapp-gray/50 p-6 rounded-xl border border-whatsapp-gray/30">
-                        <p className="text-sm text-gray-400 mb-2">Base Price</p>
-                        <p className="text-2xl font-bold text-white">
-                          ${plan.basePrice}
-                          <span className="text-sm text-gray-400">
-                            /project
-                          </span>
-                        </p>
-                      </div>
-                      <div className="bg-whatsapp-gray/50 p-6 rounded-xl border border-whatsapp-gray/30">
-                        <p className="text-sm text-gray-400 mb-2">
-                          Evaluation Price
-                        </p>
-                        <p className="text-2xl font-bold text-white">
-                          ${plan.evaluationPrice}
-                          <span className="text-sm text-gray-400">
-                            /evaluation
-                          </span>
-                        </p>
-                      </div>
-                      <motion.button
-                        whileHover={{ scale: 1.02 }}
-                        whileTap={{ scale: 0.98 }}
-                        onClick={() => handlePlanSelect(plan)}
-                        className="w-full flex items-center justify-center gap-2 bg-whatsapp-primaryGreen/10 text-whatsapp-primaryGreen py-3 px-6 rounded-lg hover:bg-whatsapp-primaryGreen/20 transition-all duration-300 font-medium text-sm"
-                      >
-                        <span>Select Plan</span>
-                        <ArrowRight size={16} />
-                      </motion.button>
-                    </div>
+                    <PricingCard
+                      plan={plan}
+                      isSelected={selectedPlan?.id === plan.id}
+                      onSelect={handlePlanSelect}
+                      isPopular={plan.planType === 'STANDARD'}
+                    />
                   </motion.div>
                 ))}
               </motion.div>

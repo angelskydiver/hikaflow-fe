@@ -4,8 +4,9 @@ import {
   Loader,
   MoveRight,
 } from 'lucide-react';
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useGamificationStore } from '../../store/gamification';
 import { useModalStore } from '../../store/modal';
 import { NoRecordFound } from '../NotFound/NotFound';
 import Table from '../Table/Table';
@@ -22,9 +23,20 @@ const PullRequests = ({
 }) => {
   let { setPrSummary, handlePrSummaryModal, handlePrReportModal, setPrReport } =
     useModalStore();
+  const { incrementPRCount } = useGamificationStore();
 
   let navigate = useNavigate();
   const [localLoading, setLocalLoading] = useState(false);
+
+  // Track PR creation
+  useEffect(() => {
+    if (data.length > 0) {
+      // Increment PR count for each new PR
+      data.forEach(() => {
+        incrementPRCount();
+      });
+    }
+  }, [data]);
 
   let handlePRSummary = (data) => {
     setPrSummary(data);

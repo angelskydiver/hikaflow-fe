@@ -1,7 +1,17 @@
-import { Building2, CreditCard, LogOut, PlusIcon, Users } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Building2,
+  CreditCard,
+  LogOut,
+  PlusIcon,
+  Target,
+  Users,
+} from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import HikaflowLogo from '../../assets/png/hikaflowLogo.png';
+import { GetMyDiscounts } from '../../service/discount';
+import { GetUserTaskProgress } from '../../service/user';
 import { useAuthStore } from '../../store/auth';
 import { useModalStore } from '../../store/modal';
 import { useOrganizationStore } from '../../store/organization';
@@ -9,6 +19,7 @@ import { useRepositoryStore } from '../../store/repository';
 import { useUserStore } from '../../store/user';
 import { AvatarSquare } from '../Avatar/AvatarSquare';
 import { RepositoryItem } from '../RepositoryItem/RepositoryItem';
+import TodoModal from '../TodoButton/TodoModal';
 
 const Sidebar = () => {
   const { repositories, accountRepositories } = useRepositoryStore();
@@ -17,6 +28,9 @@ const Sidebar = () => {
   const { user } = useUserStore();
   const { handleRegisterRepositoryModal } = useModalStore();
   const [showDD, setShowDD] = useState(false);
+  const [showTodoModal, setShowTodoModal] = useState(false);
+  const [taskProgress, setTaskProgress] = useState(null);
+  const [hasClaimedDiscount, setHasClaimedDiscount] = useState(false);
   const dropdownRef = useRef(null);
 
   const navigate = useNavigate();
@@ -24,7 +38,11 @@ const Sidebar = () => {
 
   useEffect(() => {
     fetchAccountRepositories();
-  }, []);
+    if (role === 'ADMIN') {
+      fetchTaskProgress();
+      checkClaimedDiscounts();
+    }
+  }, [role]);
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -39,11 +57,56 @@ const Sidebar = () => {
     };
   }, [dropdownRef]);
 
+  // Listen for task progress updates
+  useEffect(() => {
+    const handleTaskProgressUpdate = (event) => {
+      if (role === 'ADMIN') {
+        setTaskProgress(event.detail);
+        console.log('Task progress updated via event:', event.detail);
+      }
+    };
+
+    window.addEventListener('taskProgressUpdated', handleTaskProgressUpdate);
+
+    return () => {
+      window.removeEventListener(
+        'taskProgressUpdated',
+        handleTaskProgressUpdate
+      );
+    };
+  }, [role]);
+
   const fetchAccountRepositories = async () => {
     try {
       await accountRepositories();
     } catch (error) {
       console.error(error);
+    }
+  };
+
+  const fetchTaskProgress = async () => {
+    try {
+      const progress = await GetUserTaskProgress();
+      setTaskProgress(progress);
+    } catch (error) {
+      console.error('Error fetching task progress:', error);
+    }
+  };
+
+  const checkClaimedDiscounts = async () => {
+    try {
+      const discounts = await GetMyDiscounts();
+      // Check if user has any claimed task completion discounts
+      const hasTaskCompletionDiscount = discounts.some(
+        (discount) =>
+          discount.name === 'Task Completion Bonus' &&
+          (discount.status === 'CLAIMED' ||
+            discount.status === 'INACTIVE' ||
+            discount.status === 'EXPIRED')
+      );
+      setHasClaimedDiscount(hasTaskCompletionDiscount);
+    } catch (error) {
+      console.error('Error checking claimed discounts:', error);
     }
   };
 
@@ -54,6 +117,11 @@ const Sidebar = () => {
   const handleLogout = () => {
     logout();
     navigate('/auth/login');
+  };
+
+  const handleTaskComplete = async () => {
+    await fetchTaskProgress();
+    await checkClaimedDiscounts();
   };
 
   return (
@@ -68,7 +136,6 @@ const Sidebar = () => {
           />
         </Link>
       </div>
-
       {/* Projects Section */}
       <div className="px-4 py-2.5 border-b border-gray-800">
         <div className="flex items-center justify-between">
@@ -84,7 +151,6 @@ const Sidebar = () => {
           )}
         </div>
       </div>
-
       {/* Repositories List */}
       <div className="flex-grow overflow-y-auto scrollbar-thin scrollbar-thumb-gray-700 scrollbar-track-transparent px-3 py-2 space-y-3">
         {repositories?.map((data, index) => (
@@ -109,7 +175,134 @@ const Sidebar = () => {
           </div>
         ))}
       </div>
+      {/* Premium Tasks Button - Only for Admin and if discount not claimed */}
+      {role === 'ADMIN' && !hasClaimedDiscount && (
+        <div className="px-3 py-2 border-t border-gray-800">
+          {/* Outer container with animated gradient border */}
+          <motion.div
+            className="relative p-[2px] rounded-xl overflow-hidden group cursor-pointer"
+            onClick={() => setShowTodoModal(true)}
+            whileHover={{ scale: 1.02 }}
+            whileTap={{ scale: 0.98 }}
+          >
+            {/* Animated gradient border background */}
+            <motion.div
+              className="absolute inset-0 bg-gradient-to-r from-whatsapp-primaryGreen via-whatsapp-secondaryGreen to-whatsapp-primaryGreen"
+              animate={{
+                backgroundPosition: ['0% 50%', '100% 50%', '0% 50%'],
+              }}
+              transition={{
+                duration: 3,
+                repeat: Infinity,
+                ease: 'linear',
+              }}
+              style={{
+                backgroundSize: '200% 200%',
+              }}
+            />
 
+            {/* Pulsing glow effect */}
+            <motion.div
+              className="absolute inset-0 bg-gradient-to-r from-whatsapp-primaryGreen/30 via-whatsapp-secondaryGreen/30 to-whatsapp-primaryGreen/30 blur-md"
+              animate={{
+                opacity: [0.3, 0.7, 0.3],
+                scale: [1, 1.05, 1],
+              }}
+              transition={{
+                duration: 2,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+            />
+
+            {/* Inner button */}
+            <div className="relative bg-whatsapp-gray rounded-[10px] p-3 group-hover:bg-whatsapp-secondaryGreen/20 transition-all duration-300">
+              {/* Animated shimmer overlay */}
+              <motion.div
+                className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent rounded-[10px]"
+                animate={{
+                  x: ['-100%', '100%'],
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  ease: 'linear',
+                }}
+              />
+
+              <div className="relative flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <motion.div
+                    className="p-2 rounded-full bg-gradient-to-br from-whatsapp-primaryGreen/20 to-whatsapp-secondaryGreen/20 group-hover:from-whatsapp-primaryGreen/30 group-hover:to-whatsapp-secondaryGreen/30 transition-all duration-300"
+                    animate={{
+                      rotate: [0, 360],
+                    }}
+                    transition={{
+                      duration: 8,
+                      repeat: Infinity,
+                      ease: 'linear',
+                    }}
+                  >
+                    <Target className="w-4 h-4 text-whatsapp-primaryGreen" />
+                  </motion.div>
+                  <div className="text-left">
+                    <div className="text-sm font-medium text-white group-hover:text-whatsapp-primaryGreen transition-colors duration-300">
+                      Complete Tasks
+                    </div>
+                    <div className="text-xs text-gray-400">
+                      Earn $20 discount
+                    </div>
+                  </div>
+                </div>
+
+                {taskProgress && (
+                  <div className="flex items-center gap-2">
+                    <div className="text-xs font-medium text-whatsapp-primaryGreen">
+                      {taskProgress.progressPercentage}%
+                    </div>
+                    <div className="w-8 h-1 bg-whatsapp-gray/50 rounded-full overflow-hidden">
+                      <motion.div
+                        className="h-full bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-secondaryGreen rounded-full"
+                        initial={{ width: 0 }}
+                        animate={{
+                          width: `${taskProgress.progressPercentage}%`,
+                        }}
+                        transition={{ duration: 1, ease: 'easeOut' }}
+                      />
+                    </div>
+                  </div>
+                )}
+              </div>
+
+              {/* Floating sparkle effects */}
+              <motion.div
+                className="absolute top-1 right-1 w-1 h-1 bg-whatsapp-primaryGreen rounded-full"
+                animate={{
+                  scale: [0, 1, 0],
+                  opacity: [0, 1, 0],
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  delay: 0,
+                }}
+              />
+              <motion.div
+                className="absolute bottom-1 left-1 w-1 h-1 bg-whatsapp-secondaryGreen rounded-full"
+                animate={{
+                  scale: [0, 1, 0],
+                  opacity: [0, 1, 0],
+                }}
+                transition={{
+                  duration: 2,
+                  repeat: Infinity,
+                  delay: 1,
+                }}
+              />
+            </div>
+          </motion.div>
+        </div>
+      )}
       {/* User Profile Section */}
       <div className="px-3 py-2 border-t border-gray-800">
         {user && (
@@ -167,6 +360,13 @@ const Sidebar = () => {
           </div>
         )}
       </div>
+      {/* Todo Modal */}
+      <TodoModal
+        isOpen={showTodoModal}
+        onClose={() => setShowTodoModal(false)}
+        taskProgress={taskProgress}
+        onTaskComplete={handleTaskComplete}
+      />
     </div>
   );
 };

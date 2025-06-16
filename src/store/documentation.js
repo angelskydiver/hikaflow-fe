@@ -11,6 +11,7 @@ import {
   ScanFile,
   ScanStatus,
 } from '../service/documentation';
+import { RefreshTaskProgress } from '../service/user';
 
 export const useDocumentationStore = create((set, get) => ({
   fileStructure: null,
@@ -50,12 +51,33 @@ export const useDocumentationStore = create((set, get) => ({
 
   async scanStatus(repositoryName) {
     let scanStatusResponse = await ScanStatus(repositoryName);
+    const previousStatus = get().repoScanStatus;
+
     set({
       repoScanStatus: scanStatusResponse.status,
       repositoryScanProgress:
         (scanStatusResponse.totalFilesScanned / scanStatusResponse.totalFiles) *
         100,
     });
+
+    // If scan just completed, refresh task progress
+    if (
+      previousStatus !== 'COMPLETED' &&
+      scanStatusResponse.status === 'COMPLETED'
+    ) {
+      try {
+        await RefreshTaskProgress();
+        console.log(
+          'Task progress updated after scan completion in documentation store'
+        );
+      } catch (taskError) {
+        console.error(
+          'Failed to update task progress after scan completion:',
+          taskError
+        );
+        // Don't fail the whole operation if task progress update fails
+      }
+    }
   },
 
   async askQuestion(repositoryId, question) {

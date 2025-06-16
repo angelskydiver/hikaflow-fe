@@ -22,6 +22,8 @@ import {
 import { useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useParams } from 'react-router-dom';
+import { RefreshTaskProgress } from '../../service/user';
+import { useGamificationStore } from '../../store/gamification';
 import { useRepositoryStore } from '../../store/repository';
 import { useDocumentationStore } from './../../store/documentation';
 
@@ -402,6 +404,8 @@ function ProjectQA() {
     toggleStarQuestion,
   } = useRepositoryStore();
 
+  const { completeTask } = useGamificationStore();
+
   // State for the question input
   const [question, setQuestion] = useState('');
   const [followUpQuestion, setFollowUpQuestion] = useState('');
@@ -649,6 +653,17 @@ function ProjectQA() {
 
           console.log('Thread details fetched:', threadDetails);
           console.log('Drawer opened and data fetched successfully');
+
+          // Refresh task progress when a new thread is created (first question)
+          try {
+            await RefreshTaskProgress();
+            console.log(
+              'Task progress updated after creating thread/asking question'
+            );
+          } catch (taskError) {
+            console.error('Failed to update task progress:', taskError);
+            // Don't fail the whole operation if task progress update fails
+          }
         } catch (fetchError) {
           console.error('Error fetching thread details:', fetchError);
           // Even if fetch fails, keep drawer open
@@ -681,6 +696,9 @@ function ProjectQA() {
         //   }
         // }
       }
+
+      // Mark the ask question task as completed
+      completeTask('askQuestion');
     } catch (error) {
       console.error('Error asking question:', error);
       const errorStep = {
