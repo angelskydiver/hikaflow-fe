@@ -14,6 +14,7 @@ import {
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { CommentRequestType } from '../../config/constants/comment';
+import { useGamificationStore } from '../../store/gamification';
 import { usePullRequestStore } from '../../store/pullRequests';
 import { useRepositoryStore } from '../../store/repository';
 import { Comments } from '../Comments/Comments';
@@ -59,6 +60,7 @@ const Repository = () => {
     fetchPullRequests,
     loading: prLoading,
   } = usePullRequestStore();
+  const { completeTask } = useGamificationStore();
 
   const [currentPage, setCurrentPage] = useState(1);
   const [activeTab, setActiveTab] = useState('Overview');
@@ -81,16 +83,23 @@ const Repository = () => {
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
-      await Promise.all([
-        fetchRepositoryInfo(id, orgId),
-        fetchPullRequests({
-          repositoryId: id,
-          pageNumber: currentPage,
-          pageSize: 5,
-        }),
-      ]);
-      // Add a small delay to ensure smooth transition
-      setTimeout(() => setIsLoading(false), 500);
+      try {
+        await Promise.all([
+          fetchRepositoryInfo(id, orgId),
+          fetchPullRequests({
+            repositoryId: id,
+            pageNumber: currentPage,
+            pageSize: 5,
+          }),
+        ]);
+        // Mark repository scanning task as completed when repository info is loaded
+        completeTask('scanRepository');
+      } catch (error) {
+        console.error('Error fetching repository data:', error);
+      } finally {
+        // Add a small delay to ensure smooth transition
+        setTimeout(() => setIsLoading(false), 500);
+      }
     };
 
     fetchData();

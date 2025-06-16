@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { RefreshTaskProgress } from '../../service/user';
 import { useDocumentationStore } from '../../store/documentation';
 import { useRepositoryStore } from '../../store/repository';
 
@@ -75,6 +76,18 @@ const RepositoryScan = ({ onceCompleted, loading }) => {
         // await onceCompleted()
         await fetchFileStructure(id);
         await getRepositoryStatsById(id);
+
+        // Refresh task progress when repository scan completes
+        try {
+          await RefreshTaskProgress();
+          console.log('Task progress updated after repository scan completion');
+        } catch (taskError) {
+          console.error(
+            'Failed to update task progress after scan completion:',
+            taskError
+          );
+          // Don't fail the whole operation if task progress update fails
+        }
       }
     })();
   }, [id, repoScanStatus]);

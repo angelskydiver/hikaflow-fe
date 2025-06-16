@@ -77,7 +77,8 @@ const InvoiceModal = ({ isOpen, onRequestClose, invoice }) => {
             <div className="bg-whatsapp-gray/20 p-4 rounded-lg">
               <p className="text-sm text-gray-400">Total Amount</p>
               <p className="text-white font-medium">
-                ${invoice.total?.toFixed(2) || '0.00'}
+                {console.log('invoice.total: ', invoice)}$
+                {invoice.total?.toFixed(2) || '0.00'}
               </p>
             </div>
             <div className="bg-whatsapp-gray/20 p-4 rounded-lg">

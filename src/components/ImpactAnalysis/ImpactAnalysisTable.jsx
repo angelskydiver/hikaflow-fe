@@ -9,7 +9,7 @@ import {
   FileText,
   GitPullRequestArrow,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useDocumentationStore } from '../../store/documentation';
 import ImpactAnalysisDetailModal from '../Modals/ImpactAnalysisDetailModal';
@@ -28,11 +28,25 @@ const ImpactAnalysisTable = () => {
   } = useDocumentationStore();
 
   useEffect(() => {
+    console.log('Loading initial reports for repository:', id);
     fetchImpactAnalysisReports(id);
   }, [id]);
 
+  // Debug pagination changes
+  useEffect(() => {
+    if (pagination) {
+      console.log('Pagination updated:', pagination);
+    }
+  }, [pagination]);
+
   const handlePageChange = (page) => {
-    fetchImpactAnalysisReports(id, page, pagination.limit);
+    console.log(
+      'Changing to page:',
+      page,
+      'with limit:',
+      pagination?.limit || 10
+    );
+    fetchImpactAnalysisReports(id, page, pagination?.limit || 10);
   };
 
   const openDetailModal = async (reportId) => {
@@ -239,7 +253,8 @@ const ImpactAnalysisTable = () => {
                 )}
               </div>
 
-              {pagination.totalPages > 1 && (
+              {((pagination.totalPages && pagination.totalPages > 1) ||
+                pagination.total > pagination.limit) && (
                 <div className="flex gap-1">
                   <button
                     onClick={() =>
@@ -258,7 +273,11 @@ const ImpactAnalysisTable = () => {
 
                   {/* Page numbers */}
                   {Array.from(
-                    { length: pagination.totalPages },
+                    {
+                      length:
+                        pagination.totalPages ||
+                        Math.ceil(pagination.total / pagination.limit),
+                    },
                     (_, i) => i + 1
                   ).map((pageNum) => {
                     const isCurrentPage = pageNum === parseInt(pagination.page);

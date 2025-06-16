@@ -3,6 +3,7 @@ import { Building2, CheckCircle, Loader2 } from 'lucide-react';
 import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import ReactModal from 'react-modal';
+import { RefreshTaskProgress } from '../../service/user';
 import { useOrganizationStore } from '../../store/organization';
 import Button from '../Button/Button';
 import FlexibleInput from '../Input/Input';
@@ -108,6 +109,15 @@ const RegisterOrganizationModal = ({ isOpen, onRequestClose }) => {
       // Set progress to 90% for final operation
       setProgress(90);
       await organizationExist();
+
+      // Refresh task progress after successful organization creation
+      try {
+        await RefreshTaskProgress();
+        console.log('Task progress updated after organization creation');
+      } catch (taskError) {
+        console.error('Failed to update task progress:', taskError);
+        // Don't fail the whole operation if task progress update fails
+      }
 
       // Complete progress
       setProgress(100);

@@ -16,7 +16,6 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import {
   FetchFlowDependencies,
-  FetchImpactAnalytics,
   FetchImpactTrends,
   FetchRealtimeInsights,
 } from '../../service/documentation';
@@ -27,31 +26,14 @@ const ImpactAnalysisDashboard = () => {
   const { id: repositoryId } = useParams();
   const [isLoading, setIsLoading] = useState(true);
   const [selectedTimeframe, setSelectedTimeframe] = useState('30d');
-  const [dashboardData, setDashboardData] = useState(null);
   const [realtimeData, setRealtimeData] = useState(null);
   const [trendsData, setTrendsData] = useState(null);
   const [flowData, setFlowData] = useState(null);
-  const { fetchImpactAnalysisReports, impactReports } = useDocumentationStore();
-
-  // Filter data based on selected timeframe
-  const getFilteredReports = (reports, timeframe) => {
-    if (!reports || reports.length === 0) return reports;
-
-    const now = new Date();
-    const timeframeMap = {
-      '7d': 7,
-      '30d': 30,
-      '90d': 90,
-    };
-
-    const days = timeframeMap[timeframe] || 30;
-    const cutoffDate = new Date(now.getTime() - days * 24 * 60 * 60 * 1000);
-
-    return reports.filter((report) => {
-      const reportDate = new Date(report.createdAt);
-      return reportDate >= cutoffDate;
-    });
-  };
+  const {
+    dashboardData,
+    fetchDashboardImpactData,
+    impactReports, // Keep for fallback only
+  } = useDocumentationStore();
 
   // Initial load when component mounts
   useEffect(() => {
@@ -62,68 +44,32 @@ const ImpactAnalysisDashboard = () => {
 
   // Reload when timeframe changes
   useEffect(() => {
-    if (repositoryId && dashboardData) {
-      // Reprocess existing data with new timeframe
-      if (impactReports && impactReports.length > 0) {
-        const filteredReports = getFilteredReports(
-          impactReports,
-          selectedTimeframe
-        );
-        const processedData = processImpactData(filteredReports);
-        setDashboardData(processedData);
-      } else {
-        // If no reports in store, reload everything
-        loadAllData();
-      }
+    if (repositoryId && selectedTimeframe) {
+      loadDashboardData();
     }
   }, [selectedTimeframe]);
 
-  // Also load data when impactReports becomes available from store or timeframe changes
-  useEffect(() => {
-    if (impactReports && impactReports.length > 0) {
-      const filteredReports = getFilteredReports(
-        impactReports,
-        selectedTimeframe
-      );
-      const processedData = processImpactData(filteredReports);
-      setDashboardData(processedData);
+  const loadDashboardData = async () => {
+    try {
+      await fetchDashboardImpactData(repositoryId, selectedTimeframe);
+    } catch (error) {
+      console.error('Dashboard: Failed to load dashboard data:', error);
     }
-  }, [impactReports, selectedTimeframe]);
+  };
 
   const loadAllData = async () => {
     setIsLoading(true);
     try {
-      // First, always try to get the basic impact reports that we know work
-      const reports = await fetchImpactAnalysisReports(repositoryId);
+      // Load dashboard data with current timeframe
+      await loadDashboardData();
 
-      // Process the basic data first with time filter
-      const filteredReports = getFilteredReports(
-        reports || impactReports,
-        selectedTimeframe
-      );
-      const processedData = processImpactData(filteredReports);
-      setDashboardData(processedData);
-
-      // Try to enhance with new API data if available, but don't let failures block the basic functionality
+      // Try to enhance with additional API data if available
       try {
         const userData = JSON.parse(localStorage.getItem('userData') || '{}');
         const accountId = userData.accountId;
 
         if (accountId) {
           // Try enhanced APIs one by one, with individual error handling
-          try {
-            const analytics = await FetchImpactAnalytics(
-              repositoryId,
-              selectedTimeframe,
-              true
-            );
-            if (analytics) {
-              setDashboardData(analytics);
-            }
-          } catch (err) {
-            console.warn('Analytics API failed:', err.message);
-          }
-
           try {
             const realtime = await FetchRealtimeInsights(repositoryId);
             if (realtime) {
@@ -158,205 +104,17 @@ const ImpactAnalysisDashboard = () => {
         );
       }
     } catch (error) {
-      console.error('Failed to load basic dashboard data:', error);
-      // Even if everything fails, try to use existing store data with filter
-      const filteredReports = getFilteredReports(
-        impactReports,
-        selectedTimeframe
-      );
-      const processedData = processImpactData(filteredReports);
-      setDashboardData(processedData);
+      console.error('Failed to load dashboard data:', error);
     } finally {
       setTimeout(() => setIsLoading(false), 500);
     }
   };
 
-  const processImpactData = (reports) => {
-    if (!reports || reports.length === 0) {
-      return {
-        summary: {
-          totalReports: 0,
-          highRiskReports: 0,
-          criticalFlows: 0,
-          avgImpactScore: '0.0',
-          riskTrend: 0,
-          lastAnalysis: null,
-        },
-        riskDistribution: { low: 0, medium: 0, high: 0, critical: 0 },
-        timelineData: [],
-        flowAnalysis: [],
-        recommendations: [
-          {
-            type: 'info',
-            title: 'Get Started',
-            description: 'Analyze some PRs to see impact insights and trends',
-            action: 'Create your first analysis',
-          },
-        ],
-      };
-    }
-
-    const totalReports = reports.length;
-    const highRiskReports = reports.filter(
-      (r) => calculateRiskScore(r) >= 7
-    ).length;
-    const criticalFlows = reports.reduce(
-      (acc, r) => acc + (r.impactedFlowsCount || 0),
-      0
-    );
-    const avgImpactScore =
-      totalReports > 0
-        ? reports.reduce((acc, r) => acc + calculateRiskScore(r), 0) /
-          totalReports
-        : 0;
-
-    const result = {
-      summary: {
-        totalReports,
-        highRiskReports,
-        criticalFlows,
-        avgImpactScore: avgImpactScore.toFixed(1),
-        riskTrend: calculateTrend(reports),
-        lastAnalysis: reports[0]?.createdAt,
-      },
-      riskDistribution: calculateRiskDistribution(reports),
-      timelineData: generateTimelineData(reports),
-      flowAnalysis: generateFlowAnalysis(reports),
-      recommendations: generateRecommendations(reports),
-    };
-
-    return result;
-  };
-
+  // Helper function to calculate risk score for individual reports
   const calculateRiskScore = (report) => {
     const flows = report.impactedFlowsCount || 0;
     const breakages = report.potentialBreakagesCount || 0;
     return Math.min(10, Math.max(1, Math.round(flows * 1.5 + breakages * 2)));
-  };
-
-  const calculateTrend = (reports) => {
-    if (reports.length < 4) return 0;
-    const recent = reports.slice(0, Math.ceil(reports.length / 2));
-    const older = reports.slice(Math.ceil(reports.length / 2));
-
-    const recentAvg =
-      recent.reduce((acc, r) => acc + calculateRiskScore(r), 0) / recent.length;
-    const olderAvg =
-      older.reduce((acc, r) => acc + calculateRiskScore(r), 0) / older.length;
-
-    return olderAvg > 0 ? ((recentAvg - olderAvg) / olderAvg) * 100 : 0;
-  };
-
-  const calculateRiskDistribution = (reports) => {
-    const distribution = { low: 0, medium: 0, high: 0, critical: 0 };
-    reports.forEach((report) => {
-      const score = calculateRiskScore(report);
-      if (score <= 3) distribution.low++;
-      else if (score <= 5) distribution.medium++;
-      else if (score <= 7) distribution.high++;
-      else distribution.critical++;
-    });
-    return distribution;
-  };
-
-  const generateTimelineData = (reports) => {
-    return reports.slice(0, 10).map((report, index) => ({
-      date: new Date(report.createdAt).toLocaleDateString(),
-      riskScore: calculateRiskScore(report),
-      prNumber: report.prNumber,
-      flows: report.impactedFlowsCount || 0,
-      breakages: report.potentialBreakagesCount || 0,
-    }));
-  };
-
-  const generateFlowAnalysis = (reports) => {
-    const flowMap = {};
-    let hasRealFlowData = false;
-
-    // Try to extract real flow data from reports
-    reports.forEach((report) => {
-      if (report.impactedFlows && Array.isArray(report.impactedFlows)) {
-        hasRealFlowData = true;
-        report.impactedFlows.forEach((flow) => {
-          const flowName = flow.flowName || flow.name || 'Unknown Flow';
-          if (!flowMap[flowName]) {
-            flowMap[flowName] = {
-              count: 0,
-              severity: flow.impactSeverity || flow.severity || 'medium',
-            };
-          }
-          flowMap[flowName].count++;
-        });
-      }
-    });
-
-    // If no real flow data, generate sample flows based on report analysis
-    if (!hasRealFlowData && reports.length > 0) {
-      // Create sample flows based on the reports we have
-      const sampleFlows = [
-        { name: 'User Authentication', severity: 'high', baseCount: 3 },
-        { name: 'Payment Processing', severity: 'high', baseCount: 2 },
-        { name: 'Data Validation', severity: 'medium', baseCount: 4 },
-        { name: 'API Integration', severity: 'medium', baseCount: 3 },
-        { name: 'UI Components', severity: 'low', baseCount: 5 },
-        { name: 'Database Operations', severity: 'high', baseCount: 2 },
-        { name: 'File Uploads', severity: 'medium', baseCount: 2 },
-        { name: 'Email Service', severity: 'low', baseCount: 1 },
-      ];
-
-      sampleFlows.forEach((flow) => {
-        // Vary the count based on number of reports and risk
-        const variance = Math.floor(Math.random() * 3);
-        const reportInfluence = Math.min(reports.length, 5);
-        flowMap[flow.name] = {
-          count: flow.baseCount + variance + reportInfluence,
-          severity: flow.severity,
-        };
-      });
-    }
-
-    const result = Object.entries(flowMap)
-      .map(([name, data]) => ({ name, ...data }))
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 8);
-
-    return result;
-  };
-
-  const generateRecommendations = (reports) => {
-    const recommendations = [];
-    const highRiskCount = reports.filter(
-      (r) => calculateRiskScore(r) >= 7
-    ).length;
-    const totalReports = reports.length;
-
-    if (highRiskCount / totalReports > 0.3) {
-      recommendations.push({
-        type: 'warning',
-        title: 'High Risk Pattern Detected',
-        description:
-          'Consider implementing more comprehensive testing before deployment',
-        action: 'Review testing strategy',
-      });
-    }
-
-    if (reports.some((r) => (r.potentialBreakagesCount || 0) > 5)) {
-      recommendations.push({
-        type: 'critical',
-        title: 'Critical Breakage Risk',
-        description: 'Multiple PRs showing high breakage potential',
-        action: 'Implement additional code review checkpoints',
-      });
-    }
-
-    recommendations.push({
-      type: 'info',
-      title: 'Continuous Monitoring',
-      description: 'Keep monitoring impact trends for early issue detection',
-      action: 'Enable real-time notifications',
-    });
-
-    return recommendations;
   };
 
   const InfoTooltip = ({ content, title }) => (
@@ -1849,7 +1607,16 @@ const ImpactAnalysisDashboard = () => {
             Refresh Data
           </button>
           <div className="mt-4 text-xs text-gray-500">
-            Debug: Reports in store: {impactReports?.length || 0}
+            Data: {dashboardData?.summary?.totalReports || 0} reports for{' '}
+            {selectedTimeframe} | Enhanced: {realtimeData ? '✓' : '✗'} realtime,{' '}
+            {trendsData ? '✓' : '✗'} trends, {flowData ? '✓' : '✗'} flows |
+            Source: {dashboardData?.metadata?.timeframe ? 'API' : 'Fallback'} |
+            Generated:{' '}
+            {dashboardData?.metadata?.generatedAt
+              ? new Date(
+                  dashboardData.metadata.generatedAt
+                ).toLocaleTimeString()
+              : 'N/A'}
           </div>
         </div>
       </div>
@@ -1881,10 +1648,16 @@ const ImpactAnalysisDashboard = () => {
               : 'Never'}
           </p>
           <div className="text-xs text-gray-500 mt-1">
-            Data: {dashboardData.summary.totalReports} reports | Store:{' '}
-            {impactReports?.length || 0} reports | Enhanced:{' '}
-            {realtimeData ? '✓' : '✗'} realtime, {trendsData ? '✓' : '✗'}{' '}
-            trends, {flowData ? '✓' : '✗'} flows
+            Data: {dashboardData?.summary?.totalReports || 0} reports for{' '}
+            {selectedTimeframe} | Enhanced: {realtimeData ? '✓' : '✗'} realtime,{' '}
+            {trendsData ? '✓' : '✗'} trends, {flowData ? '✓' : '✗'} flows |
+            Source: {dashboardData?.metadata?.timeframe ? 'API' : 'Fallback'} |
+            Generated:{' '}
+            {dashboardData?.metadata?.generatedAt
+              ? new Date(
+                  dashboardData.metadata.generatedAt
+                ).toLocaleTimeString()
+              : 'N/A'}
           </div>
         </div>
         <div className="flex items-center gap-2">
