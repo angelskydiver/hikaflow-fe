@@ -11,6 +11,7 @@ import { Login } from '../pages/login/Login';
 import OrganizationInvite from '../pages/OrganizationInvitation/OrganizationInvitation';
 import PaymentPage from '../pages/PaymentPage';
 import PricingPage from '../pages/PricingPage';
+import { ReferralRegister } from '../pages/Register/ReferralRegister';
 import { Register } from '../pages/Register/Register';
 import CodeAnalysisStats from '../pages/Report/Report';
 import { Repository } from '../pages/Repository/Repository';
@@ -18,8 +19,17 @@ import { VerifyAccount } from '../pages/VerifyAccount/VerifyAccount';
 
 export const router = createBrowserRouter([
   {
+    path: '/referral/:affiliateId',
+    element: <ReferralRegister />,
+    name: 'ReferralRegister',
+  },
+  {
     path: '/auth',
-    element: <Auth />,
+    element: (
+      // <ProtectedRoute requireAuth={false}>
+      <Auth />
+      // </ProtectedRoute>
+    ),
     name: 'Auth',
     children: [
       {
@@ -42,16 +52,28 @@ export const router = createBrowserRouter([
   },
   {
     path: '/connect/gitRepository',
-    element: <GitConnect />,
+    element: (
+      // <ProtectedRoute requireAuth={true}>
+      <GitConnect />
+      //  </ProtectedRoute>
+    ),
     name: 'connectRepository',
   },
   {
     path: '/organization/invitation/:id',
-    element: <OrganizationInvite />,
+    element: (
+      // <ProtectedRoute requireAuth={true}>
+      <OrganizationInvite />
+      // </ProtectedRoute>
+    ),
   },
   {
     path: '/',
-    element: <DashboardLayout />,
+    element: (
+      // <ProtectedRoute requireAuth={true}>
+      <DashboardLayout />
+      // </ProtectedRoute>
+    ),
     name: 'dashboard',
     children: [
       {
