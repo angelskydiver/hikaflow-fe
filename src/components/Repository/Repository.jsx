@@ -1,15 +1,15 @@
 import { motion } from 'framer-motion';
 import {
   Activity,
+  AlertTriangle,
   Book,
   Copy,
+  GitCommit,
   GitPullRequestArrow,
   Home,
   Loader,
   MessagesSquare,
   Settings,
-  Shield,
-  Sparkles,
 } from 'lucide-react';
 import React, { useEffect, useRef, useState } from 'react';
 import { useParams } from 'react-router-dom';
@@ -17,10 +17,11 @@ import { CommentRequestType } from '../../config/constants/comment';
 import { useGamificationStore } from '../../store/gamification';
 import { usePullRequestStore } from '../../store/pullRequests';
 import { useRepositoryStore } from '../../store/repository';
-import { Comments } from '../Comments/Comments';
+import Commits from '../Commits/Commits';
 import DocumentationLayout from '../Documentation/DocumentationLayout';
 import { DuplicatedCode } from '../DuplicatedCodeTable/DuplicatedCodeTable';
 import ImpactAnalysisTab from '../ImpactAnalysis/ImpactAnalysisTab';
+import Issues from '../Issues/Issues';
 import { PullRequests } from '../PullRequests/PullRequests';
 import RepositoryAssistant from '../RepositoryAssistant/RepositoryAssistant';
 import SettingsPage from '../RepositorySettings/RepositorySettings';
@@ -30,8 +31,8 @@ import { RepositoryOverview } from './RepositoryOverview';
 const tabs = {
   Overview: 'Overview',
   PullRequests: 'Pull Requests',
-  CodeIssues: 'Code Issues',
-  SecurityIssues: 'Security Issues',
+  Commits: 'Commits',
+  Issues: 'Issues',
   DuplicateCode: 'Duplicate Code',
   ImpactAnalysis: 'Impact Analysis',
   Assistant: 'Assistant',
@@ -43,8 +44,8 @@ const tabs = {
 const tabIcons = {
   Overview: Home,
   'Pull Requests': GitPullRequestArrow,
-  'Code Issues': Sparkles,
-  'Security Issues': Shield,
+  Commits: GitCommit,
+  Issues: AlertTriangle,
   'Duplicate Code': Copy,
   'Impact Analysis': Activity,
   Assistant: MessagesSquare,
@@ -89,7 +90,7 @@ const Repository = () => {
           fetchPullRequests({
             repositoryId: id,
             pageNumber: currentPage,
-            pageSize: 5,
+            pageSize: 10,
           }),
         ]);
         // Mark repository scanning task as completed when repository info is loaded
@@ -105,13 +106,25 @@ const Repository = () => {
     fetchData();
   }, [id]);
 
+  // Refresh PR data when switching to Pull Requests tab
+  useEffect(() => {
+    if (currentTab === 'Pull Requests' && id) {
+      fetchPullRequests({
+        repositoryId: id,
+        pageNumber: 1,
+        pageSize: 10,
+      });
+      setCurrentPage(1);
+    }
+  }, [currentTab, id]);
+
   async function moveToNextPage() {
     let newPage = currentPage + 1;
     setCurrentPage(() => newPage);
     await fetchPullRequests({
       repositoryId: id,
       pageNumber: newPage,
-      pageSize: 5,
+      pageSize: 10,
     });
   }
 
@@ -121,7 +134,7 @@ const Repository = () => {
     await fetchPullRequests({
       repositoryId: id,
       pageNumber: newPage,
-      pageSize: 5,
+      pageSize: 10,
     });
   }
 
@@ -229,7 +242,13 @@ const Repository = () => {
         )}
       </div>
 
-      <div className="scroll-bar h-[calc(90vh)] overflow-x-hidden overflow-y-auto">
+      <div
+        className="h-[calc(90vh)] overflow-x-hidden overflow-y-auto scrollbar-hide"
+        style={{
+          msOverflowStyle: 'none',
+          scrollbarWidth: 'none',
+        }}
+      >
         {isLoading ? (
           <ContentSkeleton />
         ) : (
@@ -241,7 +260,7 @@ const Repository = () => {
                 footer={true}
                 title="Pull Requests"
                 data={pullRequests}
-                totalPages={Math.ceil(totalCount / 5)}
+                totalPages={Math.ceil(totalCount / 10)}
                 currentPage={currentPage}
                 handleNextPage={moveToNextPage}
                 handlePreviousPage={moveToPreviousPage}
@@ -249,29 +268,9 @@ const Repository = () => {
               />
             )}
 
-            {currentTab === 'Code Issues' && (
-              <Comments
-                issueType={CommentRequestType.CODE_ISSUES}
-                title="Code Issues"
-                id={id}
-                dropDown={true}
-                noRecordFoundDescription="Amazing work! Your code is clean and follows best practices."
-                noRecordFoundTitle="Code Excellence!"
-                icon={Sparkles}
-              />
-            )}
+            {currentTab === 'Commits' && <Commits />}
 
-            {currentTab === 'Security Issues' && (
-              <Comments
-                issueType={CommentRequestType.SECURITY_ISSUES}
-                title="Security Issues"
-                id={id}
-                dropDown={true}
-                noRecordFoundDescription="Security check complete - your code is well-protected!"
-                noRecordFoundTitle="Security Fortress!"
-                icon={Shield}
-              />
-            )}
+            {currentTab === 'Issues' && <Issues />}
 
             {currentTab === 'Duplicate Code' && (
               <DuplicatedCode

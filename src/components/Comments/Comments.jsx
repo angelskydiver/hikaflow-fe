@@ -266,7 +266,7 @@ const Comments = ({
           <HeaderSkeleton />
           <TableSkeleton />
         </>
-      ) : comments.length ? (
+      ) : (
         <>
           <div className="flex items-center justify-between mb-8">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-4">
@@ -295,29 +295,31 @@ const Comments = ({
               </div>
             ) : null}
           </div>
-          <div>
-            <Table
-              columns={columns}
-              data={comments}
-              theme={darkTheme}
-              currentPage={currentPage}
-              totalPages={Math.ceil(commentCount / pageSize)}
-              handleNextPage={moveToNextPage}
-              handlePreviousPage={moveToPreviousPage}
-              footer={true}
+          {comments.length ? (
+            <div>
+              <Table
+                columns={columns}
+                data={comments}
+                theme={darkTheme}
+                currentPage={currentPage}
+                totalPages={Math.ceil(commentCount / pageSize)}
+                handleNextPage={moveToNextPage}
+                handlePreviousPage={moveToPreviousPage}
+                footer={true}
+              />
+            </div>
+          ) : (
+            <NoRecordFound
+              title={noRecordFoundTitle}
+              description={noRecordFoundDescription}
+              icon={icon}
             />
-          </div>
+          )}
           <CodeDetailsModal
             isOpen={showCodeDetailsModal}
             onRequestClose={() => handleCodeDetailsModal(false)}
           />
         </>
-      ) : (
-        <NoRecordFound
-          title={noRecordFoundTitle}
-          description={noRecordFoundDescription}
-          icon={icon}
-        />
       )}
 
       {commentLoading && !isLoading && (

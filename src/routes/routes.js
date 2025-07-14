@@ -1,6 +1,7 @@
 import { createBrowserRouter } from 'react-router-dom';
 import CollaboratorProfile from '../components/Collaborators/CollaboratorProfile';
 import { InviteUsersForm } from '../components/InviteUserForm/InviteUserForm';
+import Issues from '../components/Issues/Issues';
 import { Auth } from '../pages/Auth/Auth';
 import { Collaborators } from '../pages/Collaborators/Collaborators';
 import { GitConnect } from '../pages/ConnectRepository/ConnectRepository';
@@ -83,6 +84,10 @@ export const router = createBrowserRouter([
       {
         path: 'repository/:id/:orgId',
         element: <Repository />,
+      },
+      {
+        path: 'repository/:id/issues',
+        element: <Issues />,
       },
       {
         path: 'repository/report/:prId',
