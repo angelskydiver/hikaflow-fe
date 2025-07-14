@@ -294,4 +294,8 @@ export const useRepositoryStore = create((set, get) => ({
       throw error;
     }
   },
+
+  setCurrentThread(thread) {
+    set({ currentThread: thread });
+  },
 }));
