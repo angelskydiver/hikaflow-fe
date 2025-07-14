@@ -56,38 +56,87 @@ const SEVERITY_COLORS = {
   Low: '#10b981', // Emerald
 };
 
-export const InfoCard = ({ title, value, icon: Icon, color = 'emerald' }) => {
+export const InfoCard = ({
+  title,
+  value,
+  icon: Icon,
+  color = 'emerald',
+  description,
+}) => {
+  // Enhanced color classes with better gradients and styling
   const colorClasses = {
-    emerald: 'from-emerald-500/20 to-emerald-400/5 text-emerald-400',
-    amber: 'from-amber-500/20 to-amber-400/5 text-amber-400',
-    blue: 'from-blue-500/20 to-blue-400/5 text-blue-400',
-    purple: 'from-purple-500/20 to-purple-400/5 text-purple-400',
-    red: 'from-red-500/20 to-red-400/5 text-red-400',
+    emerald: {
+      gradient: 'from-emerald-500/20 via-emerald-400/10 to-transparent',
+      border: 'border-emerald-500/30',
+      icon: 'text-emerald-400',
+      iconBg: 'bg-emerald-500/20',
+      value: 'text-emerald-300',
+      glow: 'shadow-emerald-500/20',
+    },
+    amber: {
+      gradient: 'from-amber-500/20 via-amber-400/10 to-transparent',
+      border: 'border-amber-500/30',
+      icon: 'text-amber-400',
+      iconBg: 'bg-amber-500/20',
+      value: 'text-amber-300',
+      glow: 'shadow-amber-500/20',
+    },
+    blue: {
+      gradient: 'from-blue-500/20 via-blue-400/10 to-transparent',
+      border: 'border-blue-500/30',
+      icon: 'text-blue-400',
+      iconBg: 'bg-blue-500/20',
+      value: 'text-blue-300',
+      glow: 'shadow-blue-500/20',
+    },
+    purple: {
+      gradient: 'from-purple-500/20 via-purple-400/10 to-transparent',
+      border: 'border-purple-500/30',
+      icon: 'text-purple-400',
+      iconBg: 'bg-purple-500/20',
+      value: 'text-purple-300',
+      glow: 'shadow-purple-500/20',
+    },
+    red: {
+      gradient: 'from-red-500/20 via-red-400/10 to-transparent',
+      border: 'border-red-500/30',
+      icon: 'text-red-400',
+      iconBg: 'bg-red-500/20',
+      value: 'text-red-300',
+      glow: 'shadow-red-500/20',
+    },
   };
 
-  const bgGradient = `bg-gradient-to-br ${colorClasses[color]?.split(' ')[0]} ${
-    colorClasses[color]?.split(' ')[1]
-  }`;
-  const textColor = colorClasses[color]?.split(' ')[2] || 'text-emerald-400';
+  const theme = colorClasses[color] || colorClasses.emerald;
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.3 }}
-      className={`rounded-lg p-5 h-[120px] transition-all duration-300 transform hover:-translate-y-1 ${bgGradient} border border-whatsapp-gray/30 shadow-md hover:shadow-lg`}
+      className={`relative overflow-hidden rounded-xl p-6 transition-all duration-300 transform hover:-translate-y-1 hover:shadow-xl ${theme.glow} bg-gradient-to-br ${theme.gradient} backdrop-blur-sm border ${theme.border}`}
+      title={description}
     >
-      <div className="flex items-center mb-3">
-        {Icon && (
-          <div
-            className={`flex items-center justify-center w-10 h-10 rounded-full bg-whatsapp-gray/20 mr-3 ${textColor}`}
-          >
-            <Icon className="h-5 w-5" />
-          </div>
-        )}
-        <h3 className="text-2xl font-bold text-white">{value}</h3>
+      {/* Background decoration */}
+      <div className="absolute top-0 right-0 w-20 h-20 opacity-10">
+        {Icon && <Icon className="w-full h-full" />}
       </div>
-      <p className="text-gray-300 text-sm">{title}</p>
+
+      <div className="relative z-10">
+        <div className="flex items-center justify-between mb-4">
+          <div
+            className={`flex items-center justify-center w-12 h-12 rounded-lg ${theme.iconBg}`}
+          >
+            {Icon && <Icon className={`h-6 w-6 ${theme.icon}`} />}
+          </div>
+        </div>
+
+        <div className={`text-3xl font-bold mb-2 ${theme.value}`}>
+          {value?.toLocaleString() || 0}
+        </div>
+
+        <p className="text-gray-300 text-sm font-medium">{title}</p>
+      </div>
     </motion.div>
   );
 };
@@ -356,12 +405,46 @@ const CodeQualityTrendChart = ({ data }) => {
 };
 
 const PRFrequencyChart = ({ data }) => {
-  const chartData = Object.entries(
-    data.repositoryStats.prFrequency.last7Days
-  ).map(([day, count]) => ({
-    day,
-    PRs: count,
-  }));
+  // Create ordered days starting from Monday to Sunday, with today at the end
+  const createOrderedChartData = () => {
+    const today = new Date();
+    const todayDay = today.getDay(); // 0 = Sunday, 1 = Monday, etc.
+
+    // Days in order: Monday = 1, Tuesday = 2, ..., Sunday = 0
+    const dayOrder = [1, 2, 3, 4, 5, 6, 0]; // Monday to Sunday
+    const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+    // Calculate the starting point to end with today
+    const startIndex = dayOrder.indexOf(todayDay);
+    const orderedDays = [
+      ...dayOrder.slice(startIndex + 1),
+      ...dayOrder.slice(0, startIndex + 1),
+    ];
+
+    // Map the data to ordered days
+    const prData = data.repositoryStats.prFrequency.last7Days;
+
+    return orderedDays.map((dayIndex) => {
+      const dayName = dayNames[dayIndex];
+      const fullDayName = [
+        'Sunday',
+        'Monday',
+        'Tuesday',
+        'Wednesday',
+        'Thursday',
+        'Friday',
+        'Saturday',
+      ][dayIndex];
+
+      return {
+        day: dayName,
+        PRs: prData[fullDayName] || 0,
+        fullDay: fullDayName,
+      };
+    });
+  };
+
+  const chartData = createOrderedChartData();
 
   return (
     <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/80 to-whatsapp-gray/90 rounded-xl p-6 border border-whatsapp-gray/30">
@@ -385,7 +468,27 @@ const PRFrequencyChart = ({ data }) => {
             <CartesianGrid strokeDasharray="3 3" stroke={CHART_COLORS.grid} />
             <XAxis dataKey="day" stroke={CHART_COLORS.text} />
             <YAxis stroke={CHART_COLORS.text} />
-            <Tooltip content={<CustomTooltip />} />
+            <Tooltip
+              content={({ active, payload, label }) => {
+                if (active && payload && payload.length) {
+                  const data = payload[0].payload;
+                  return (
+                    <div className="bg-whatsapp-secondaryGreen/95 p-4 rounded-lg border border-whatsapp-gray/30 shadow-lg backdrop-blur-sm">
+                      <p className="text-white font-medium mb-2">
+                        {data.fullDay}
+                      </p>
+                      <p
+                        className="text-sm"
+                        style={{ color: CHART_COLORS.primary }}
+                      >
+                        PRs: {data.PRs}
+                      </p>
+                    </div>
+                  );
+                }
+                return null;
+              }}
+            />
             <Bar
               dataKey="PRs"
               fill={CHART_COLORS.primary}
@@ -441,31 +544,36 @@ const UsageTrendChart = ({ data }) => {
 };
 
 const DashboardSkeleton = () => (
-  <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-    {[1, 2, 3, 4].map((i) => (
-      <div
-        key={i}
-        className="bg-gradient-to-br from-whatsapp-secondaryGreen/70 to-whatsapp-gray/70 rounded-lg p-6 h-[120px] flex items-center space-x-4 shadow-md border border-whatsapp-gray/20 animate-pulse"
-      >
-        <div className="h-12 w-12 rounded-full bg-whatsapp-primaryGreen/20" />
-        <div className="flex-1 space-y-2">
-          <div className="h-6 bg-whatsapp-gray/40 rounded w-16" />
+  <div className="grid grid-cols-1 gap-6 mb-6">
+    <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      {[1, 2, 3, 4].map((i) => (
+        <div
+          key={i}
+          className="bg-gradient-to-br from-whatsapp-secondaryGreen/70 to-whatsapp-gray/70 rounded-xl p-6 h-[140px] border border-whatsapp-gray/20 animate-pulse"
+        >
+          <div className="flex items-center justify-between mb-4">
+            <div className="h-12 w-12 rounded-lg bg-whatsapp-primaryGreen/20" />
+          </div>
+          <div className="h-8 bg-whatsapp-gray/40 rounded w-16 mb-2" />
           <div className="h-4 bg-whatsapp-gray/30 rounded w-24" />
         </div>
-      </div>
-    ))}
-    {[1, 2, 3, 4].map((i) => (
-      <div
-        key={`chart-${i}`}
-        className="col-span-2 bg-gradient-to-br from-whatsapp-secondaryGreen/70 to-whatsapp-gray/70 rounded-xl p-6 border border-whatsapp-gray/20 animate-pulse"
-      >
-        <div className="flex items-center gap-3 mb-6">
-          <div className="w-8 h-8 rounded-lg bg-whatsapp-primaryGreen/20" />
-          <div className="h-6 w-48 bg-whatsapp-gray/20 rounded" />
+      ))}
+    </div>
+
+    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+      {[1, 2, 3, 4].map((i) => (
+        <div
+          key={`chart-${i}`}
+          className="bg-gradient-to-br from-whatsapp-secondaryGreen/70 to-whatsapp-gray/70 rounded-xl p-6 border border-whatsapp-gray/20 animate-pulse"
+        >
+          <div className="flex items-center gap-3 mb-6">
+            <div className="w-8 h-8 rounded-lg bg-whatsapp-primaryGreen/20" />
+            <div className="h-6 w-48 bg-whatsapp-gray/20 rounded" />
+          </div>
+          <div className="h-[300px] bg-whatsapp-gray/10 rounded-lg" />
         </div>
-        <div className="h-[300px] bg-whatsapp-gray/10 rounded-lg" />
-      </div>
-    ))}
+      ))}
+    </div>
   </div>
 );
 
@@ -520,39 +628,43 @@ const Dashboard = (props) => {
         <DashboardSkeleton />
       ) : insights ? (
         <div className="grid grid-cols-1 gap-6 mb-6 max-h-[95vh] overflow-y-auto scroll-bar">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
             <InfoCard
               title={'Total PRs Assisted'}
               value={dashboardStats?.pullRequests}
               icon={GitPullRequestArrow}
               color={getCardColor(0)}
+              description="Number of pull requests across all repositories where AI provided code review assistance and automated analysis."
             />
             <InfoCard
-              title={'Comments'}
+              title={'AI Comments Generated'}
               value={dashboardStats?.comments}
               icon={MessageCircle}
               color={getCardColor(1)}
+              description="Total AI-generated comments and suggestions provided during code reviews to help improve code quality."
             />
             <InfoCard
-              title={'Code Issues'}
+              title={'Code Issues Detected'}
               value={dashboardStats?.codeIssues}
               icon={Bug}
               color={getCardColor(2)}
+              description="Code quality issues including complexity problems, code smells, and maintainability concerns found across repositories."
             />
             <InfoCard
-              title={'Security Concerns'}
+              title={'Security Vulnerabilities'}
               value={dashboardStats?.securityIssues}
               icon={Shield}
               color={getCardColor(3)}
+              description="Security vulnerabilities and potential threats that could expose applications to attacks or data breaches."
             />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <IssueMetricsChart data={insights} />
             <PRFrequencyChart data={insights} />
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <CodeQualityTrendChart data={insights} />
             <UsageTrendChart data={insights} />
           </div>
