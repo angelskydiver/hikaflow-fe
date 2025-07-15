@@ -20,9 +20,9 @@ import {
   Package,
   Star,
   Users,
-  Zap
+  Zap,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import config from '../config';
 import { Success } from '../config/helpers/toast-helper';
@@ -44,7 +44,11 @@ const getCompanyRecommendation = (planType) => {
       return {
         title: 'Perfect for Small Teams',
         description: 'Ideal for startups and small teams with 1-5 repositories',
-        features: ['Up to 5 repositories', '10-20 PRs per month', 'Basic AI assistance'],
+        features: [
+          'Up to 5 repositories',
+          '10-20 PRs per month',
+          'Basic AI assistance',
+        ],
         teamSize: '1-10 developers',
         icon: Users,
       };
@@ -52,7 +56,11 @@ const getCompanyRecommendation = (planType) => {
       return {
         title: 'Great for Growing Companies',
         description: 'Best for mid-sized teams with 5-15 repositories',
-        features: ['Up to 15 repositories', '50-100 PRs per month', 'Enhanced AI support'],
+        features: [
+          'Up to 15 repositories',
+          '50-100 PRs per month',
+          'Enhanced AI support',
+        ],
         teamSize: '10-50 developers',
         icon: Building2,
       };
@@ -60,7 +68,11 @@ const getCompanyRecommendation = (planType) => {
       return {
         title: 'Enterprise Solution',
         description: 'Perfect for large organizations with 15+ repositories',
-        features: ['Unlimited repositories', '100+ PRs per month', 'Priority AI assistance'],
+        features: [
+          'Unlimited repositories',
+          '100+ PRs per month',
+          'Priority AI assistance',
+        ],
         teamSize: '50+ developers',
         icon: Star,
       };
@@ -304,7 +316,7 @@ const PricingCard = ({ plan, isSelected, onSelect, isPopular = false }) => {
           >
             <Info className="w-4 h-4 text-whatsapp-primaryGreen" />
           </motion.div>
-          
+
           {/* Tooltip */}
           <AnimatePresence>
             {showTooltip && recommendation && (
@@ -321,13 +333,18 @@ const PricingCard = ({ plan, isSelected, onSelect, isPopular = false }) => {
                     {recommendation.title}
                   </h4>
                 </div>
-                <p className="text-gray-300 text-xs mb-2">{recommendation.description}</p>
+                <p className="text-gray-300 text-xs mb-2">
+                  {recommendation.description}
+                </p>
                 <div className="text-xs text-whatsapp-primaryGreen font-medium mb-2">
                   Team Size: {recommendation.teamSize}
                 </div>
                 <div className="space-y-1">
                   {recommendation.features.map((feature, index) => (
-                    <div key={index} className="flex items-center gap-2 text-xs text-gray-300">
+                    <div
+                      key={index}
+                      className="flex items-center gap-2 text-xs text-gray-300"
+                    >
                       <Check className="w-3 h-3 text-whatsapp-primaryGreen flex-shrink-0" />
                       {feature}
                     </div>
@@ -342,16 +359,20 @@ const PricingCard = ({ plan, isSelected, onSelect, isPopular = false }) => {
       {/* Plan Header */}
       <div className="text-center mb-8">
         <div className="flex items-center justify-center gap-3 mb-4">
-          <div className={`p-3 rounded-2xl ${
-            isPopular 
-              ? 'bg-whatsapp-primaryGreen/20 shadow-lg' 
-              : 'bg-whatsapp-primaryGreen/10'
-          }`}>
+          <div
+            className={`p-3 rounded-2xl ${
+              isPopular
+                ? 'bg-whatsapp-primaryGreen/20 shadow-lg'
+                : 'bg-whatsapp-primaryGreen/10'
+            }`}
+          >
             <Package className="w-8 h-8 text-whatsapp-primaryGreen" />
           </div>
           <div>
             <h3 className="text-2xl font-bold text-white">{plan.name}</h3>
-            <p className="text-sm text-gray-400 capitalize">{plan.planType.toLowerCase()} Plan</p>
+            <p className="text-sm text-gray-400 capitalize">
+              {plan.planType.toLowerCase()} Plan
+            </p>
           </div>
         </div>
       </div>
@@ -361,12 +382,16 @@ const PricingCard = ({ plan, isSelected, onSelect, isPopular = false }) => {
         {/* Base Price */}
         <div className="bg-gradient-to-r from-whatsapp-gray/40 to-whatsapp-gray/20 p-6 rounded-2xl border border-whatsapp-gray/30">
           <div className="flex items-center justify-between mb-3">
-            <p className="text-sm font-medium text-gray-400">Monthly Base Price</p>
+            <p className="text-sm font-medium text-gray-400">
+              Monthly Base Price
+            </p>
             <Package className="w-4 h-4 text-whatsapp-primaryGreen" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-3xl font-bold text-white">${plan.basePrice}</span>
-            <span className="text-sm text-gray-400">/month</span>
+            <span className="text-3xl font-bold text-white">
+              ${plan.basePrice}
+            </span>
+            <span className="text-sm text-gray-400">/project/month</span>
           </div>
         </div>
 
@@ -375,18 +400,26 @@ const PricingCard = ({ plan, isSelected, onSelect, isPopular = false }) => {
           <div className="bg-gradient-to-br from-whatsapp-primaryGreen/10 to-whatsapp-primaryGreen/5 p-4 rounded-xl border border-whatsapp-primaryGreen/20">
             <div className="flex items-center gap-2 mb-2">
               <GitPullRequest className="w-4 h-4 text-whatsapp-primaryGreen" />
-              <span className="text-xs font-medium text-whatsapp-primaryGreen">PR Analysis</span>
+              <span className="text-xs font-medium text-whatsapp-primaryGreen">
+                PR Analysis
+              </span>
             </div>
-            <div className="text-xl font-bold text-white">{plan.prAnalysisQuota}</div>
+            <div className="text-xl font-bold text-white">
+              {plan.prAnalysisQuota}
+            </div>
             <div className="text-xs text-gray-400">per month</div>
           </div>
-          
+
           <div className="bg-gradient-to-br from-blue-500/10 to-blue-500/5 p-4 rounded-xl border border-blue-500/20">
             <div className="flex items-center gap-2 mb-2">
               <MessageSquare className="w-4 h-4 text-blue-400" />
-              <span className="text-xs font-medium text-blue-400">AI Assistant</span>
+              <span className="text-xs font-medium text-blue-400">
+                AI Assistant
+              </span>
             </div>
-            <div className="text-xl font-bold text-white">{plan.assistantQuota}</div>
+            <div className="text-xl font-bold text-white">
+              {plan.assistantQuota}
+            </div>
             <div className="text-xs text-gray-400">questions/month</div>
           </div>
         </div>
@@ -394,11 +427,15 @@ const PricingCard = ({ plan, isSelected, onSelect, isPopular = false }) => {
         {/* Beyond Quota Pricing */}
         <div className="bg-gradient-to-r from-orange-500/10 to-orange-500/5 p-4 rounded-xl border border-orange-500/20">
           <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-orange-400">Beyond Quota</span>
+            <span className="text-sm font-medium text-orange-400">
+              Beyond Quota
+            </span>
             <Zap className="w-4 h-4 text-orange-400" />
           </div>
           <div className="flex items-baseline gap-2">
-            <span className="text-xl font-bold text-white">${plan.evaluationPrice}</span>
+            <span className="text-xl font-bold text-white">
+              ${plan.evaluationPrice}
+            </span>
             <span className="text-sm text-gray-400">per evaluation</span>
           </div>
         </div>
@@ -558,8 +595,9 @@ const PricingPage = () => {
               Choose Your Plan
             </h1>
             <p className="text-xl text-gray-300 max-w-3xl mx-auto leading-relaxed">
-              Supercharge your development workflow with AI-powered PR analysis and intelligent code assistance. 
-              Select the perfect plan that scales with your team's needs.
+              Supercharge your development workflow with AI-powered PR analysis
+              and intelligent code assistance. Select the perfect plan that
+              scales with your team's needs.
             </p>
           </motion.div>
 
@@ -593,9 +631,7 @@ const PricingPage = () => {
                         {index < currentStep ? (
                           <Check className="h-6 w-6" />
                         ) : (
-                          <span className="text-sm font-bold">
-                            {index + 1}
-                          </span>
+                          <span className="text-sm font-bold">{index + 1}</span>
                         )}
                       </div>
                       <div className="absolute -bottom-10 left-1/2 -translate-x-1/2 whitespace-nowrap">
