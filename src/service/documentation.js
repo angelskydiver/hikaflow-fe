@@ -84,6 +84,7 @@ export const AskQuestionStream = (repositoryId, payload, onProgress) => {
 
     try {
       let { Authorization } = UserCredentials();
+      let accumulatedText = ''; // Track accumulated streaming text
 
       fetch(`${baseUrl}/repositoryScan/askQuestion/${repositoryId}`, {
         method: 'POST',
@@ -144,6 +145,22 @@ export const AskQuestionStream = (repositoryId, payload, onProgress) => {
 
                       const data = JSON.parse(jsonString);
                       console.log('Parsed data step:', data.step);
+
+                      // Handle text chunk streaming
+                      if (data.step === 'text_chunk' && data.chunk) {
+                        accumulatedText += data.chunk;
+                        // Call onProgress with streaming text
+                        if (onProgress) {
+                          onProgress({
+                            step: 'text_chunk',
+                            chunk: data.chunk,
+                            accumulatedText: accumulatedText,
+                            timestamp: data.timestamp,
+                            streaming: true,
+                          });
+                        }
+                        continue;
+                      }
 
                       // Always call onProgress for progress updates
                       if (onProgress) {

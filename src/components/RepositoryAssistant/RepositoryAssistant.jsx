@@ -337,7 +337,7 @@ const CollapsibleThinking = ({
   analysisMode,
 }) => {
   return (
-    <div className="bg-gradient-to-r from-whatsapp-secondaryGreen/30 to-whatsapp-secondaryGreen/20 rounded-xl border border-whatsapp-secondaryGreen/30 backdrop-blur-sm overflow-hidden mb-4">
+    <div className="bg-gradient-to-r from-whatsapp-secondaryGreen/30 to-whatsapp-secondaryGreen/20 rounded-xl border border-whatsapp-secondaryGreen/30 backdrop-blur-sm mb-4">
       <button
         onClick={onToggle}
         className="w-full px-4 py-3 flex items-center justify-between hover:bg-whatsapp-gray/10 transition-colors"
@@ -373,7 +373,7 @@ const CollapsibleThinking = ({
         {!isCollapsed && (
           <motion.div
             initial={{ height: 0, opacity: 0 }}
-            animate={{ height: 'auto', opacity: 1 }}
+            animate={{ height: '100%', opacity: 1 }}
             exit={{ height: 0, opacity: 0 }}
             transition={{ duration: 0.3, ease: 'easeInOut' }}
           >
@@ -402,6 +402,7 @@ function ProjectQA() {
     fetchRepositoryThreads,
     fetchThreadDetails,
     toggleStarQuestion,
+    setCurrentThread,
   } = useRepositoryStore();
 
   const { completeTask } = useGamificationStore();
@@ -570,12 +571,77 @@ function ProjectQA() {
     setThinkingSteps([]);
     setIsThinkingCollapsed(true); // Default collapsed for new questions
 
-    try {
-      console.log(currentQuestionText, analysisMode);
+    // Clear previous thread data when asking new question
+    setCurrentThread(null);
+    setProcessingQuestion(null);
+    setProcessingSteps([]);
 
+    // Open drawer immediately when question is submitted
+    setIsDrawerOpen(true);
+    setCurrentPage(1);
+    setFilterType('all');
+
+    // Create a temporary question for immediate display
+    const tempQuestionId = `temp_${Date.now()}`;
+    const tempQuestion = {
+      id: tempQuestionId,
+      question: currentQuestionText,
+      answer: { response: '' }, // Empty response initially
+      createdAt: new Date().toISOString(),
+      analysisMode: analysisMode,
+      isProcessing: true,
+      analysisSteps: [],
+    };
+
+    // Add temporary question to processing state
+    setProcessingQuestion(tempQuestion);
+    setProcessingSteps([]);
+
+    try {
       // Handle progress updates from streaming
       const onProgress = (progressData) => {
-        setStreamingProgress(progressData);
+        // setStreamingProgress(progressData);
+
+        // Handle text chunk streaming with smaller chunks for smoother appearance
+        if (progressData.step === 'text_chunk') {
+          // Split large chunks into smaller pieces for smoother streaming
+          const chunk = progressData.chunk || '';
+          const accumulatedText = progressData.accumulatedText || '';
+          
+          // If chunk is too large, split it into smaller pieces
+          if (chunk.length > 50) {
+            const words = chunk.split(' ');
+            const chunkSize = 10; // Process 10 words at a time
+            for (let i = 0; i < words.length; i += chunkSize) {
+              const smallChunk = words.slice(i, i + chunkSize).join(' ');
+              setTimeout(() => {
+                setProcessingQuestion((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        answer: { 
+                          response: (prev.answer.response || '') + smallChunk + ' '
+                        },
+                      }
+                    : null
+                );
+              }, i * 10); // Small delay between chunks
+            }
+          } else {
+            // For smaller chunks, update immediately
+            setProcessingQuestion((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    answer: { 
+                      response: (prev.answer.response || '') + chunk
+                    },
+                  }
+                : null
+            );
+          }
+          return;
+        }
 
         // Add to thinking steps for all progress updates (thinking, progress, completion)
         if (
@@ -591,10 +657,35 @@ function ProjectQA() {
               id: Date.now() + Math.random(),
             },
           ]);
+
+          // Update processing question with thinking steps
+          setProcessingQuestion((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  analysisSteps: [...(prev.analysisSteps || []), {
+                    ...progressData,
+                    id: Date.now() + Math.random(),
+                    completed: true,
+                  }],
+                }
+              : null
+          );
         }
 
         // Auto-complete thinking when stream completes for initial questions
         if (progressData.step === 'completed') {
+          // Mark processing question as completed
+          setProcessingQuestion((prev) =>
+            prev
+              ? {
+                  ...prev,
+                  isCompleted: true,
+                  completedAt: new Date().toISOString(),
+                }
+              : null
+          );
+
           // Don't clear state here, let the main completion flow handle it
           setTimeout(() => {
             setIsStreaming(false);
@@ -642,17 +733,11 @@ function ProjectQA() {
             fetchRepositoryThreads(id),
           ]);
 
-          // Open drawer immediately
-          setIsDrawerOpen(true);
-          setCurrentPage(1);
-          setFilterType('all');
-          // Auto-scroll to new content after drawer opens
-          setTimeout(() => {
-            scrollToLatest();
-          }, 500);
-
           console.log('Thread details fetched:', threadDetails);
           console.log('Drawer opened and data fetched successfully');
+
+          // Clear processing question once thread is loaded
+          setProcessingQuestion(null);
 
           // Refresh task progress when a new thread is created (first question)
           try {
@@ -677,24 +762,6 @@ function ProjectQA() {
           'Full analyzedContent structure:',
           JSON.stringify(analyzedContent, null, 2)
         );
-
-        // Try to open drawer anyway if we have any response
-        // if (
-        //   analyzedContent &&
-        //   (analyzedContent.response || analyzedContent.data)
-        // ) {
-        //   console.log('Opening drawer anyway since we have a response');
-        //   setIsDrawerOpen(true);
-        //   setCurrentPage(1);
-        //   setFilterType('all');
-
-        //   // Refresh threads list to see if a new thread was created
-        //   try {
-        //     await fetchRepositoryThreads(id);
-        //   } catch (refreshError) {
-        //     console.error('Error refreshing threads:', refreshError);
-        //   }
-        // }
       }
 
       // Mark the ask question task as completed
@@ -736,6 +803,10 @@ function ProjectQA() {
       scrollToLatest();
     }, 100);
 
+    // Clear previous processing data
+    setProcessingQuestion(null);
+    setProcessingSteps([]);
+
     // Immediately create a temporary question block in the UI
     const tempQuestion = {
       id: questionId,
@@ -758,6 +829,53 @@ function ProjectQA() {
       // Handle progress updates from streaming
       const onProgress = (progressData) => {
         setStreamingProgress(progressData);
+
+        // Handle text chunk streaming with smaller chunks for smoother appearance
+        if (progressData.step === 'text_chunk') {
+          // Split large chunks into smaller pieces for smoother streaming
+          const chunk = progressData.chunk || '';
+          const accumulatedText = progressData.accumulatedText || '';
+          
+          // If chunk is too large, split it into smaller pieces
+          if (chunk.length > 50) {
+            const words = chunk.split(' ');
+            const chunkSize = 10; // Process 10 words at a time
+            for (let i = 0; i < words.length; i += chunkSize) {
+              const smallChunk = words.slice(i, i + chunkSize).join(' ');
+              setTimeout(() => {
+                setProcessingQuestion((prev) =>
+                  prev
+                    ? {
+                        ...prev,
+                        answer: { 
+                          response: (prev.answer.response || '') + smallChunk + ' '
+                        },
+                      }
+                    : null
+                );
+              }, i * 10); // Small delay between chunks
+            }
+          } else {
+            // For smaller chunks, update immediately
+            setProcessingQuestion((prev) =>
+              prev
+                ? {
+                    ...prev,
+                    answer: { 
+                      response: (prev.answer.response || '') + chunk
+                    },
+                  }
+                : null
+            );
+          }
+          
+          // Auto-scroll to show new content
+          setTimeout(() => {
+            scrollToLatest();
+          }, 100);
+          
+          return;
+        }
 
         // Add completed thinking steps to processing question for all progress types
         if (
@@ -1381,7 +1499,7 @@ function ProjectQA() {
 
           {/* Drawer with enhanced styling */}
           <AnimatePresence>
-            {isDrawerOpen && currentThread && (
+            {(isDrawerOpen) && (currentThread || processingQuestion) && (
               <>
                 <motion.div
                   initial={{ opacity: 0, x: 20 }}
@@ -1393,13 +1511,27 @@ function ProjectQA() {
                     <div className="flex items-center justify-between px-5 py-4 border-b border-whatsapp-secondaryGreen/30 bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-secondaryGreen/90 backdrop-blur-lg">
                       <button
                         onClick={() => setIsDrawerOpen(false)}
-                        className="p-2 rounded-full hover:bg-whatsapp-gray/20 transition-colors group"
+                        className={`p-2 rounded-full transition-colors group ${
+                          isStreaming && !processingQuestion 
+                            ? 'opacity-50 cursor-not-allowed' 
+                            : 'hover:bg-whatsapp-gray/20'
+                        }`}
+                        // disabled={isStreaming && !processingQuestion}
+                        title={isStreaming && !processingQuestion ? 'Processing in progress...' : 'Close'}
                       >
-                        <X className="h-5 w-5 text-white group-hover:rotate-90 transition-transform duration-300" />
+                        <X className={`h-5 w-5 text-white transition-transform duration-300 ${
+                          isStreaming && !processingQuestion ? '' : 'group-hover:rotate-90'
+                        }`} />
                       </button>
                       <h3 className="font-medium truncate flex-1 mx-3 text-white">
-                        {currentThread?.title || 'Thread'}
+                        {currentThread?.title || processingQuestion?.question || 'Processing Question'}
                       </h3>
+                      {isStreaming && (
+                        <div className="flex items-center gap-2">
+                          <div className="w-2 h-2 bg-whatsapp-primaryGreen rounded-full animate-pulse"></div>
+                          <span className="text-xs text-whatsapp-primaryGreen">Processing</span>
+                        </div>
+                      )}
                     </div>
 
                     <div
@@ -1503,9 +1635,9 @@ function ProjectQA() {
                                                     %
                                                   </span>
                                                 </div>
-                                                <div className="w-full bg-whatsapp-gray/30 rounded-full h-1.5">
+                                                <div className="w-full bg-whatsapp-gray/30 rounded-full">
                                                   <div
-                                                    className="bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 h-1.5 rounded-full transition-all duration-1000 shadow-lg"
+                                                    className="bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 rounded-full transition-all duration-1000 shadow-lg"
                                                     style={{
                                                       width: getProgressWidth(
                                                         streamingProgress.step
@@ -1635,7 +1767,7 @@ function ProjectQA() {
                               {/* Analysis Steps Between Question and Answer */}
                               {q.analysisSteps &&
                                 q.analysisSteps.length > 0 && (
-                                  <div className="mb-4">
+                                  <div className="mb-4 h-full">
                                     <CollapsibleThinking
                                       isCollapsed={
                                         collapsedAnalysis[q.id] !== false
@@ -1859,6 +1991,19 @@ function ProjectQA() {
               </>
             )}
           </AnimatePresence>
+          
+          {/* Floating button to reopen sidebar when closed */}
+          {!isDrawerOpen && (currentThread || processingQuestion) && (
+            <motion.button
+              initial={{ opacity: 0, scale: 0.8 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.8 }}
+              onClick={() => setIsDrawerOpen(true)}
+              className="fixed bottom-6 right-6 z-30 p-4 bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 text-white rounded-full shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300 group"
+            >
+              <MessageSquare className="h-6 w-6 group-hover:rotate-12 transition-transform duration-300" />
+            </motion.button>
+          )}
         </div>
       ) : repositoryStats.repositoryScanStatus ? (
         <div className="flex h-screen items-center justify-center bg-gradient-to-b from-whatsapp-gray to-whatsapp-gray/95 text-white p-6">
