@@ -445,10 +445,31 @@ const RepositoryScan = ({ onceCompleted, loading }) => {
                 Scan Your Codebase
               </button>
 
-              <p className="mt-6 text-sm text-gray-400">
-                The scanning process analyzes your code structure, dependencies,
-                and patterns to provide valuable insights and documentation.
-              </p>
+              <div className="mt-6 text-sm text-gray-400">
+                <p className="mb-3">
+                  The scanning process analyzes your code structure,
+                  dependencies, and patterns to identify tech debt and prepare
+                  comprehensive documentation of your codebase.
+                </p>
+                <p className="mb-3">
+                  <span className="text-whatsapp-primaryGreen font-medium">
+                    Hikaflow is completely SOC2 and GDPR compliant.
+                  </span>{' '}
+                  You have complete control over your data, and no source code
+                  is stored in our database.
+                </p>
+                <p>
+                  Learn more about our privacy practices in our{' '}
+                  <a
+                    href="https://hikaflow.com/privacy-policy"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-whatsapp-primaryGreen hover:text-emerald-400 underline transition-colors duration-200"
+                  >
+                    Privacy Policy
+                  </a>
+                </p>
+              </div>
             </motion.div>
           </div>
         </motion.div>

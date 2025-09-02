@@ -212,11 +212,30 @@ export function GitConnect() {
           {/* Security Note */}
           <div className="mt-8 flex items-start justify-center gap-2 text-center">
             <ShieldCheck className="w-4 h-4 text-whatsapp-primaryGreen mt-0.5" />
-            <p className="text-xs text-gray-500">
-              Hikaflow uses secure OAuth to connect to your repositories. We
-              only request the necessary permissions and never store your source
-              code.
-            </p>
+            <div className="text-xs text-gray-500">
+              <p className="mb-2">
+                Hikaflow uses secure OAuth to connect to your repositories. We
+                only request the necessary permissions and never store your
+                source code or any other sensitive information in our database.
+              </p>
+              <p className="mb-2">
+                <span className="text-whatsapp-primaryGreen font-medium">
+                  Hikaflow is completely SOC2 and GDPR compliant.
+                </span>{' '}
+                You have complete control over your data.
+              </p>
+              <p>
+                Learn more about our privacy practices in our{' '}
+                <a
+                  href="https://hikaflow.com/privacy-policy"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-whatsapp-primaryGreen hover:text-emerald-400 underline transition-colors duration-200"
+                >
+                  Privacy Policy
+                </a>
+              </p>
+            </div>
           </div>
         </div>
       </div>
