@@ -581,7 +581,7 @@ const TodoModal = ({ isOpen, onClose, taskProgress, onTaskComplete }) => {
                       whileTap={{ scale: 0.98 }}
                     >
                       <EyeOff className="h-4 w-4" />
-                      <span>Hide This Modal</span>
+                      <span>Ignore This Offer</span>
                     </motion.button>
                     <p className="text-xs text-gray-400 mt-2">
                       You can always access this from the sidebar later
