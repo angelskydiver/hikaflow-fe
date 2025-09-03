@@ -31,6 +31,7 @@ const Sidebar = () => {
   const [showTodoModal, setShowTodoModal] = useState(false);
   const [taskProgress, setTaskProgress] = useState(null);
   const [hasClaimedDiscount, setHasClaimedDiscount] = useState(false);
+  const [isModalHidden, setIsModalHidden] = useState(false);
   const dropdownRef = useRef(null);
 
   const navigate = useNavigate();
@@ -75,6 +76,15 @@ const Sidebar = () => {
       );
     };
   }, [role]);
+
+  // Listen for modal hidden event
+  useEffect(() => {
+    const handleTodoModalHidden = () => {
+      setIsModalHidden(() => localStorage.getItem('isTodoModalHidden'));
+    };
+
+    handleTodoModalHidden();
+  }, [localStorage.getItem('isTodoModalHidden')]);
 
   const fetchAccountRepositories = async () => {
     try {
@@ -176,7 +186,7 @@ const Sidebar = () => {
         ))}
       </div>
       {/* Premium Tasks Button - Only for Admin and if discount not claimed */}
-      {role === 'ADMIN' && !hasClaimedDiscount && (
+      {role === 'ADMIN' && !hasClaimedDiscount && !isModalHidden && (
         <div className="px-3 py-2 border-t border-gray-800">
           {/* Outer container with animated gradient border */}
           <motion.div

@@ -2,6 +2,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   CheckCircle2,
   ExternalLink,
+  EyeOff,
   Gift,
   GitBranch,
   GitPullRequestArrow,
@@ -130,6 +131,7 @@ const TodoModal = ({ isOpen, onClose, taskProgress, onTaskComplete }) => {
   const completedTasks = tasks.filter((task) => task.completed).length;
   const totalTasks = tasks.length;
   const isAllCompleted = completedTasks === totalTasks;
+  const isFiftyPercentCompleted = completedTasks >= totalTasks * 0.5;
 
   const handleClaimDiscount = async () => {
     if (discountClaimed || isClaimingDiscount) return;
@@ -154,6 +156,15 @@ const TodoModal = ({ isOpen, onClose, taskProgress, onTaskComplete }) => {
     }
   };
 
+  const handleHideModal = () => {
+    // Store the preference in localStorage
+    localStorage.setItem('isTodoModalHidden', 'true');
+    // Close the modal
+    onClose();
+    // Dispatch custom event to notify Sidebar
+    window.dispatchEvent(new CustomEvent('todoModalHidden'));
+  };
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -168,7 +179,7 @@ const TodoModal = ({ isOpen, onClose, taskProgress, onTaskComplete }) => {
           />
 
           {/* Modal Container - Perfectly Centered */}
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 pointer-events-none">
+          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
             <motion.div
               initial={{ opacity: 0, scale: 0.8, y: 100 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -394,7 +405,7 @@ const TodoModal = ({ isOpen, onClose, taskProgress, onTaskComplete }) => {
               </div>
 
               {/* Tasks list */}
-              <div className="p-6 space-y-3 max-h-[55vh] overflow-y-auto custom-scrollbar">
+              <div className="p-6 space-y-3 max-h-[45vh] overflow-y-auto custom-scrollbar">
                 {tasks.map((task, index) => (
                   <motion.div
                     key={task.id}
@@ -553,6 +564,31 @@ const TodoModal = ({ isOpen, onClose, taskProgress, onTaskComplete }) => {
                   </motion.div>
                 ))}
               </div>
+
+              {/* Hide Modal Button - Show when 50% tasks completed */}
+              {isFiftyPercentCompleted && !isAllCompleted && (
+                <motion.div
+                  initial={{ opacity: 0, y: 30 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: 1.1, type: 'spring' }}
+                  className="px-6 py-4 border-t border-whatsapp-primaryGreen/20 bg-gradient-to-r from-whatsapp-gray/20 to-whatsapp-secondaryGreen/10"
+                >
+                  <div className="text-center">
+                    <motion.button
+                      onClick={handleHideModal}
+                      className="inline-flex items-center gap-2 bg-whatsapp-gray/30 hover:bg-whatsapp-gray/40 px-6 py-2.5 rounded-full font-medium text-gray-200 hover:text-white border border-whatsapp-primaryGreen/30 hover:border-whatsapp-primaryGreen/50 transition-all duration-300 shadow-lg hover:shadow-xl relative z-[9999] pointer-events-auto"
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                    >
+                      <EyeOff className="h-4 w-4" />
+                      <span>Ignore This Offer</span>
+                    </motion.button>
+                    <p className="text-xs text-gray-400 mt-2">
+                      You can always access this from the sidebar later
+                    </p>
+                  </div>
+                </motion.div>
+              )}
 
               {/* Enhanced Footer */}
               {isAllCompleted && (
