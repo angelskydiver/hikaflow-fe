@@ -583,9 +583,9 @@ const TodoModal = ({ isOpen, onClose, taskProgress, onTaskComplete }) => {
                       <EyeOff className="h-4 w-4" />
                       <span>Ignore This Offer</span>
                     </motion.button>
-                    <p className="text-xs text-gray-400 mt-2">
+                    {/* <p className="text-xs text-gray-400 mt-2">
                       You can always access this from the sidebar later
-                    </p>
+                    </p> */}
                   </div>
                 </motion.div>
               )}

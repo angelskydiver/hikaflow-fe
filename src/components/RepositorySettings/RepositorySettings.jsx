@@ -1,5 +1,5 @@
 import { motion } from 'framer-motion';
-import { Cog, Loader, Plus } from 'lucide-react';
+import { Cog, Edit, Loader, Plus } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useRepositoryStore } from '../../store/repository';
@@ -9,6 +9,8 @@ function SettingsToggle({ setting, isLast }) {
   const { updateRepositorySettings } = useRepositoryStore();
   const [isActive, setIsActive] = useState(setting.active);
   const [isUpdating, setIsUpdating] = useState(false);
+  const [isEditingPrompt, setIsEditingPrompt] = useState(false);
+  const [customPrompt, setCustomPrompt] = useState(setting.customPrompt || '');
 
   const handleToggle = async () => {
     setIsUpdating(true);
@@ -21,6 +23,15 @@ function SettingsToggle({ setting, isLast }) {
       setIsActive(isActive);
     } finally {
       setIsUpdating(false);
+    }
+  };
+
+  const handleSaveCustomPrompt = async () => {
+    try {
+      await updateRepositorySettings(setting.id, { customPrompt });
+      setIsEditingPrompt(false);
+    } catch (error) {
+      console.error('Failed to update custom prompt:', error);
     }
   };
 
@@ -43,32 +54,87 @@ function SettingsToggle({ setting, isLast }) {
             {setting.key}
           </label>
         </div>
-        <div className="relative">
-          {isUpdating && (
-            <div className="absolute inset-0 flex items-center justify-center">
-              <Loader className="w-4 h-4 text-whatsapp-primaryGreen animate-spin" />
-            </div>
-          )}
+        <div className="flex items-center space-x-2">
+          {/* Edit Icon */}
           <button
-            id={setting.key}
-            onClick={handleToggle}
-            className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-whatsapp-primaryGreen focus:ring-offset-2 ${
-              isActive ? 'bg-whatsapp-primaryGreen' : 'bg-whatsapp-disabledGray'
-            } ${isUpdating ? 'opacity-50' : ''}`}
-            disabled={isUpdating}
+            onClick={() => setIsEditingPrompt(true)}
+            className="p-1 text-gray-400 hover:text-whatsapp-primaryGreen transition-colors"
+            title="Edit custom prompt"
           >
-            <span className="sr-only">Enable {setting.key}</span>
-            <span
-              className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
-                isActive ? 'translate-x-6' : 'translate-x-1'
-              }`}
-            />
+            <Edit className="w-4 h-4" />
           </button>
+
+          {/* Toggle Switch */}
+          <div className="relative">
+            {isUpdating && (
+              <div className="absolute inset-0 flex items-center justify-center">
+                <Loader className="w-4 h-4 text-whatsapp-primaryGreen animate-spin" />
+              </div>
+            )}
+            <button
+              id={setting.key}
+              onClick={handleToggle}
+              className={`relative inline-flex h-6 w-11 items-center rounded-full transition-colors focus:outline-none focus:ring-2 focus:ring-whatsapp-primaryGreen focus:ring-offset-2 ${
+                isActive
+                  ? 'bg-whatsapp-primaryGreen'
+                  : 'bg-whatsapp-disabledGray'
+              } ${isUpdating ? 'opacity-50' : ''}`}
+              disabled={isUpdating}
+            >
+              <span className="sr-only">Enable {setting.key}</span>
+              <span
+                className={`inline-block h-4 w-4 transform rounded-full bg-white transition-transform ${
+                  isActive ? 'translate-x-6' : 'translate-x-1'
+                }`}
+              />
+            </button>
+          </div>
         </div>
       </div>
-      <p className="text-sm text-whatsapp-disabledGray">
+      <p className="text-sm text-whatsapp-disabledGray mb-3">
         {setting.description}
       </p>
+
+      {/* Custom Prompt Section */}
+      <div className="border-t border-gray-700 pt-3">
+        <div className="flex items-center justify-between mb-2">
+          <label className="text-sm font-medium text-gray-300">
+            Custom Prompt
+          </label>
+        </div>
+
+        {isEditingPrompt ? (
+          <div className="space-y-2">
+            <textarea
+              value={customPrompt}
+              onChange={(e) => setCustomPrompt(e.target.value)}
+              placeholder="Enter custom prompt (optional)..."
+              className="w-full h-20 px-3 py-2 bg-whatsapp-gray border border-gray-600 rounded-lg text-white placeholder-gray-400 focus:outline-none focus:border-whatsapp-primaryGreen resize-none text-sm"
+            />
+            <div className="flex space-x-2">
+              <button
+                onClick={handleSaveCustomPrompt}
+                className="px-3 py-1 bg-whatsapp-primaryGreen text-white rounded text-sm hover:bg-whatsapp-primaryGreen/80 transition-colors"
+              >
+                Save
+              </button>
+              <button
+                onClick={() => {
+                  setCustomPrompt(setting.customPrompt || '');
+                  setIsEditingPrompt(false);
+                }}
+                className="px-3 py-1 bg-gray-600 text-white rounded text-sm hover:bg-gray-500 transition-colors"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="text-xs text-gray-400 bg-whatsapp-gray rounded p-2 min-h-[2.5rem]">
+            {setting.customPrompt || 'No custom prompt set'}
+          </div>
+        )}
+      </div>
     </motion.div>
   );
 }

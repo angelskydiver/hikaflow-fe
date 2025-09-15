@@ -162,14 +162,32 @@ export const useRepositoryStore = create((set, get) => ({
     return get().groupByCategory(repositorySettings);
   },
 
-  async updateRepositorySettings(id) {
-    let updatedSettings = get().repositorySettingsDB.map((data) =>
-      data.id === id ? { ...data, active: !data.active } : data
-    );
+  async updateRepositorySettings(id, customData = null) {
+    let updatedSettings = get().repositorySettingsDB.map((data) => {
+      if (data.id === id) {
+        if (customData) {
+          // Update custom data (like customPrompt)
+          return { ...data, ...customData };
+        } else {
+          // Toggle active status
+          return { ...data, active: !data.active };
+        }
+      }
+      return data;
+    });
+
     set({
+      repositorySettingsDB: updatedSettings,
       repositorySettings: get().groupByCategory(updatedSettings),
     });
-    return await UpdateRepositorySettings(id);
+
+    if (customData) {
+      // For custom data updates, we need to call a different API endpoint
+      return await UpdateRepositorySettings(id, customData);
+    } else {
+      // For toggle updates
+      return await UpdateRepositorySettings(id);
+    }
   },
 
   async createRepositorySettings(repositoryId, settings) {

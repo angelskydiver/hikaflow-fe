@@ -7,6 +7,7 @@ const Select = ({
   defaultOptions = [],
   disabled = false,
   placeholder = 'Select...',
+  value = null,
 }) => {
   const [state, setState] = useState();
   return (
@@ -73,6 +74,7 @@ const Select = ({
         cacheOptions
         loadOptions={loadOptions}
         defaultOptions={defaultOptions}
+        value={value}
         className="text-white text-[16px] font-normal"
         onChange={(choice) => handleAttendees(choice)}
         menuPortalTarget={document.body} // Ensure the menu is appended to the body

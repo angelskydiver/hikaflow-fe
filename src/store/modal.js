@@ -13,6 +13,7 @@ export const useModalStore = create((set, get) => ({
 
   duplicateCode: {},
   codeDetails: null,
+  selectedComment: null,
 
   handleRegisterRepositoryModal(value) {
     set({ showRegisterRepositoryModal: value });
@@ -48,5 +49,9 @@ export const useModalStore = create((set, get) => ({
 
   handleCodeDetailsModal(value, codeDetails = null) {
     set({ showCodeDetailsModal: value, codeDetails });
+  },
+
+  setSelectedComment(comment) {
+    set({ selectedComment: comment });
   },
 }));

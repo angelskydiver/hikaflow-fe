@@ -102,12 +102,15 @@ export const GetRepositorySettings = async (repositoryId) => {
   }
 };
 
-export const UpdateRepositorySettings = async (settingId) => {
+export const UpdateRepositorySettings = async (
+  settingId,
+  customData = null
+) => {
   try {
     let { Authorization } = UserCredentials();
     return await Put(
       `${baseUrl}/repository/updateRepositorySettings/${settingId}`,
-      null,
+      customData,
       Authorization
     );
   } catch (error) {
