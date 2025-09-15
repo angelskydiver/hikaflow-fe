@@ -79,7 +79,10 @@ const DuplicateCodeReference = ({ isOpen, onRequestClose }) => {
 
   if (!isOpen || !data) return null;
 
-  const { file, content, line, duplicateOf, type } = data;
+  const { file, content, line, duplicateOf: rawDuplicateOf, type } = data;
+
+  // Ensure duplicateOf is an array, fallback to empty array if it's not
+  const duplicateOf = Array.isArray(rawDuplicateOf) ? rawDuplicateOf : [];
 
   const copyToClipboard = (text) => {
     navigator.clipboard.writeText(text);

@@ -3,11 +3,13 @@ import {
   GitPullRequestArrow,
   Loader,
   MoveRight,
+  Sparkles,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useGamificationStore } from '../../store/gamification';
 import { useModalStore } from '../../store/modal';
+import PRAIPromptsModal from '../Modals/PRAIPromptsModal';
 import { NoRecordFound } from '../NotFound/NotFound';
 import Table from '../Table/Table';
 
@@ -27,6 +29,10 @@ const PullRequests = ({
 
   let navigate = useNavigate();
   const [localLoading, setLocalLoading] = useState(false);
+
+  // AI Prompts modal state
+  const [showPRAIPrompts, setShowPRAIPrompts] = useState(false);
+  const [selectedPullRequest, setSelectedPullRequest] = useState(null);
 
   // Track PR creation
   useEffect(() => {
@@ -48,6 +54,11 @@ const PullRequests = ({
     navigate(`/repository/report/${data.id}`);
     // setPrReport(data);
     // handlePrReportModal(true);
+  };
+
+  let handleAIPrompts = (prData) => {
+    setSelectedPullRequest(prData);
+    setShowPRAIPrompts(true);
   };
 
   const columns = [
@@ -100,6 +111,26 @@ const PullRequests = ({
             >
               Report
             </div>
+          ) : (
+            <span className="text-gray-500">-</span>
+          )}
+        </>
+      ),
+    },
+    {
+      header: 'AI Prompts',
+      accessorKey: 'aiPrompts',
+      cell: ({ row }) => (
+        <>
+          {row.original.contextualPrompt ? (
+            <button
+              onClick={() => handleAIPrompts(row.original)}
+              className="flex items-center space-x-2 px-3 py-1 bg-gradient-to-r from-purple-500/20 to-blue-500/20 text-purple-400 rounded-lg hover:from-purple-500/30 hover:to-blue-500/30 transition-all border border-purple-500/20 text-sm"
+              title="View AI Improvement Prompts"
+            >
+              <Sparkles className="h-4 w-4" />
+              <span>View Prompts</span>
+            </button>
           ) : (
             <span className="text-gray-500">-</span>
           )}
@@ -233,6 +264,13 @@ const PullRequests = ({
           </div>
         </div>
       )}
+
+      {/* PR AI Prompts Modal */}
+      <PRAIPromptsModal
+        isOpen={showPRAIPrompts}
+        onClose={() => setShowPRAIPrompts(false)}
+        pullRequest={selectedPullRequest}
+      />
     </div>
   );
 };

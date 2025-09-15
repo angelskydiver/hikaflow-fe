@@ -69,20 +69,25 @@ const DuplicatedCode = ({
     {
       header: 'Reference',
       accessorKey: 'reference',
-      cell: ({ row }) => (
-        <>
-          <div
-            onClick={() => handleShowReference(row.original)}
-            className="text-whatsapp-primaryGreen hover:underline cursor-pointer transition-colors"
-          >
-            {`Reference ${
-              row.original.duplicateOf.length
-                ? `(${row.original.duplicateOf.length})`
-                : ''
-            }`}
-          </div>
-        </>
-      ),
+      cell: ({ row }) => {
+        // Ensure duplicateOf is an array, fallback to empty array if it's not
+        const duplicateOf = Array.isArray(row.original.duplicateOf)
+          ? row.original.duplicateOf
+          : [];
+
+        return (
+          <>
+            <div
+              onClick={() => handleShowReference(row.original)}
+              className="text-whatsapp-primaryGreen hover:underline cursor-pointer transition-colors"
+            >
+              {`Reference ${
+                duplicateOf.length ? `(${duplicateOf.length})` : ''
+              }`}
+            </div>
+          </>
+        );
+      },
     },
   ];
 
@@ -133,6 +138,13 @@ const DuplicatedCode = ({
     loadData();
   }, [id]);
 
+  // Clear PR selection when component unmounts (tab navigation)
+  useEffect(() => {
+    return () => {
+      setSelectedPullRequest(null);
+    };
+  }, []);
+
   const handleComponentMound = async () => {
     await fetchRepositoryDuplicatedCode({
       repositoryId: id,
@@ -176,17 +188,28 @@ const DuplicatedCode = ({
   };
 
   const filterPullRequests = (inputValue = '') => {
+    const prOptions = pullRequests.map((data) => ({
+      label: data.prTitle,
+      value: data.prNumber,
+    }));
+
+    // Add "Clear Selection" option at the top
+    const clearOption = {
+      label: 'Clear Selection',
+      value: null,
+    };
+
     if (!inputValue.length) {
-      return pullRequests.map((data) => ({
-        label: data.prTitle,
-        value: data.prNumber,
-      }));
+      return [clearOption, ...prOptions];
     }
-    return pullRequests
+
+    const filteredOptions = pullRequests
       .filter((data) =>
         data.prTitle.toLowerCase().includes(inputValue.toLowerCase())
       )
       .map((data) => ({ label: data.prTitle, value: data.prNumber }));
+
+    return [clearOption, ...filteredOptions];
   };
 
   const loadOptions = (inputValue, callback) => {
@@ -195,11 +218,27 @@ const DuplicatedCode = ({
 
   const selectRepository = async (selectedPr) => {
     setIsLoading(true);
+
+    // Handle clear selection
+    if (selectedPr && selectedPr.value === null) {
+      setSelectedPullRequest(null);
+      await fetchRepositoryDuplicatedCode({
+        repositoryId: id,
+        ...(issueType && { category: issueType }),
+        // No prId filter when clearing selection
+        pageSize: pageSize,
+        currentPage: 1,
+      });
+      setCurrentPage(1);
+      setTimeout(() => setIsLoading(false), 300);
+      return;
+    }
+
     setSelectedPullRequest(selectedPr);
     await fetchRepositoryDuplicatedCode({
       repositoryId: id,
       ...(issueType && { category: issueType }),
-      ...(selectedPr.value && { prId: selectedPr.value }),
+      ...(selectedPr && selectedPr.value && { prId: selectedPr.value }),
       pageSize: pageSize,
       currentPage: 1,
     });
@@ -292,6 +331,7 @@ const DuplicatedCode = ({
                   defaultOptions={filterPullRequests('')}
                   loadOptions={loadOptions}
                   handleAttendees={selectRepository}
+                  value={selectedPullRequest}
                 />
               </div>
             ) : null}
