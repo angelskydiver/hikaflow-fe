@@ -330,7 +330,7 @@ const DuplicatedCode = ({
                   placeholder="Select Pull Request"
                   defaultOptions={filterPullRequests('')}
                   loadOptions={loadOptions}
-                  handleAttendees={selectRepository}
+                  onChange={selectRepository}
                   value={selectedPullRequest}
                 />
               </div>

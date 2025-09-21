@@ -191,7 +191,8 @@ const UpdateBaseRepository = ({ isOpen, onRequestClose }) => {
               }
               defaultOptions={filterBranches('')}
               loadOptions={loadBranchesOptions}
-              handleAttendees={selectBranch}
+              onChange={selectBranch}
+              value={selectedBranch}
               isDisabled={isLoading}
               customStyles={{
                 control: (provided) => ({

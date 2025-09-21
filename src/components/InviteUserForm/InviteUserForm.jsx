@@ -215,7 +215,15 @@ export function InviteUsersForm() {
                               placeholder="Select Role"
                               defaultOptions={roleOptions()}
                               loadOptions={roleOptions}
-                              handleAttendees={(selectedOption) =>
+                              value={
+                                user.role
+                                  ? {
+                                      label: getRoleLabel(user.role),
+                                      value: user.role,
+                                    }
+                                  : null
+                              }
+                              onChange={(selectedOption) =>
                                 handleRoleChange(user.id, selectedOption.value)
                               }
                               customStyles={{
