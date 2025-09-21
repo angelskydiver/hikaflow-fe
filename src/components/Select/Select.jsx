@@ -1,22 +1,20 @@
-import React, { useState } from 'react';
+import React from 'react';
 import AsyncSelect from 'react-select/async';
 
 const Select = ({
-  handleAttendees,
+  onChange,
   loadOptions,
   defaultOptions = [],
   disabled = false,
   placeholder = 'Select...',
   value = null,
 }) => {
-  const [state, setState] = useState();
   return (
     <div>
-      {/* need to work here. */}
       <AsyncSelect
         isDisabled={disabled}
-        menuPosition="fixed" // Ensure the menu is positioned absolutely in the viewport
-        menuPlacement="bottom" // Adjust if you need the menu to open above the control
+        menuPosition="fixed"
+        menuPlacement="bottom"
         minMenuHeight={300}
         theme={(theme) => ({
           ...theme,
@@ -67,7 +65,7 @@ const Select = ({
           }),
           menuPortal: (base) => ({
             ...base,
-            zIndex: 9999, // Ensure the menu appears above other content
+            zIndex: 9999,
           }),
         }}
         placeholder={placeholder}
@@ -76,8 +74,8 @@ const Select = ({
         defaultOptions={defaultOptions}
         value={value}
         className="text-white text-[16px] font-normal"
-        onChange={(choice) => handleAttendees(choice)}
-        menuPortalTarget={document.body} // Ensure the menu is appended to the body
+        onChange={onChange}
+        menuPortalTarget={document.body}
       />
     </div>
   );

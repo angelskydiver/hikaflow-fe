@@ -65,9 +65,7 @@ const Comments = ({
         currentPage: currentPage,
         ...filters,
       };
-      console.log('Frontend: Calling API with params:', params);
       await fetchRepositoryComments(params);
-      console.log('Frontend: API call completed');
       setIsLoading(false);
     },
     [id, issueType, prId, pageSize, currentPage, fetchRepositoryComments]
@@ -75,7 +73,6 @@ const Comments = ({
 
   useEffect(() => {
     const loadData = async () => {
-      console.log('Frontend: Initial load started');
       setIsLoading(true);
       await handleComponentMound();
       if (dropDown) {
@@ -96,8 +93,6 @@ const Comments = ({
           console.error('Failed to fetch PR details:', error);
         }
       }
-
-      console.log('Frontend: Initial load completed');
     };
 
     loadData();
@@ -164,11 +159,14 @@ const Comments = ({
   };
 
   const selectRepository = async (selectedPr) => {
-    console.log('Frontend: PR selected:', selectedPr);
     setIsLoading(true);
 
-    // Handle clear selection
-    if (selectedPr && selectedPr.value === null) {
+    // Handle clear selection - check for null value or clear option
+    if (
+      !selectedPr ||
+      selectedPr.value === null ||
+      selectedPr.value === undefined
+    ) {
       setSelectedPullRequest(null);
       setCurrentPage(1);
       const filters = {
@@ -176,11 +174,11 @@ const Comments = ({
         ...(searchTerm.trim() && { searchTerm: searchTerm.trim() }),
         // No prId filter when clearing selection
       };
-      console.log('Frontend: PR cleared, filters:', filters);
       await handleComponentMound(filters);
       return;
     }
 
+    // Handle valid selection
     setSelectedPullRequest(selectedPr);
     setCurrentPage(1);
     const filters = {
@@ -188,7 +186,6 @@ const Comments = ({
       ...(searchTerm.trim() && { searchTerm: searchTerm.trim() }),
       ...(selectedPr && selectedPr.value && { prId: selectedPr.value }),
     };
-    console.log('Frontend: PR selection filters:', filters);
     await handleComponentMound(filters);
   };
 
@@ -213,7 +210,6 @@ const Comments = ({
 
       // Set new timeout for API call
       const timeout = setTimeout(() => {
-        console.log('Frontend: Search timeout triggered for:', value);
         setIsLoading(true);
         const filters = {
           ...(activeTab !== 'all' && { issueType: activeTab }),
@@ -222,7 +218,6 @@ const Comments = ({
           ...(selectedPullRequest &&
             selectedPullRequest.value && { prId: selectedPullRequest.value }),
         };
-        console.log('Frontend: Search filters:', filters);
         handleComponentMound(filters);
       }, 1000); // 1 second delay
 
@@ -234,7 +229,6 @@ const Comments = ({
   // Handle tab switching
   const handleTabChange = useCallback(
     (tab) => {
-      console.log('Frontend: Tab changed to:', tab);
       setActiveTab(tab);
       setCurrentPage(1); // Reset to first page
       setIsLoading(true);
@@ -246,8 +240,6 @@ const Comments = ({
         ...(selectedPullRequest &&
           selectedPullRequest.value && { prId: selectedPullRequest.value }),
       };
-      console.log('Frontend: Tab filters:', filters);
-      console.log('Frontend: Preserving PR selection:', selectedPullRequest);
       handleComponentMound(filters);
     },
     [searchTerm, selectedPullRequest, handleComponentMound]
@@ -270,10 +262,6 @@ const Comments = ({
   ];
 
   // Debug logging
-  console.log('Frontend: Current comments:', comments);
-  console.log('Frontend: Current commentCount:', commentCount);
-  console.log('Frontend: Current activeTab:', activeTab);
-  console.log('Frontend: Current searchTerm:', searchTerm);
 
   const columns = [
     {
@@ -458,7 +446,7 @@ const Comments = ({
                   placeholder="Select Pull Request"
                   defaultOptions={filterPullRequests('')}
                   loadOptions={loadOptions}
-                  handleAttendees={selectRepository}
+                  onChange={selectRepository}
                   value={selectedPullRequest}
                 />
               </div>

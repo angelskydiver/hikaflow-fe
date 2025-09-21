@@ -49,12 +49,12 @@ export const useRepositoryStore = create((set, get) => ({
 
       set({
         repositories,
-        repositoriesMapping: repositories.find((data) => data.role == 'ADMIN')
+        repositoriesMapping: repositories.find((data) => data.role === 'ADMIN')
           ? [
               {
                 isAdmin: true,
-                label: repositories.find((data) => data.role == 'ADMIN').name,
-                value: repositories.find((data) => data.role == 'ADMIN').id,
+                label: repositories.find((data) => data.role === 'ADMIN').name,
+                value: repositories.find((data) => data.role === 'ADMIN').id,
               },
             ]
           : repositories.map((data) => ({

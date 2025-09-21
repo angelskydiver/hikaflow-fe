@@ -90,7 +90,12 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
       }
       loadRepositories();
     }
-  }, [isOpen, organizationId, fetchGithubRepositories]);
+  }, [
+    isOpen,
+    organizationId,
+    fetchGithubRepositories,
+    githubRepositories.length,
+  ]);
 
   const filterRepositories = (inputValue = '') => {
     if (!inputValue.length) {
@@ -244,7 +249,8 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
               }
               defaultOptions={filterRepositories('')}
               loadOptions={loadOptions}
-              handleAttendees={selectRepository}
+              onChange={selectRepository}
+              value={selectedRepository}
               disabled={isLoadingRepositories}
               customStyles={{
                 control: (provided) => ({
@@ -272,7 +278,8 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
               disabled={!selectedRepository || isLoading}
               defaultOptions={filterBranches('')}
               loadOptions={loadBranchesOptions}
-              handleAttendees={selectBranch}
+              onChange={selectBranch}
+              value={selectedBranch}
               customStyles={{
                 control: (provided) => ({
                   ...provided,
@@ -296,7 +303,8 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
               placeholder="Select Organization"
               defaultOptions={filterOrganizations('')}
               loadOptions={loadOrganizationOptions}
-              handleAttendees={selectOrganization}
+              onChange={selectOrganization}
+              value={selectedOrganization}
               customStyles={{
                 control: (provided) => ({
                   ...provided,
