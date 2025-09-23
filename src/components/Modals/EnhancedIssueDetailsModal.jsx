@@ -12,7 +12,7 @@ import {
   Settings,
   X,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { DisableAnalysisRule } from '../../service/feedback';
 import { useCommentStore } from '../../store/comment';
@@ -83,6 +83,25 @@ export const EnhancedIssueDetailsModal = () => {
   const [showDisableModal, setShowDisableModal] = useState(false);
   const [showIgnoreTooltip, setShowIgnoreTooltip] = useState(false);
   const [showDisableTooltip, setShowDisableTooltip] = useState(false);
+  const [hasAutoFormatted, setHasAutoFormatted] = useState(false);
+  const [isAutoFormatting, setIsAutoFormatting] = useState(false);
+  const lastProcessedCommentId = useRef(null);
+
+  const handleFormatAnalysis = useCallback(async () => {
+    try {
+      // Call the reformat method from the store
+      const updatedComment = await reformatCommentAnalysis(selectedComment.id);
+
+      // Update the modal store with the updated comment
+      useModalStore.getState().setSelectedComment(updatedComment);
+
+      // Show success message
+      setCopySuccess(true);
+      setTimeout(() => setCopySuccess(false), 2000);
+    } catch (error) {
+      console.error('Failed to format analysis:', error);
+    }
+  }, [selectedComment?.id, reformatCommentAnalysis]);
 
   useEffect(() => {
     // Add scrollbar styles when component mounts
@@ -92,7 +111,100 @@ export const EnhancedIssueDetailsModal = () => {
     return () => document.head.removeChild(style);
   }, []);
 
+  // Reset formatting state when modal closes
+  useEffect(() => {
+    if (!showCodeDetailsModal) {
+      setHasAutoFormatted(false);
+      setIsAutoFormatting(false);
+      lastProcessedCommentId.current = null;
+    }
+  }, [showCodeDetailsModal]);
+
+  // Auto-format check when modal opens
+  useEffect(() => {
+    const autoFormatIfNeeded = async () => {
+      if (
+        showCodeDetailsModal &&
+        selectedComment &&
+        selectedComment.id !== lastProcessedCommentId.current &&
+        !isAutoFormatting
+      ) {
+        const needsFormatting = checkIfNeedsFormatting(selectedComment.reason);
+        if (needsFormatting) {
+          setIsAutoFormatting(true);
+          try {
+            await handleFormatAnalysis();
+            lastProcessedCommentId.current = selectedComment.id;
+            setHasAutoFormatted(true);
+          } catch (error) {
+            console.error('Auto-format failed:', error);
+            setHasAutoFormatted(true); // Prevent retry
+          } finally {
+            setIsAutoFormatting(false);
+          }
+        } else {
+          // If no formatting needed, still mark as processed
+          lastProcessedCommentId.current = selectedComment.id;
+          setHasAutoFormatted(true);
+        }
+      }
+    };
+
+    autoFormatIfNeeded();
+  }, [
+    showCodeDetailsModal,
+    selectedComment,
+    isAutoFormatting,
+    handleFormatAnalysis,
+  ]);
+
+  const checkIfNeedsFormatting = (reason) => {
+    if (!reason) return false;
+
+    // Check if content has proper markdown structure
+    const hasProperStructure =
+      reason.includes('**Problem:**') &&
+      reason.includes('**Solution:**') &&
+      reason.includes('**Impact:**');
+
+    // If it doesn't have proper structure, it needs formatting
+    if (!hasProperStructure) {
+      return true;
+    }
+
+    // Check for escaped newlines (\\n) - this indicates malformed content
+    const hasEscapedNewlines = reason.includes('\\n');
+
+    // Check for escaped quotes and malformed code blocks
+    const hasEscapedQuotes = reason.includes('">//') || reason.includes('\\"');
+    const hasMalformedCode = reason.includes('">//');
+
+    // Only format if there are escaped characters or malformed content
+    return hasEscapedNewlines || hasEscapedQuotes || hasMalformedCode;
+  };
+
   if (!showCodeDetailsModal || !selectedComment) return null;
+
+  // Function to clean and format malformed code content
+  const cleanMalformedCode = (content) => {
+    if (!content) return content;
+
+    // Handle escaped quotes and malformed code blocks
+    let cleaned = content
+      // Fix escaped quotes in code blocks
+      .replace(/">\/\//g, '//')
+      .replace(/\\"/g, '"')
+      // Convert raw newlines to actual newlines
+      .replace(/\\n/g, '\n')
+      // Fix malformed code blocks
+      .replace(/([^`])\n([^`\n])/g, '$1\n$2')
+      // Clean up multiple consecutive newlines
+      .replace(/\n{3,}/g, '\n\n')
+      // Fix indentation issues
+      .replace(/\n(\s*)\n(\s*)/g, '\n$2');
+
+    return cleaned;
+  };
 
   const formatCodeBlock = (
     codeBlock,
@@ -118,7 +230,9 @@ export const EnhancedIssueDetailsModal = () => {
 
     // Fallback to content if codeBlock is empty or invalid
     if (fallbackContent && typeof fallbackContent === 'string') {
-      let lines = fallbackContent.split('\n');
+      // Clean malformed content first
+      const cleanedContent = cleanMalformedCode(fallbackContent);
+      let lines = cleanedContent.split('\n');
       let startLine = fallbackLine || 1;
 
       // Filter out empty lines at the start and end
@@ -172,6 +286,16 @@ export const EnhancedIssueDetailsModal = () => {
       selectedComment.content,
       selectedComment.line
     );
+
+  // Check if original and suggested code are identical
+  const areCodesIdentical = () => {
+    if (affectedLines.length === 0 || improvedLines.length === 0) return false;
+
+    const originalCode = affectedLines.join('\n').trim();
+    const suggestedCode = improvedLines.join('\n').trim();
+
+    return originalCode === suggestedCode;
+  };
 
   const getLineRange = (codeBlock, fallbackContent = '', fallbackLine = 1) => {
     // Check if codeBlock has proper structure
@@ -280,22 +404,6 @@ Please provide a fix that addresses this issue while maintaining code quality an
       // handleCodeDetailsModal(false);
     } catch (error) {
       console.error('Failed to disable flag:', error);
-    }
-  };
-
-  const handleFormatAnalysis = async () => {
-    try {
-      // Call the reformat method from the store
-      const updatedComment = await reformatCommentAnalysis(selectedComment.id);
-
-      // Update the modal store with the updated comment
-      useModalStore.getState().setSelectedComment(updatedComment);
-
-      // Show success message
-      setCopySuccess(true);
-      setTimeout(() => setCopySuccess(false), 2000);
-    } catch (error) {
-      console.error('Failed to format analysis:', error);
     }
   };
 
@@ -534,22 +642,18 @@ Please provide a fix that addresses this issue while maintaining code quality an
                     <FileText className="h-5 w-5 mr-2 text-whatsapp-primaryGreen" />
                     Analysis Details
                   </h3>
-                  <button
-                    onClick={handleFormatAnalysis}
-                    disabled={loading}
-                    className="flex items-center space-x-2 px-3 py-2 bg-blue-600/20 text-blue-400 rounded-lg hover:bg-blue-600/30 transition-all duration-200 disabled:opacity-50 border border-blue-500/20"
-                    title="Improve markdown formatting for better readability"
-                  >
-                    {loading ? (
-                      <Loader className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <FileText className="h-4 w-4" />
-                    )}
-                    <span className="text-sm">Format</span>
-                  </button>
                 </div>
                 <div className="text-gray-300 prose prose-invert max-w-none">
-                  <ReactMarkdown>{selectedComment.reason}</ReactMarkdown>
+                  {isAutoFormatting ? (
+                    <div className="flex items-center justify-center py-8">
+                      <Loader className="h-6 w-6 animate-spin text-whatsapp-primaryGreen mr-3" />
+                      <span className="text-whatsapp-primaryGreen">
+                        Loading analysis...
+                      </span>
+                    </div>
+                  ) : (
+                    <ReactMarkdown>{selectedComment.reason}</ReactMarkdown>
+                  )}
                 </div>
               </div>
 
@@ -559,7 +663,9 @@ Please provide a fix that addresses this issue while maintaining code quality an
                   <div className="flex items-center justify-between mb-4">
                     <h3 className="text-lg font-semibold text-white flex items-center">
                       <Code className="h-5 w-5 mr-2 text-whatsapp-primaryGreen" />
-                      Code Comparison
+                      {areCodesIdentical()
+                        ? 'Code Analysis'
+                        : 'Code Comparison'}
                     </h3>
                     <div className="flex space-x-2">
                       {affectedLines.length > 0 && (
@@ -570,10 +676,10 @@ Please provide a fix that addresses this issue while maintaining code quality an
                           className="flex items-center space-x-1 px-2 py-1 text-red-400 hover:bg-red-400/10 rounded-lg transition-colors text-sm"
                         >
                           <Copy className="h-3 w-3" />
-                          <span>Copy Original</span>
+                          <span>Copy Code</span>
                         </button>
                       )}
-                      {improvedLines.length > 0 && (
+                      {improvedLines.length > 0 && !areCodesIdentical() && (
                         <button
                           onClick={() =>
                             copyToClipboard(improvedLines.join('\n'))
@@ -586,15 +692,21 @@ Please provide a fix that addresses this issue while maintaining code quality an
                       )}
                     </div>
                   </div>
-                  {/* Side-by-side diff view */}
-                  <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                  {/* Side-by-side diff view or single code view */}
+                  <div
+                    className={
+                      areCodesIdentical()
+                        ? 'grid grid-cols-1'
+                        : 'grid grid-cols-1 lg:grid-cols-2 gap-4'
+                    }
+                  >
                     {/* Original Code */}
                     {affectedLines.length > 0 && (
                       <div className="space-y-2">
                         <div className="flex items-center space-x-2 scrollbar">
                           <div className="w-3 h-3 bg-red-500 rounded-full"></div>
                           <span className="text-sm font-medium text-red-400">
-                            Original Code
+                            {areCodesIdentical() ? 'Code' : 'Original Code'}
                           </span>
                           <span className="text-xs text-gray-500">
                             (
@@ -614,7 +726,7 @@ Please provide a fix that addresses this issue while maintaining code quality an
                                   {affectedStartLine + index}
                                 </span>
                                 <span className="text-red-300 text-left bg-red-500/10 px-1 rounded">
-                                  {line}
+                                  {cleanMalformedCode(line)}
                                 </span>
                               </div>
                             ))}
@@ -623,8 +735,8 @@ Please provide a fix that addresses this issue while maintaining code quality an
                       </div>
                     )}
 
-                    {/* Improved Code */}
-                    {improvedLines.length > 0 && (
+                    {/* Improved Code - only show if different from original */}
+                    {improvedLines.length > 0 && !areCodesIdentical() && (
                       <div className="space-y-2">
                         <div className="flex items-center space-x-2">
                           <div className="w-3 h-3 bg-green-500 rounded-full"></div>
@@ -649,7 +761,7 @@ Please provide a fix that addresses this issue while maintaining code quality an
                                   {improvedStartLine + index}
                                 </span>
                                 <span className="text-green-300 text-left bg-green-500/10 rounded">
-                                  {line}
+                                  {cleanMalformedCode(line)}
                                 </span>
                               </div>
                             ))}
