@@ -16,7 +16,7 @@ export const useAuthStore = create((set, get) => ({
       return await Signup(payload);
     } catch (error) {
       console.log(error);
-      // throw error;
+      throw error; // Re-throw the error so the component can handle it
     }
   },
 
