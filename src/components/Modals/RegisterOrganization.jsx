@@ -122,6 +122,13 @@ const RegisterOrganizationModal = ({ isOpen, onRequestClose }) => {
       // Complete progress
       setProgress(100);
 
+      // Dispatch event to notify other components about organization creation
+      window.dispatchEvent(
+        new CustomEvent('organizationCreated', {
+          detail: { organizationName: organization },
+        })
+      );
+
       // Short delay before closing to show completion
       setTimeout(() => {
         setIsLoading(false);
