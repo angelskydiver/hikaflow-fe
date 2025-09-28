@@ -171,10 +171,10 @@ const Register = () => {
       navigate('/auth/verifyAccount');
     } catch (error) {
       console.error('Registration error:', error);
-      setFormError(
-        error?.response?.data?.message ||
-          'Registration failed. Please try again.'
-      );
+      // setFormError(
+      //   error?.response?.data?.message ||
+      //     'Registration failed. Please try again.'
+      // );
     } finally {
       setLoading(false);
     }

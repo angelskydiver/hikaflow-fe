@@ -1,4 +1,4 @@
-import { createBrowserRouter } from 'react-router-dom';
+import { createBrowserRouter, Navigate } from 'react-router-dom';
 import CollaboratorProfile from '../components/Collaborators/CollaboratorProfile';
 import { InviteUsersForm } from '../components/InviteUserForm/InviteUserForm';
 import Issues from '../components/Issues/Issues';
@@ -114,5 +114,9 @@ export const router = createBrowserRouter([
         element: <PaymentPage />,
       },
     ],
+  },
+  {
+    path: '*',
+    element: <Navigate to="/" replace />,
   },
 ]);

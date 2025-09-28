@@ -17,9 +17,19 @@ export const useOrganizationStore = create((set, get) => ({
 
   createOrganization: async (payload) => {
     try {
-      return await CreateOrganization(payload);
+      const result = await CreateOrganization(payload);
+
+      // Dispatch event to notify components about organization creation
+      window.dispatchEvent(
+        new CustomEvent('organizationCreated', {
+          detail: { organizationName: payload.name },
+        })
+      );
+
+      return result;
     } catch (error) {
       console.log(error);
+      throw error;
     }
   },
 

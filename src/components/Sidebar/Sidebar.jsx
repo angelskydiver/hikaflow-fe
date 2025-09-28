@@ -23,7 +23,7 @@ import TodoModal from '../TodoButton/TodoModal';
 
 const Sidebar = () => {
   const { repositories, accountRepositories } = useRepositoryStore();
-  const { isAdmin, role } = useOrganizationStore();
+  const { isAdmin, role, isOrganizationExist } = useOrganizationStore();
   const { logout } = useAuthStore();
   const { user } = useUserStore();
   const { handleRegisterRepositoryModal } = useModalStore();
@@ -44,6 +44,19 @@ const Sidebar = () => {
       checkClaimedDiscounts();
     }
   }, [role]);
+
+  // Check organization existence on component mount and when role changes
+  useEffect(() => {
+    const checkOrganizationExistence = async () => {
+      try {
+        await useOrganizationStore.getState().organizationExist();
+      } catch (error) {
+        console.error('Error checking organization existence:', error);
+      }
+    };
+
+    checkOrganizationExistence();
+  }, []);
 
   useEffect(() => {
     function handleClickOutside(event) {
@@ -85,6 +98,33 @@ const Sidebar = () => {
 
     handleTodoModalHidden();
   }, [localStorage.getItem('isTodoModalHidden')]);
+
+  // Listen for organization creation events to update UI dynamically
+  useEffect(() => {
+    const handleOrganizationUpdate = () => {
+      // Re-check organization existence when organization is created/updated
+      useOrganizationStore.getState().organizationExist();
+      // Also refresh repositories to ensure UI is up to date
+      fetchAccountRepositories();
+    };
+
+    // Listen for custom events that indicate organization changes
+    window.addEventListener('organizationCreated', handleOrganizationUpdate);
+    window.addEventListener('organizationUpdated', handleOrganizationUpdate);
+    window.addEventListener('repositoryAdded', handleOrganizationUpdate);
+
+    return () => {
+      window.removeEventListener(
+        'organizationCreated',
+        handleOrganizationUpdate
+      );
+      window.removeEventListener(
+        'organizationUpdated',
+        handleOrganizationUpdate
+      );
+      window.removeEventListener('repositoryAdded', handleOrganizationUpdate);
+    };
+  }, []);
 
   const fetchAccountRepositories = async () => {
     try {
@@ -150,7 +190,7 @@ const Sidebar = () => {
       <div className="px-4 py-2.5 border-b border-gray-800">
         <div className="flex items-center justify-between">
           <h2 className="text-[15px] font-medium text-gray-300">Projects</h2>
-          {role !== 'MEMBER' && (
+          {role !== 'MEMBER' && isOrganizationExist && (
             <button
               onClick={() => handleRegisterRepositoryModal(true)}
               className="p-1.5 rounded-md text-whatsapp-primaryGreen hover:bg-whatsapp-inputField transition-colors duration-200"

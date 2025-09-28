@@ -6,6 +6,7 @@ export const Signup = async (payload) => {
     return await Post(`${baseUrl}/users/register`, payload);
   } catch (error) {
     console.log(error);
+    throw error; // Re-throw the error so the frontend can handle it
   }
 };
 

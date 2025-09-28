@@ -196,6 +196,13 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
       await registerRepository(payload);
       await accountRepositories();
 
+      // Dispatch event to notify components about repository addition
+      window.dispatchEvent(
+        new CustomEvent('repositoryAdded', {
+          detail: { repositoryName: selectedRepository.name },
+        })
+      );
+
       // Refresh task progress after successful repository connection
       try {
         await RefreshTaskProgress();
