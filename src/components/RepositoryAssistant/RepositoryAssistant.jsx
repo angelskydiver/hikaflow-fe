@@ -607,7 +607,7 @@ function ProjectQA() {
           // Split large chunks into smaller pieces for smoother streaming
           const chunk = progressData.chunk || '';
           const accumulatedText = progressData.accumulatedText || '';
-          
+
           // If chunk is too large, split it into smaller pieces
           if (chunk.length > 50) {
             const words = chunk.split(' ');
@@ -619,8 +619,9 @@ function ProjectQA() {
                   prev
                     ? {
                         ...prev,
-                        answer: { 
-                          response: (prev.answer.response || '') + smallChunk + ' '
+                        answer: {
+                          response:
+                            (prev.answer.response || '') + smallChunk + ' ',
                         },
                       }
                     : null
@@ -633,8 +634,8 @@ function ProjectQA() {
               prev
                 ? {
                     ...prev,
-                    answer: { 
-                      response: (prev.answer.response || '') + chunk
+                    answer: {
+                      response: (prev.answer.response || '') + chunk,
                     },
                   }
                 : null
@@ -663,11 +664,14 @@ function ProjectQA() {
             prev
               ? {
                   ...prev,
-                  analysisSteps: [...(prev.analysisSteps || []), {
-                    ...progressData,
-                    id: Date.now() + Math.random(),
-                    completed: true,
-                  }],
+                  analysisSteps: [
+                    ...(prev.analysisSteps || []),
+                    {
+                      ...progressData,
+                      id: Date.now() + Math.random(),
+                      completed: true,
+                    },
+                  ],
                 }
               : null
           );
@@ -835,7 +839,7 @@ function ProjectQA() {
           // Split large chunks into smaller pieces for smoother streaming
           const chunk = progressData.chunk || '';
           const accumulatedText = progressData.accumulatedText || '';
-          
+
           // If chunk is too large, split it into smaller pieces
           if (chunk.length > 50) {
             const words = chunk.split(' ');
@@ -847,8 +851,9 @@ function ProjectQA() {
                   prev
                     ? {
                         ...prev,
-                        answer: { 
-                          response: (prev.answer.response || '') + smallChunk + ' '
+                        answer: {
+                          response:
+                            (prev.answer.response || '') + smallChunk + ' ',
                         },
                       }
                     : null
@@ -861,19 +866,19 @@ function ProjectQA() {
               prev
                 ? {
                     ...prev,
-                    answer: { 
-                      response: (prev.answer.response || '') + chunk
+                    answer: {
+                      response: (prev.answer.response || '') + chunk,
                     },
                   }
                 : null
             );
           }
-          
+
           // Auto-scroll to show new content
           setTimeout(() => {
             scrollToLatest();
           }, 100);
-          
+
           return;
         }
 
@@ -1499,7 +1504,7 @@ function ProjectQA() {
 
           {/* Drawer with enhanced styling */}
           <AnimatePresence>
-            {(isDrawerOpen) && (currentThread || processingQuestion) && (
+            {isDrawerOpen && (currentThread || processingQuestion) && (
               <>
                 <motion.div
                   initial={{ opacity: 0, x: 20 }}
@@ -1512,24 +1517,36 @@ function ProjectQA() {
                       <button
                         onClick={() => setIsDrawerOpen(false)}
                         className={`p-2 rounded-full transition-colors group ${
-                          isStreaming && !processingQuestion 
-                            ? 'opacity-50 cursor-not-allowed' 
+                          isStreaming && !processingQuestion
+                            ? 'opacity-50 cursor-not-allowed'
                             : 'hover:bg-whatsapp-gray/20'
                         }`}
                         // disabled={isStreaming && !processingQuestion}
-                        title={isStreaming && !processingQuestion ? 'Processing in progress...' : 'Close'}
+                        title={
+                          isStreaming && !processingQuestion
+                            ? 'Processing in progress...'
+                            : 'Close'
+                        }
                       >
-                        <X className={`h-5 w-5 text-white transition-transform duration-300 ${
-                          isStreaming && !processingQuestion ? '' : 'group-hover:rotate-90'
-                        }`} />
+                        <X
+                          className={`h-5 w-5 text-white transition-transform duration-300 ${
+                            isStreaming && !processingQuestion
+                              ? ''
+                              : 'group-hover:rotate-90'
+                          }`}
+                        />
                       </button>
                       <h3 className="font-medium truncate flex-1 mx-3 text-white">
-                        {currentThread?.title || processingQuestion?.question || 'Processing Question'}
+                        {currentThread?.title ||
+                          processingQuestion?.question ||
+                          'Processing Question'}
                       </h3>
                       {isStreaming && (
                         <div className="flex items-center gap-2">
                           <div className="w-2 h-2 bg-whatsapp-primaryGreen rounded-full animate-pulse"></div>
-                          <span className="text-xs text-whatsapp-primaryGreen">Processing</span>
+                          <span className="text-xs text-whatsapp-primaryGreen">
+                            Processing
+                          </span>
                         </div>
                       )}
                     </div>
@@ -1991,7 +2008,7 @@ function ProjectQA() {
               </>
             )}
           </AnimatePresence>
-          
+
           {/* Floating button to reopen sidebar when closed */}
           {!isDrawerOpen && (currentThread || processingQuestion) && (
             <motion.button
