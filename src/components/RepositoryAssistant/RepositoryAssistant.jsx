@@ -690,13 +690,11 @@ function ProjectQA() {
               : null
           );
 
-          // Don't clear state here, let the main completion flow handle it
-          setTimeout(() => {
-            setIsStreaming(false);
-            setStreamingProgress(null);
-            // Auto-collapse thinking after completion
-            setIsThinkingCollapsed(true);
-          }, 2000);
+          // Clear streaming state immediately
+          setIsStreaming(false);
+          setStreamingProgress(null);
+          // Auto-collapse thinking after completion
+          setIsThinkingCollapsed(true);
         }
       };
 
@@ -742,6 +740,10 @@ function ProjectQA() {
 
           // Clear processing question once thread is loaded
           setProcessingQuestion(null);
+
+          // Ensure streaming state is cleared
+          setIsStreaming(false);
+          setStreamingProgress(null);
 
           // Refresh task progress when a new thread is created (first question)
           try {
@@ -921,10 +923,9 @@ function ProjectQA() {
               : null
           );
 
-          setTimeout(() => {
-            setIsStreaming(false);
-            setStreamingProgress(null);
-          }, 500);
+          // Clear streaming state immediately
+          setIsStreaming(false);
+          setStreamingProgress(null);
         }
       };
 
@@ -951,6 +952,10 @@ function ProjectQA() {
             : null
         );
 
+        // Ensure streaming state is cleared
+        setIsStreaming(false);
+        setStreamingProgress(null);
+
         // Store analysis steps for the new question with the response
         if (currentThread.id && processingSteps.length > 0) {
           const finalSteps = [
@@ -970,7 +975,7 @@ function ProjectQA() {
           );
         }
 
-        // Show completed response for a few seconds, then refresh
+        // Immediately refresh thread details to show the completed question
         setTimeout(async () => {
           setProcessingQuestion(null);
           setProcessingSteps([]);
@@ -979,7 +984,7 @@ function ProjectQA() {
           setTimeout(() => {
             scrollToLatest();
           }, 300);
-        }, 3000);
+        }, 1000);
       } else {
         // If no response, refresh immediately
         setTimeout(async () => {

@@ -74,9 +74,9 @@ export const AskQuestionStream = (repositoryId, payload, onProgress) => {
     // Set a timeout to prevent hanging
     const timeout = setTimeout(() => {
       reject(
-        new Error('Stream timeout: No response received within 2 minutes')
+        new Error('Stream timeout: No response received within 5 minutes')
       );
-    }, 120000); // 2 minutes timeout
+    }, 300000); // 5 minutes timeout
 
     const cleanup = () => {
       clearTimeout(timeout);
