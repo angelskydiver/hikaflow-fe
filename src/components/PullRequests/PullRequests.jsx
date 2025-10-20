@@ -23,8 +23,7 @@ const PullRequests = ({
   handlePreviousPage = () => {},
   isLoading = false,
 }) => {
-  let { setPrSummary, handlePrSummaryModal, handlePrReportModal, setPrReport } =
-    useModalStore();
+  let { setPrSummary, handlePrSummaryModal } = useModalStore();
   const { incrementPRCount } = useGamificationStore();
 
   let navigate = useNavigate();
@@ -42,7 +41,7 @@ const PullRequests = ({
         incrementPRCount();
       });
     }
-  }, [data]);
+  }, [data, incrementPRCount]);
 
   let handlePRSummary = (data) => {
     setPrSummary(data);
@@ -52,8 +51,6 @@ const PullRequests = ({
   let handlePRReport = (data) => {
     setLocalLoading(true);
     navigate(`/repository/report/${data.id}`);
-    // setPrReport(data);
-    // handlePrReportModal(true);
   };
 
   let handleAIPrompts = (prData) => {
@@ -125,10 +122,10 @@ const PullRequests = ({
           {row.original.contextualPrompt ? (
             <button
               onClick={() => handleAIPrompts(row.original)}
-              className="flex items-center space-x-2 px-3 py-1 bg-gradient-to-r from-purple-500/20 to-blue-500/20 text-purple-400 rounded-lg hover:from-purple-500/30 hover:to-blue-500/30 transition-all border border-purple-500/20 text-sm"
+              className="flex items-center space-x-2 px-3 py-1 bg-gradient-to-r from-green-500/30 to-black-800/20 text-whatsapp-primaryGreen rounded-lg hover:from-green-500/30 hover:to-black-800/30 transition-all border border-green-500/20 text-sm"
               title="View AI Improvement Prompts"
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-4 w-4 text-whatsapp-primaryGreen animate-pulse" />
               <span>View Prompts</span>
             </button>
           ) : (
@@ -229,9 +226,6 @@ const PullRequests = ({
                 </p>
               </div>
             </div>
-            {/* <div className="bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-gray px-3 py-1 rounded-full text-xs sm:text-sm text-white border border-whatsapp-secondaryGreen/30 shadow-sm">
-              Find potential code breakages before they happen
-            </div> */}
           </div>
           <div className="mb-[50px]">
             <Table
