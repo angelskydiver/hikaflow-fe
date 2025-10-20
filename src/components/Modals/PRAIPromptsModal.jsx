@@ -4,10 +4,16 @@ import React, { useState } from 'react';
 const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
   const [toastMessage, setToastMessage] = useState('');
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    setToastMessage('Copied to clipboard!');
-    setTimeout(() => setToastMessage(''), 3000);
+  const copyToClipboard = async (text) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setToastMessage('Copied to clipboard!');
+      setTimeout(() => setToastMessage(''), 3000);
+    } catch (error) {
+      console.error('Failed to copy to clipboard:', error);
+      setToastMessage('Failed to copy. Please try again.');
+      setTimeout(() => setToastMessage(''), 3000);
+    }
   };
 
   if (!isOpen || !pullRequest) return null;
@@ -117,25 +123,6 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
                   </div>
                 </div>
               </div>
-
-              {/* PR Summary */}
-              {/* {pullRequest.summary && (
-                <div className="space-y-3">
-                  <label className="text-lg font-medium text-gray-300 flex items-center">
-                    <Info className="h-5 w-5 mr-2" />
-                    PR Analysis Summary
-                  </label>
-                  <div className="bg-whatsapp-gray/50 rounded-lg p-4 border border-gray-600/20">
-                    <div className="text-sm text-gray-300 prose prose-invert max-w-none">
-                      <div
-                        dangerouslySetInnerHTML={{
-                          __html: pullRequest.summary.replace(/\n/g, '<br>'),
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              )} */}
             </div>
           </div>
         </div>

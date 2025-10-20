@@ -225,6 +225,7 @@ export const AskQuestionStream = (repositoryId, payload, onProgress) => {
               }
             } catch (streamError) {
               console.error('Stream processing error:', streamError);
+              if (reader) reader.close().catch(console.error);
               cleanup();
               reject(streamError);
             }
@@ -298,6 +299,7 @@ export const FetchSavedQuestion = (repositoryId) => {
     );
   } catch (error) {
     console.log(error.message);
+    throw error;
   }
 };
 
@@ -311,6 +313,7 @@ export const SavedAssistedQuestion = (repositoryId) => {
     );
   } catch (error) {
     console.log(error.message);
+    throw error;
   }
 };
 

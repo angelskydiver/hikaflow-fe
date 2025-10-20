@@ -23,8 +23,7 @@ const PullRequests = ({
   handlePreviousPage = () => {},
   isLoading = false,
 }) => {
-  let { setPrSummary, handlePrSummaryModal, handlePrReportModal, setPrReport } =
-    useModalStore();
+  let { setPrSummary, handlePrSummaryModal } = useModalStore();
   const { incrementPRCount } = useGamificationStore();
 
   let navigate = useNavigate();
@@ -42,7 +41,7 @@ const PullRequests = ({
         incrementPRCount();
       });
     }
-  }, [data]);
+  }, [data, incrementPRCount]);
 
   let handlePRSummary = (data) => {
     setPrSummary(data);
@@ -52,8 +51,6 @@ const PullRequests = ({
   let handlePRReport = (data) => {
     setLocalLoading(true);
     navigate(`/repository/report/${data.id}`);
-    // setPrReport(data);
-    // handlePrReportModal(true);
   };
 
   let handleAIPrompts = (prData) => {
@@ -229,9 +226,6 @@ const PullRequests = ({
                 </p>
               </div>
             </div>
-            {/* <div className="bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-gray px-3 py-1 rounded-full text-xs sm:text-sm text-white border border-whatsapp-secondaryGreen/30 shadow-sm">
-              Find potential code breakages before they happen
-            </div> */}
           </div>
           <div className="mb-[50px]">
             <Table
