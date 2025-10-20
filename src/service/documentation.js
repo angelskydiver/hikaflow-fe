@@ -94,6 +94,8 @@ export const AskQuestionStream = (repositoryId, payload, onProgress) => {
           Accept: 'text/event-stream',
         },
         body: JSON.stringify(payload),
+        // Add timeout and keep-alive settings
+        signal: AbortSignal.timeout(600000), // 10 minutes timeout
       })
         .then((response) => {
           if (!response.ok) {

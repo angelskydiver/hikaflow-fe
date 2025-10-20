@@ -1,4 +1,4 @@
-import { Bot, Check, Code, Copy, Info, Sparkles, X } from 'lucide-react';
+import { Bot, Copy, Info, Sparkles, X } from 'lucide-react';
 import React, { useState } from 'react';
 
 const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
@@ -19,8 +19,8 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
           {/* Header */}
           <div className="flex items-center justify-between p-6 border-b border-gray-700/50">
             <div className="flex items-center space-x-3">
-              <div className="p-2 bg-gradient-to-r from-purple-500/20 to-blue-500/20 rounded-lg">
-                <Sparkles className="h-6 w-6 text-purple-400" />
+              <div className="p-2 bg-gradient-to-r from-green-500/30 to-black-800/20 rounded-lg">
+                <Sparkles className="h-6 w-6 text-whatsapp-primaryGreen animate-pulse" />
               </div>
               <div>
                 <h2 className="text-xl font-semibold text-white">
@@ -40,13 +40,13 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
           </div>
 
           {/* Content */}
-          <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
+          <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)] scrollbar">
             <div className="space-y-6">
               {/* Contextual Prompt */}
               {pullRequest.contextualPrompt && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <label className="text-lg font-medium text-purple-400 flex items-center">
+                    <label className="text-lg font-medium text-green-400 flex items-center">
                       <Bot className="h-5 w-5 mr-2" />
                       Comprehensive PR Improvement Prompt
                     </label>
@@ -54,68 +54,32 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
                       onClick={() =>
                         copyToClipboard(pullRequest.contextualPrompt)
                       }
-                      className="flex items-center space-x-2 px-3 py-2 text-purple-400 hover:bg-purple-400/10 rounded-lg transition-colors text-sm border border-purple-400/20"
+                      className="flex items-center space-x-2 px-3 py-2 text-whatsapp-primaryGreen hover:bg-whatsapp-primaryGreen/10 rounded-lg transition-colors text-sm border border-whatsapp-primaryGreen/20"
                     >
                       <Copy className="h-4 w-4" />
                       <span>Copy Prompt</span>
                     </button>
                   </div>
-                  <div className="bg-whatsapp-gray/50 rounded-lg p-4 border border-purple-500/20">
+                  <div className="bg-whatsapp-gray/50 rounded-lg p-4 border border-whatsapp-primaryGreen/20">
                     <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono">
-                      {pullRequest.contextualPrompt}
-                    </pre>
-                  </div>
-                </div>
-              )}
-
-              {/* Expected Solution */}
-              {pullRequest.expectedSolution && (
-                <div className="space-y-3">
-                  <label className="text-lg font-medium text-blue-400 flex items-center">
-                    <Check className="h-5 w-5 mr-2" />
-                    Expected AI Response
-                  </label>
-                  <div className="bg-whatsapp-gray/50 rounded-lg p-4 border border-blue-500/20">
-                    <p className="text-sm text-gray-300">
-                      {pullRequest.expectedSolution}
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* Copy-Paste Code */}
-              {pullRequest.copyPasteCode && (
-                <div className="space-y-3">
-                  <div className="flex items-center justify-between">
-                    <label className="text-lg font-medium text-green-400 flex items-center">
-                      <Code className="h-5 w-5 mr-2" />
-                      Ready-to-Use Code
-                    </label>
-                    <button
-                      onClick={() => copyToClipboard(pullRequest.copyPasteCode)}
-                      className="flex items-center space-x-2 px-3 py-2 text-green-400 hover:bg-green-400/10 rounded-lg transition-colors text-sm border border-green-400/20"
-                    >
-                      <Copy className="h-4 w-4" />
-                      <span>Copy Code</span>
-                    </button>
-                  </div>
-                  <div className="bg-whatsapp-gray/50 rounded-lg p-4 border border-green-500/20 overflow-x-auto">
-                    <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono">
-                      {pullRequest.copyPasteCode}
+                      {pullRequest.contextualPrompt.slice(0, 300)}
+                      {pullRequest.contextualPrompt.length > 300 && (
+                        <span>...</span>
+                      )}
                     </pre>
                   </div>
                 </div>
               )}
 
               {/* Usage Instructions */}
-              <div className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-lg p-6 border border-blue-500/20">
-                <h4 className="text-lg font-medium text-blue-400 mb-4 flex items-center">
+              <div className="bg-gradient-to-r from-green-500/10 to-black-800/10 rounded-lg p-6 border border-green-500/20">
+                <h4 className="text-lg font-medium text-whatsapp-primaryGreen mb-4 flex items-center">
                   <Info className="h-5 w-5 mr-2" />
                   How to Use These Prompts
                 </h4>
                 <div className="text-sm text-gray-300 space-y-3">
                   <div className="flex items-start space-x-3">
-                    <span className="flex-shrink-0 w-6 h-6 bg-blue-500/20 text-blue-400 rounded-full flex items-center justify-center text-xs font-medium">
+                    <span className="flex-shrink-0 w-6 h-6 bg-green-500/20 text-whatsapp-primaryGreen rounded-full flex items-center justify-center text-xs font-medium">
                       1
                     </span>
                     <p>
@@ -125,7 +89,7 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
                     </p>
                   </div>
                   <div className="flex items-start space-x-3">
-                    <span className="flex-shrink-0 w-6 h-6 bg-blue-500/20 text-blue-400 rounded-full flex items-center justify-center text-xs font-medium">
+                    <span className="flex-shrink-0 w-6 h-6 bg-green-500/20 text-whatsapp-primaryGreen rounded-full flex items-center justify-center text-xs font-medium">
                       2
                     </span>
                     <p>
@@ -134,7 +98,7 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
                     </p>
                   </div>
                   <div className="flex items-start space-x-3">
-                    <span className="flex-shrink-0 w-6 h-6 bg-blue-500/20 text-blue-400 rounded-full flex items-center justify-center text-xs font-medium">
+                    <span className="flex-shrink-0 w-6 h-6 bg-green-500/20 text-whatsapp-primaryGreen rounded-full flex items-center justify-center text-xs font-medium">
                       3
                     </span>
                     <p>
@@ -143,7 +107,7 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
                     </p>
                   </div>
                   <div className="flex items-start space-x-3">
-                    <span className="flex-shrink-0 w-6 h-6 bg-blue-500/20 text-blue-400 rounded-full flex items-center justify-center text-xs font-medium">
+                    <span className="flex-shrink-0 w-6 h-6 bg-green-500/20 text-whatsapp-primaryGreen rounded-full flex items-center justify-center text-xs font-medium">
                       4
                     </span>
                     <p>
