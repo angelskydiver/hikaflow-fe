@@ -220,7 +220,7 @@ const CollaboratorTable = ({ compact = false }) => {
       {compact && collaborators.length > 5 && (
         <div className="mt-4 text-right">
           <button
-            onClick={() => navigate('/collaborators')}
+            onClick={() => navigate('/settings?tab=collaborators')}
             className="inline-flex items-center gap-2 text-whatsapp-primaryGreen hover:text-whatsapp-primaryGreen/80 text-sm font-medium transition-colors"
           >
             View All Collaborators

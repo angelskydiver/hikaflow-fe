@@ -22,7 +22,7 @@ const RepositoryHeader = (props) => {
         {isAdmin ? (
           <Button
             onClick={() => handleUpdateBaseRepositoryModal(true)}
-            text={'Change base branch'}
+            text={'Edit Repository'}
             buttonClasses={'p-3 text-[12px] text-white rounded-md'}
           />
         ) : null}

@@ -4,9 +4,14 @@ import PropTypes from 'prop-types';
 import React, { useEffect, useState } from 'react';
 import ReactModal from 'react-modal';
 import { GitProvider } from '../../config/constants/gitProviders';
+import {
+  linkTeamRepository,
+  listTeamsByOrganization,
+} from '../../service/team';
 import { RefreshTaskProgress } from '../../service/user';
 import { useOrganizationStore } from '../../store/organization';
 import { useRepositoryStore } from '../../store/repository';
+import { useUserStore } from '../../store/user';
 import Button from '../Button/Button';
 import { Select } from '../Select/Select';
 
@@ -59,6 +64,7 @@ const customMobileStyles = {
 
 const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
   const { organizationId } = useOrganizationStore();
+  const { account } = useUserStore();
   let {
     repositoriesMapping,
     gitHubRepositoryBranches,
@@ -74,6 +80,8 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
   const [selectedOrganization, setSelectedOrganization] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingRepositories, setIsLoadingRepositories] = useState(false);
+  const [teams, setTeams] = useState([]);
+  const [selectedTeam, setSelectedTeam] = useState(null);
 
   useEffect(() => {
     if (isOpen) {
@@ -85,10 +93,25 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
           setIsLoadingRepositories(false);
         }
       };
-      if (githubRepositories.length) {
-        return;
+      if (githubRepositories.length === 0) {
+        loadRepositories();
       }
-      loadRepositories();
+
+      // Always refetch teams every time modal opens
+      (async () => {
+        try {
+          const t = await listTeamsByOrganization(organizationId);
+          // Handle response - can be object { teams, organizationRoles } or array (legacy)
+          const teamsArray = Array.isArray(t) ? t : t?.teams || [];
+          setTeams(teamsArray.map((tm) => ({ label: tm.name, value: tm.id })));
+        } catch (error) {
+          console.error('Failed to load teams:', error);
+          setTeams([]);
+        }
+      })();
+    } else {
+      // Reset state when modal closes
+      setSelectedTeam(null);
     }
   }, [
     isOpen,
@@ -161,6 +184,16 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
     setSelectedOrganization(selectedRepo);
   };
 
+  const filterTeams = (inputValue = '') => {
+    if (!inputValue.length) return teams;
+    return teams.filter((d) =>
+      d.label.toLowerCase().includes(inputValue.toLowerCase())
+    );
+  };
+  const loadTeamOptions = (inputValue, callback) =>
+    callback(filterTeams(inputValue));
+  const selectTeam = async (option) => setSelectedTeam(option);
+
   function getScreenWidth() {
     return (
       window.innerWidth ||
@@ -193,7 +226,23 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
         owner: selectedRepository.owner,
       };
 
-      await registerRepository(payload);
+      const newRepo = await registerRepository(payload);
+      // Optionally link team access - use the newly created repository ID
+      if (selectedTeam?.value && account?.id && newRepo) {
+        // The backend returns the repository object with 'id' field
+        const repositoryId = newRepo.id || newRepo.repositoryId;
+        if (repositoryId) {
+          try {
+            await linkTeamRepository(selectedTeam.value, {
+              repositoryId: repositoryId,
+              requestedByAccountId: account.id,
+            });
+          } catch (teamError) {
+            console.error('Failed to link team:', teamError);
+            // Don't fail the whole operation if team linking fails
+          }
+        }
+      }
       await accountRepositories();
 
       // Dispatch event to notify components about repository addition
@@ -240,6 +289,28 @@ const RegisterRepositoryModal = ({ isOpen, onRequestClose }) => {
             <Github className="h-5 w-5 text-whatsapp-primaryGreen" />
           </div>
           <h2 className="text-2xl text-white font-bold">Connect Repository</h2>
+        </div>
+
+        <div className="space-y-2">
+          <label className="text-gray-300 text-sm flex items-center gap-2">
+            Team (optional)
+          </label>
+          <Select
+            placeholder="Select Team (optional)"
+            defaultOptions={filterTeams('')}
+            loadOptions={loadTeamOptions}
+            onChange={selectTeam}
+            value={selectedTeam}
+            customStyles={{
+              control: (provided) => ({
+                ...provided,
+                backgroundColor: '#192229',
+                borderColor: '#2D3748',
+                boxShadow: 'none',
+                '&:hover': { borderColor: '#00A884' },
+              }),
+            }}
+          />
         </div>
 
         <div className="flex gap-y-4 flex-col">

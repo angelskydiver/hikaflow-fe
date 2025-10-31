@@ -1,9 +1,7 @@
 import { createBrowserRouter, Navigate } from 'react-router-dom';
 import CollaboratorProfile from '../components/Collaborators/CollaboratorProfile';
-import { InviteUsersForm } from '../components/InviteUserForm/InviteUserForm';
 import Issues from '../components/Issues/Issues';
 import { Auth } from '../pages/Auth/Auth';
-import { Collaborators } from '../pages/Collaborators/Collaborators';
 import { GitConnect } from '../pages/ConnectRepository/ConnectRepository';
 import { Dashboard } from '../pages/Dashboard/Dashboard';
 import { DashboardLayout } from '../pages/DashboardLayout/DashboardLayout';
@@ -16,6 +14,7 @@ import { ReferralRegister } from '../pages/Register/ReferralRegister';
 import { Register } from '../pages/Register/Register';
 import CodeAnalysisStats from '../pages/Report/Report';
 import { Repository } from '../pages/Repository/Repository';
+import Settings from '../pages/TeamSettings/TeamSettings';
 import { VerifyAccount } from '../pages/VerifyAccount/VerifyAccount';
 
 export const router = createBrowserRouter([
@@ -95,11 +94,7 @@ export const router = createBrowserRouter([
       },
       {
         path: 'settings',
-        element: <InviteUsersForm />,
-      },
-      {
-        path: 'collaborators',
-        element: <Collaborators />,
+        element: <Settings />,
       },
       {
         path: 'collaborator/:id',

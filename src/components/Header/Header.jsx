@@ -12,7 +12,7 @@ const Header = (props) => {
 
       {role && role !== 'MEMBER' ? (
         <Link
-          to="/settings"
+          to="/settings?tab=collaborators"
           className="text-white flex items-center gap-x-2 cursor-pointer hover:underline hover:text-whatsapp-primaryGreen"
         >
           Invite Your team Mate

@@ -45,14 +45,15 @@ export const Put = async (url, data, credentials) => {
   }
 };
 
-export const Delete = async (url, credentials) => {
+export const Delete = async (url, data, credentials) => {
   try {
     const response = await axios.delete(url, {
       headers: { ...{ Authorization: credentials } },
+      data: data, // Include body data for DELETE requests
     });
     return response.data;
   } catch (error) {
-    Error(error.response.data.message);
+    Error(error.response?.data?.message || 'Delete operation failed');
     throw error;
   }
 };

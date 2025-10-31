@@ -1,9 +1,19 @@
 import { motion } from 'framer-motion';
-import { Cog, Edit, Loader, Plus } from 'lucide-react';
+import { Building2, Cog, Edit, Loader, Plus, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
+import { Error, Success } from '../../config/helpers/toast-helper';
+import {
+  linkTeamRepository,
+  listTeamsByOrganization,
+  listTeamsByRepository,
+  unlinkTeamRepository,
+} from '../../service/team';
+import { useOrganizationStore } from '../../store/organization';
 import { useRepositoryStore } from '../../store/repository';
+import { useUserStore } from '../../store/user';
 import AddCustomFlagsModal from '../Modals/AddCustomFlagsModal';
+import { Select } from '../Select/Select';
 
 function SettingsToggle({ setting, isLast }) {
   const { updateRepositorySettings } = useRepositoryStore();
@@ -142,9 +152,15 @@ function SettingsToggle({ setting, isLast }) {
 export default function SettingsPage() {
   const { getRepositorySettings, repositorySettings, loading } =
     useRepositoryStore();
+  const { organizationId, role } = useOrganizationStore();
+  const { account } = useUserStore();
   const [activeCategory, setActiveCategory] = useState(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [teams, setTeams] = useState([]);
+  const [linkedTeams, setLinkedTeams] = useState([]);
+  const [selectedTeamId, setSelectedTeamId] = useState('');
+  const [loadingTeams, setLoadingTeams] = useState(false);
 
   let { id } = useParams();
 
@@ -153,11 +169,18 @@ export default function SettingsPage() {
       setIsLoading(true);
       try {
         const settings = await getRepositorySettings(id);
+        // Set initial category: first setting category (Teams will be at last)
         if (settings && settings.length > 0) {
           setActiveCategory(settings[0].category);
+        } else if (organizationId) {
+          setActiveCategory('Teams');
         }
       } catch (error) {
         console.error('Failed to fetch settings:', error);
+        // If error and org exists, still show Teams tab
+        if (organizationId) {
+          setActiveCategory('Teams');
+        }
       } finally {
         // Add a small delay for smooth transition
         setTimeout(() => setIsLoading(false), 300);
@@ -165,10 +188,81 @@ export default function SettingsPage() {
     };
 
     fetchSettings();
-  }, [id, getRepositorySettings]);
+  }, [id, getRepositorySettings, organizationId]);
+
+  // Fetch teams for organization and linked teams for repository
+  useEffect(() => {
+    if (!organizationId || !id) return;
+    const fetchTeams = async () => {
+      try {
+        setLoadingTeams(true);
+        const [orgTeamsData, linkedTeamsData] = await Promise.all([
+          listTeamsByOrganization(organizationId),
+          listTeamsByRepository(id),
+        ]);
+
+        // Handle orgTeamsData - can be object { teams, organizationRoles } or array (legacy)
+        const orgTeams = Array.isArray(orgTeamsData)
+          ? orgTeamsData
+          : orgTeamsData?.teams || [];
+        setTeams(orgTeams);
+
+        // linkedTeamsData is an array of teams
+        const linked = Array.isArray(linkedTeamsData) ? linkedTeamsData : [];
+        setLinkedTeams(linked);
+      } catch (error) {
+        console.error('Failed to fetch teams:', error);
+      } finally {
+        setLoadingTeams(false);
+      }
+    };
+
+    fetchTeams();
+  }, [organizationId, id]);
 
   // Get unique categories for the modal
   const categories = repositorySettings.map((category) => category.category);
+
+  const handleLinkTeam = async () => {
+    if (!selectedTeamId || !account?.id) {
+      Error('Please select a team');
+      return;
+    }
+    try {
+      await linkTeamRepository(selectedTeamId, {
+        repositoryId: id,
+        requestedByAccountId: account.id,
+      });
+      Success('Team linked successfully!');
+      // Refresh linked teams
+      const linked = await listTeamsByRepository(id);
+      setLinkedTeams(Array.isArray(linked) ? linked : []);
+      setSelectedTeamId('');
+    } catch (error) {
+      Error(error?.response?.data?.message || 'Failed to link team');
+    }
+  };
+
+  const handleUnlinkTeam = async (teamId) => {
+    if (!account?.id) return;
+    try {
+      await unlinkTeamRepository(teamId, id, account.id);
+      Success('Team unlinked successfully!');
+      // Refresh linked teams
+      const linked = await listTeamsByRepository(id);
+      setLinkedTeams(Array.isArray(linked) ? linked : []);
+    } catch (error) {
+      Error(error?.message || 'Failed to unlink team');
+    }
+  };
+
+  // Check if team is already linked
+  const isTeamLinked = (teamId) => {
+    return linkedTeams.some((t) => t.id === teamId);
+  };
+
+  // Filter out already linked teams from available teams
+  const availableTeams = teams.filter((t) => !isTeamLinked(t.id));
 
   // Skeleton loaders
   const SidebarSkeleton = () => (
@@ -244,6 +338,22 @@ export default function SettingsPage() {
                 {category.category}
               </button>
             ))}
+            {/* Teams Category - Always available if organization exists, at last */}
+            {organizationId && (
+              <button
+                onClick={() => setActiveCategory('Teams')}
+                className={`w-full text-left p-2.5 rounded-lg mb-2 flex items-center justify-between transition-colors duration-200 ${
+                  activeCategory === 'Teams'
+                    ? 'bg-whatsapp-primaryGreen text-white'
+                    : 'text-whatsapp-disabledGray hover:bg-whatsapp-gray'
+                }`}
+              >
+                <div className="flex items-center gap-2">
+                  <Building2 className="w-4 h-4" />
+                  Teams
+                </div>
+              </button>
+            )}
           </div>
 
           {/* Main content - Scrollable */}
@@ -252,17 +362,149 @@ export default function SettingsPage() {
               <h1 className="text-h1 font-bold text-white mb-8">
                 Settings - {activeCategory}
               </h1>
-              <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-                {repositorySettings
-                  .find((category) => category.category === activeCategory)
-                  ?.settings.map((setting, index) => (
-                    <SettingsToggle
-                      key={setting.key}
-                      setting={setting}
-                      isLast={index === repositorySettings.length - 1}
-                    />
-                  ))}
-              </div>
+
+              {activeCategory === 'Teams' ? (
+                <div className="space-y-6">
+                  {/* Link Team Section */}
+                  {availableTeams.length > 0 && (
+                    <div className="bg-whatsapp-secondaryGreen rounded-xl p-6 border border-gray-700">
+                      <div className="flex items-center gap-3 mb-4">
+                        <div className="p-2 rounded-lg bg-whatsapp-primaryGreen/20">
+                          <Building2 className="w-5 h-5 text-whatsapp-primaryGreen" />
+                        </div>
+                        <div>
+                          <h3 className="text-xl font-bold text-white mb-1">
+                            Link Team to Repository
+                          </h3>
+                          <p className="text-sm text-gray-300">
+                            Assign this repository to a team (optional)
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div>
+                          <label className="block text-sm font-medium text-gray-300 mb-2">
+                            Select Team
+                          </label>
+                          <Select
+                            placeholder="Select a team to link"
+                            defaultOptions={availableTeams.map((t) => ({
+                              label: t.name,
+                              value: t.id,
+                            }))}
+                            loadOptions={(input, cb) => {
+                              const opts = availableTeams
+                                .map((t) => ({
+                                  label: t.name,
+                                  value: t.id,
+                                }))
+                                .filter((o) =>
+                                  o.label
+                                    .toLowerCase()
+                                    .includes((input || '').toLowerCase())
+                                );
+                              cb(opts);
+                            }}
+                            onChange={(opt) =>
+                              setSelectedTeamId(opt?.value || '')
+                            }
+                          />
+                        </div>
+                        <motion.button
+                          whileHover={{ scale: 1.02 }}
+                          whileTap={{ scale: 0.98 }}
+                          onClick={handleLinkTeam}
+                          disabled={!selectedTeamId || loadingTeams}
+                          className={`w-full py-3 rounded-xl font-semibold transition-all shadow-lg ${
+                            selectedTeamId && !loadingTeams
+                              ? 'bg-gradient-to-r from-whatsapp-primaryGreen to-emerald-600 text-white hover:shadow-xl hover:shadow-whatsapp-primaryGreen/30'
+                              : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+                          }`}
+                        >
+                          {loadingTeams ? 'Linking...' : 'Link Team'}
+                        </motion.button>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Linked Teams Section */}
+                  <div className="bg-whatsapp-secondaryGreen rounded-xl p-6 border border-gray-700">
+                    <div className="flex items-center gap-3 mb-4">
+                      <div className="p-2 rounded-lg bg-whatsapp-primaryGreen/20">
+                        <Users className="w-5 h-5 text-whatsapp-primaryGreen" />
+                      </div>
+                      <div>
+                        <h3 className="text-xl font-bold text-white mb-1">
+                          Linked Teams ({linkedTeams.length})
+                        </h3>
+                        <p className="text-sm text-gray-300">
+                          Teams that have access to this repository
+                        </p>
+                      </div>
+                    </div>
+
+                    {linkedTeams.length === 0 ? (
+                      <div className="text-center py-8 text-gray-400">
+                        <Building2 className="w-12 h-12 mx-auto mb-3 opacity-50" />
+                        <p>No teams linked to this repository</p>
+                        <p className="text-sm mt-1">
+                          {availableTeams.length > 0
+                            ? 'Link a team above to get started'
+                            : 'No teams available in your organization'}
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        {linkedTeams.map((team) => (
+                          <motion.div
+                            key={team.id}
+                            whileHover={{ scale: 1.02 }}
+                            className="bg-whatsapp-gray/30 rounded-xl p-4 border border-gray-700 hover:border-whatsapp-primaryGreen/50 transition-all"
+                          >
+                            <div className="flex items-start justify-between">
+                              <div className="flex items-center gap-3">
+                                <div className="p-2 rounded-lg bg-whatsapp-primaryGreen/20">
+                                  <Building2 className="w-4 h-4 text-whatsapp-primaryGreen" />
+                                </div>
+                                <div>
+                                  <h4 className="font-semibold text-white mb-1">
+                                    {team.name}
+                                  </h4>
+                                  {team.description && (
+                                    <p className="text-sm text-gray-400">
+                                      {team.description}
+                                    </p>
+                                  )}
+                                </div>
+                              </div>
+                              <button
+                                onClick={() => handleUnlinkTeam(team.id)}
+                                className="p-2 text-gray-400 hover:text-red-400 transition-colors"
+                                title="Unlink team"
+                              >
+                                <X className="w-4 h-4" />
+                              </button>
+                            </div>
+                          </motion.div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
+                  {repositorySettings
+                    .find((category) => category.category === activeCategory)
+                    ?.settings.map((setting, index) => (
+                      <SettingsToggle
+                        key={setting.key}
+                        setting={setting}
+                        isLast={index === repositorySettings.length - 1}
+                      />
+                    ))}
+                </div>
+              )}
             </div>
           </div>
         </>

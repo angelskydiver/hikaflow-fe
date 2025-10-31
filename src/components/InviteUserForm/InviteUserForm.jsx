@@ -142,7 +142,7 @@ export function InviteUsersForm() {
             </p>
           </div>
 
-          <form className="flex flex-col justify-between">
+          <form className="flex flex-col justify-between overflow-y-auto overflow-x-hidden">
             <div className="mb-4">
               <h2 className="text-lg font-medium text-white mb-3 flex items-center gap-2">
                 <UserCircle className="h-5 w-5 text-whatsapp-primaryGreen" />
