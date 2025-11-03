@@ -379,6 +379,7 @@ const Sidebar = () => {
                     <li>
                       <Link
                         to="/settings?tab=teams"
+                        onClick={() => setShowDD(false)}
                         className="flex items-center gap-x-2 px-3 py-1.5 text-[13px] text-gray-300 hover:bg-whatsapp-inputField transition-colors duration-200"
                       >
                         <Users className="w-3.5 h-3.5" />
@@ -389,6 +390,7 @@ const Sidebar = () => {
                   <li>
                     <Link
                       to="/payment"
+                      onClick={() => setShowDD(false)}
                       className="flex items-center gap-x-2 px-3 py-1.5 text-[13px] text-gray-300 hover:bg-whatsapp-inputField transition-colors duration-200"
                     >
                       <CreditCard className="w-3.5 h-3.5" />

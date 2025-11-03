@@ -9,7 +9,6 @@ import {
   FileCode,
   GitPullRequest,
   Info,
-  Layers,
   Lock,
   MessageSquare,
   Shield,
@@ -20,6 +19,7 @@ import React, { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useRepositoryStore } from '../../store/repository';
 import { RepositoryScan } from '../Dashboard/RepositoryScan';
+import ProjectReportsSection from '../Reports/ProjectReportsSection';
 
 // Elegant loading skeleton for Repository Overview
 const RepositoryLoadingSkeleton = () => (
@@ -975,6 +975,12 @@ const RepositoryOverview = () => {
                   <ExecutiveSummaryCards repositoryStats={repositoryStats} />
                 </section>
 
+                {localStorage.getItem('organizationId') && (
+                  <section className="mb-8">
+                    <ProjectReportsSection />
+                  </section>
+                )}
+
                 {/* Repository Health & Analytics */}
                 <section className="mb-8">
                   <h2 className="text-2xl font-bold mb-6 text-whatsapp-primaryGreen flex items-center gap-2">
@@ -1063,7 +1069,7 @@ const RepositoryOverview = () => {
                 </section>
 
                 {/* Issues Analysis */}
-                <section>
+                {/* <section>
                   <h2 className="text-2xl font-bold mb-6 text-whatsapp-primaryGreen flex items-center gap-2">
                     <div className="bg-whatsapp-primaryGreen/20 p-2 rounded-lg">
                       <Layers className="h-6 w-6 text-whatsapp-primaryGreen" />
@@ -1090,7 +1096,7 @@ const RepositoryOverview = () => {
                       type="security"
                     />
                   </div>
-                </section>
+                </section> */}
               </>
             ) : null}
           </div>

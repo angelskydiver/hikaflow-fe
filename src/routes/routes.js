@@ -10,10 +10,12 @@ import { Login } from '../pages/login/Login';
 import OrganizationInvite from '../pages/OrganizationInvitation/OrganizationInvitation';
 import PaymentPage from '../pages/PaymentPage';
 import PricingPage from '../pages/PricingPage';
+import Profile from '../pages/Profile/Profile';
 import { ReferralRegister } from '../pages/Register/ReferralRegister';
 import { Register } from '../pages/Register/Register';
 import CodeAnalysisStats from '../pages/Report/Report';
 import { Repository } from '../pages/Repository/Repository';
+import TeamActivityDetail from '../pages/TeamActivityDetail/TeamActivityDetail';
 import Settings from '../pages/TeamSettings/TeamSettings';
 import { VerifyAccount } from '../pages/VerifyAccount/VerifyAccount';
 
@@ -99,6 +101,14 @@ export const router = createBrowserRouter([
       {
         path: 'collaborator/:id',
         element: <CollaboratorProfile />,
+      },
+      {
+        path: 'profile',
+        element: <Profile />,
+      },
+      {
+        path: 'team-activity/:teamId',
+        element: <TeamActivityDetail />,
       },
       {
         path: 'pricing',

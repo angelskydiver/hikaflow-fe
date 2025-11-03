@@ -688,6 +688,16 @@ const Dashboard = (props) => {
             </div>
             <CollaboratorTable compact={true} />
           </div>
+
+          {/* Team Activity Table */}
+          {/* {localStorage.getItem('organizationId') && <TeamActivityTable />} */}
+
+          {/* Weekly Reports Section */}
+          {/* {localStorage.getItem('organizationId') && (
+            <div className="bg-whatsapp-gray rounded-lg p-6 border border-whatsapp-gray/20">
+              <TeamReportsSection />
+            </div>
+          )} */}
         </div>
       ) : (
         <NoRepoFound />

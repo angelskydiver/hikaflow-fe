@@ -590,6 +590,21 @@ const Settings = () => {
                                     );
                                   cb(opts);
                                 }}
+                                value={
+                                  inviteAccountId
+                                    ? (orgMembers || [])
+                                        .map((m) => ({
+                                          label:
+                                            m.user?.firstName ||
+                                            m.user?.email ||
+                                            m.accountId,
+                                          value: m.accountId,
+                                        }))
+                                        .find(
+                                          (o) => o.value === inviteAccountId
+                                        ) || null
+                                    : null
+                                }
                                 onChange={(opt) =>
                                   setInviteAccountId(opt?.value || '')
                                 }
@@ -620,6 +635,18 @@ const Settings = () => {
                                     );
                                   cb(opts);
                                 }}
+                                value={
+                                  inviteRoleId
+                                    ? (organizationRoles || [])
+                                        .map((r) => ({
+                                          label: `${r.name} (rank ${r.rank})`,
+                                          value: r.id,
+                                        }))
+                                        .find(
+                                          (o) => o.value === inviteRoleId
+                                        ) || null
+                                    : null
+                                }
                                 onChange={(opt) =>
                                   setInviteRoleId(opt?.value || '')
                                 }
