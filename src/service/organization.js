@@ -6,7 +6,8 @@ export const CreateOrganization = async (payload) => {
     let { Authorization } = UserCredentials();
     await Post(`${baseUrl}/organization/create`, payload, Authorization);
   } catch (error) {
-    console.log(error);
+    console.error('Error in CreateOrganization:', error);
+    throw error;
   }
 };
 
@@ -74,5 +75,17 @@ export const getOrganizationInsights = async (organizationId) => {
     );
   } catch (error) {
     throw new Error('Failed to fetch organization insights');
+  }
+};
+
+export const GetOrganizationMembers = async (organizationId) => {
+  try {
+    let { Authorization } = UserCredentials();
+    return await Get(
+      `${baseUrl}/organization/members/${organizationId}`,
+      Authorization
+    );
+  } catch (error) {
+    console.log(error);
   }
 };

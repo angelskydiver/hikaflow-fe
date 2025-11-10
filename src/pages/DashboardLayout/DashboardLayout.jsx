@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { Outlet, useNavigate } from 'react-router-dom';
 import TopAlertBar from '../../components/Alertbar/Alertbar';
+import GitContributorNameAlert from '../../components/Alertbar/GitContributorNameAlert';
 import { Sidebar } from '../../components/Sidebar/Sidebar';
 import { useModalStore } from '../../store/modal';
 import { useOrganizationStore } from '../../store/organization';
@@ -39,6 +40,7 @@ const DashboardLayout = () => {
                 onCreateOrganization={() => handleCreateOrganizationModal(true)}
               />
             ) : null}
+            <GitContributorNameAlert />
           </div>
           {/* <Header /> */}
           <main className="flex-grow overflow-auto scroll-bar">

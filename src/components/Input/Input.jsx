@@ -51,7 +51,12 @@ const FlexibleInput = ({
             className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5"
           />
         )}
-        <input onChange={onChange} className={inputClasses} {...props} />
+        <input
+          value={value}
+          onChange={onChange}
+          className={inputClasses}
+          {...props}
+        />
         {Icon && iconPosition === 'end' && (
           <Icon className="absolute right-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
         )}

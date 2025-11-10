@@ -1,123 +1,54 @@
 import { motion } from 'framer-motion';
-import {
-  Award,
-  Crown,
-  RefreshCw,
-  Star,
-  TrendingDown,
-  Users,
-} from 'lucide-react';
+import { Building2, RefreshCw, UserPlus, Users, X } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
+import ReactModal from 'react-modal';
+import { Error, Success } from '../../config/helpers/toast-helper';
+import { InviteUserToOrganization } from '../../service/organization';
+import { listTeamsByOrganization } from '../../service/team';
 import { useOrganizationStore } from '../../store/organization';
+import { useUserStore } from '../../store/user';
 import { NoRecordFound } from '../NotFound/NotFound';
+import { Select } from '../Select/Select';
 import Table from '../Table/Table';
-
-const TopContributorCard = ({ contributor, rank }) => {
-  const getRankColor = (rank) => {
-    switch (rank) {
-      case 1:
-        return 'text-yellow-400';
-      case 2:
-        return 'text-gray-300';
-      case 3:
-        return 'text-amber-700';
-      default:
-        return 'text-gray-400';
-    }
-  };
-
-  const getRankIcon = (rank) => {
-    switch (rank) {
-      case 1:
-        return <Crown className="w-5 h-5 text-yellow-400" />;
-      case 2:
-        return <Star className="w-5 h-5 text-gray-300" />;
-      case 3:
-        return <Award className="w-5 h-5 text-amber-700" />;
-      default:
-        return <TrendingDown className="w-5 h-5 text-gray-400" />;
-    }
-  };
-
-  return (
-    <div className="relative bg-whatsapp-gray/20 rounded-lg p-4 border border-whatsapp-gray/10">
-      <div className="absolute -top-3 -right-2">{getRankIcon(rank)}</div>
-      <div className="flex items-start gap-4">
-        <div className="relative">
-          <div className="w-12 h-12 rounded-full bg-gradient-to-br from-whatsapp-primaryGreen/20 to-whatsapp-secondaryGreen/20 flex items-center justify-center">
-            <span className="text-lg font-semibold text-whatsapp-primaryGreen">
-              {contributor.name?.charAt(0) || 'A'}
-            </span>
-          </div>
-          <div
-            className={`absolute -bottom-1 -right-1 w-5 h-5 rounded-full ${getRankColor(
-              rank
-            )} bg-whatsapp-dark flex items-center justify-center text-xs font-bold`}
-          >
-            {rank}
-          </div>
-        </div>
-        <div className="flex-1">
-          <h3 className="text-white font-medium">{contributor.name}</h3>
-          <p className="text-gray-400 text-sm">{contributor.role}</p>
-          <div className="mt-3 grid grid-cols-2 gap-2">
-            <div className="bg-whatsapp-gray/30 rounded px-2 py-1">
-              <p className="text-xs text-gray-400">Impact Score</p>
-              <p className="text-sm font-medium text-whatsapp-primaryGreen">
-                {contributor.metrics?.impact || 0}%
-              </p>
-            </div>
-            <div className="bg-whatsapp-gray/30 rounded px-2 py-1">
-              <p className="text-xs text-gray-400">PRs Merged</p>
-              <p className="text-sm font-medium text-whatsapp-primaryGreen">
-                {contributor.metrics?.prs || 0}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-  );
-};
 
 const Collaborators = ({ title = 'Project Collaborators' }) => {
   const { organizationId, invitations, getOrganizationInvitations } =
     useOrganizationStore();
+  const { account } = useUserStore();
   const [isLoading, setIsLoading] = useState(false);
   const [currentPage, setCurrentPage] = useState(1);
   const [itemsPerPage] = useState(10);
-
-  // Mock data for top contributors - Replace with actual data in production
-  const [topContributors] = useState([
-    {
-      id: 1,
-      name: 'Sarah Chen',
-      role: 'Senior Developer',
-      metrics: { impact: 94, prs: 156 },
-    },
-    {
-      id: 2,
-      name: 'Michael Rodriguez',
-      role: 'Lead Engineer',
-      metrics: { impact: 92, prs: 143 },
-    },
-    {
-      id: 3,
-      name: 'Aisha Patel',
-      role: 'Full Stack Developer',
-      metrics: { impact: 89, prs: 128 },
-    },
-    {
-      id: 4,
-      name: 'James Wilson',
-      role: 'Backend Developer',
-      metrics: { impact: 87, prs: 112 },
-    },
-  ]);
+  const [isInviteModalOpen, setIsInviteModalOpen] = useState(false);
+  const [inviteEmail, setInviteEmail] = useState('');
+  const [inviteName, setInviteName] = useState('');
+  const [inviteRole, setInviteRole] = useState('MEMBER');
+  const [inviteTeamId, setInviteTeamId] = useState('');
+  const [inviteOrganizationRoleId, setInviteOrganizationRoleId] = useState('');
+  const [hasRepoAccess, setHasRepoAccess] = useState(false);
+  const [teams, setTeams] = useState([]);
+  const [organizationRoles, setOrganizationRoles] = useState([]);
+  const [hasTeamsAndHierarchy, setHasTeamsAndHierarchy] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     fetchOrganizations();
+    fetchTeamsAndRoles();
   }, [organizationId]);
+
+  const fetchTeamsAndRoles = async () => {
+    if (!organizationId) return;
+    try {
+      const data = await listTeamsByOrganization(organizationId);
+      const teamsArray = Array.isArray(data) ? data : data?.teams || [];
+      const roles = data?.organizationRoles || [];
+
+      setTeams(teamsArray);
+      setOrganizationRoles(roles);
+      setHasTeamsAndHierarchy(teamsArray.length > 0 && roles.length > 0);
+    } catch (error) {
+      console.error('Error fetching teams/roles:', error);
+    }
+  };
 
   async function fetchOrganizations() {
     try {
@@ -168,35 +99,48 @@ const Collaborators = ({ title = 'Project Collaborators' }) => {
     }
   };
 
-  const getPerformanceBadge = (score) => {
-    if (score >= 90) {
-      return {
-        icon: <Crown className="w-4 h-4" />,
-        bgColor: 'bg-yellow-900/20',
-        textColor: 'text-yellow-400',
-        borderColor: 'border-yellow-700/30',
-      };
-    } else if (score >= 80) {
-      return {
-        icon: <Star className="w-4 h-4" />,
-        bgColor: 'bg-emerald-900/20',
-        textColor: 'text-emerald-400',
-        borderColor: 'border-emerald-700/30',
-      };
-    } else if (score >= 70) {
-      return {
-        icon: <Award className="w-4 h-4" />,
-        bgColor: 'bg-blue-900/20',
-        textColor: 'text-blue-400',
-        borderColor: 'border-blue-700/30',
-      };
+  const handleInviteCollaborator = async () => {
+    if (!inviteEmail || !inviteName || !organizationId || !account?.id) {
+      return Error('Email, name, and organization are required');
     }
-    return {
-      icon: <TrendingDown className="w-4 h-4" />,
-      bgColor: 'bg-gray-800/40',
-      textColor: 'text-gray-400',
-      borderColor: 'border-gray-700/30',
-    };
+
+    // If hasRepoAccess is true, set role to MANAGER, else MEMBER
+    const finalRole = hasRepoAccess ? 'MANAGER' : 'MEMBER';
+
+    try {
+      setIsSubmitting(true);
+      const payload = {
+        organizationId,
+        users: [
+          {
+            email: inviteEmail,
+            name: inviteName,
+            role: finalRole,
+            ...(hasTeamsAndHierarchy &&
+              inviteTeamId && { teamId: inviteTeamId }),
+            ...(hasTeamsAndHierarchy &&
+              inviteOrganizationRoleId && {
+                organizationRoleId: inviteOrganizationRoleId,
+              }),
+          },
+        ],
+      };
+
+      await InviteUserToOrganization(payload);
+      Success('Invitation sent successfully!');
+      setIsInviteModalOpen(false);
+      setInviteEmail('');
+      setInviteName('');
+      setInviteTeamId('');
+      setInviteOrganizationRoleId('');
+      setHasRepoAccess(false);
+      setInviteRole('MEMBER'); // Reset for fallback case
+      await fetchOrganizations();
+    } catch (error) {
+      Error(error?.response?.data?.message || 'Failed to send invitation');
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const columns = [
@@ -229,30 +173,35 @@ const Collaborators = ({ title = 'Project Collaborators' }) => {
       ),
     },
     {
-      header: 'Impact Score',
-      accessorKey: 'metrics.impact',
-      cell: ({ row }) => {
-        const score = row.original.metrics?.impact || 0;
-        const { icon, bgColor, textColor, borderColor } =
-          getPerformanceBadge(score);
-
-        return (
-          <div className="flex items-center gap-2">
-            <div
-              className={`px-2.5 py-1.5 text-xs font-medium rounded-full ${bgColor} ${textColor} border ${borderColor} inline-flex items-center gap-1.5`}
-            >
-              {icon}
-              {score}%
+      header: 'Team',
+      accessorKey: 'team',
+      cell: ({ row }) => (
+        <div className="flex items-center gap-2">
+          {row.original.team ? (
+            <div className="flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-full bg-blue-900/20 text-blue-400 border border-blue-700/30">
+              <Building2 className="w-3 h-3" />
+              {row.original.team.name}
             </div>
-          </div>
-        );
-      },
+          ) : (
+            <div className="text-gray-400 text-sm">-</div>
+          )}
+        </div>
+      ),
     },
     {
-      header: 'PRs Merged',
-      accessorKey: 'metrics.prs',
+      header: 'Team Role',
+      accessorKey: 'organizationRole',
       cell: ({ row }) => (
-        <div className="text-gray-300">{row.original.metrics?.prs || 0}</div>
+        <div>
+          {row.original.organizationRole ? (
+            <div className="px-2.5 py-1.5 text-xs font-medium rounded-full bg-purple-900/20 text-purple-400 border border-purple-700/30 inline-block">
+              {row.original.organizationRole.name} (Rank{' '}
+              {row.original.organizationRole.rank})
+            </div>
+          ) : (
+            <div className="text-gray-400 text-sm">-</div>
+          )}
+        </div>
       ),
     },
     {
@@ -275,15 +224,6 @@ const Collaborators = ({ title = 'Project Collaborators' }) => {
           </div>
         );
       },
-    },
-    {
-      header: 'Organization',
-      accessorKey: 'organizationId',
-      cell: ({ row }) => (
-        <div className="capitalize text-gray-300">
-          {row.original?.organization?.name || '-'}
-        </div>
-      ),
     },
     {
       header: 'Joined',
@@ -314,10 +254,14 @@ const Collaborators = ({ title = 'Project Collaborators' }) => {
   ];
 
   // Calculate pagination
+  const invitationsList = invitations || [];
   const indexOfLastItem = currentPage * itemsPerPage;
   const indexOfFirstItem = indexOfLastItem - itemsPerPage;
-  const currentItems = invitations.slice(indexOfFirstItem, indexOfLastItem);
-  const totalPages = Math.max(1, Math.ceil(invitations.length / itemsPerPage));
+  const currentItems = invitationsList.slice(indexOfFirstItem, indexOfLastItem);
+  const totalPages = Math.max(
+    1,
+    Math.ceil(invitationsList.length / itemsPerPage)
+  );
 
   const handleNextPage = () => {
     if (currentPage < totalPages) {
@@ -377,32 +321,15 @@ const Collaborators = ({ title = 'Project Collaborators' }) => {
               />
               {isLoading ? 'Refreshing...' : 'Refresh'}
             </button>
+            <button
+              onClick={() => setIsInviteModalOpen(true)}
+              className="flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-whatsapp-primaryGreen to-emerald-600 hover:from-whatsapp-primaryGreen/90 hover:to-emerald-600/90 rounded-md text-white text-sm font-medium transition-all shadow-lg hover:shadow-xl"
+            >
+              <UserPlus size={16} />
+              Invite Collaborator
+            </button>
           </motion.div>
         </div>
-
-        {/* Top Contributors Section */}
-        {/* <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4 }}
-          className="mb-8"
-        >
-          <div className="flex items-center gap-2 mb-4">
-            <Crown className="h-5 w-5 text-yellow-400" />
-            <h2 className="text-lg font-semibold text-white">
-              Top Contributors
-            </h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-            {topContributors.map((contributor, index) => (
-              <TopContributorCard
-                key={contributor.id}
-                contributor={contributor}
-                rank={index + 1}
-              />
-            ))}
-          </div>
-        </motion.div> */}
 
         {/* Table Section */}
         <motion.div
@@ -418,7 +345,7 @@ const Collaborators = ({ title = 'Project Collaborators' }) => {
             </h2>
           </div>
 
-          {invitations && invitations.length > 0 ? (
+          {invitationsList && invitationsList.length > 0 ? (
             <div className="w-full">
               <Table
                 columns={columns}
@@ -433,7 +360,7 @@ const Collaborators = ({ title = 'Project Collaborators' }) => {
               />
 
               <div className="text-gray-400 text-sm mt-4">
-                Showing {currentItems.length} of {invitations.length}{' '}
+                Showing {currentItems.length} of {invitationsList.length}{' '}
                 collaborators
               </div>
             </div>
@@ -446,6 +373,239 @@ const Collaborators = ({ title = 'Project Collaborators' }) => {
           )}
         </motion.div>
       </div>
+
+      {/* Invite Collaborator Modal */}
+      <ReactModal
+        isOpen={isInviteModalOpen}
+        onRequestClose={() => setIsInviteModalOpen(false)}
+        className="fixed inset-0 flex items-center justify-center z-[9999]"
+        overlayClassName="fixed inset-0 bg-black/70 backdrop-blur-sm z-[9998]"
+        contentLabel="Invite Collaborator"
+      >
+        <div className="bg-whatsapp-gray rounded-xl shadow-2xl border border-gray-700 w-full max-w-md mx-4">
+          <div className="flex items-center justify-between p-6 border-b border-gray-700">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-lg bg-whatsapp-primaryGreen/20">
+                <UserPlus className="w-5 h-5 text-whatsapp-primaryGreen" />
+              </div>
+              <h2 className="text-xl font-bold text-white">
+                Invite Collaborator
+              </h2>
+            </div>
+            <button
+              onClick={() => setIsInviteModalOpen(false)}
+              className="p-1.5 rounded-md hover:bg-gray-700 text-gray-400 hover:text-white transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          <div className="p-6 space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                Name *
+              </label>
+              <input
+                type="text"
+                value={inviteName}
+                onChange={(e) => setInviteName(e.target.value)}
+                placeholder="Enter full name"
+                className="w-full bg-whatsapp-gray border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-whatsapp-primaryGreen transition-colors"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                Email *
+              </label>
+              <input
+                type="email"
+                value={inviteEmail}
+                onChange={(e) => setInviteEmail(e.target.value)}
+                placeholder="Enter email address"
+                className="w-full bg-whatsapp-gray border border-gray-700 rounded-lg px-4 py-2.5 text-white placeholder-gray-500 focus:outline-none focus:border-whatsapp-primaryGreen transition-colors"
+              />
+            </div>
+
+            {hasTeamsAndHierarchy && organizationRoles.length > 0 ? (
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Organization Role *
+                </label>
+                <Select
+                  placeholder="Select Organization Role"
+                  defaultOptions={organizationRoles
+                    .sort((a, b) => a.rank - b.rank)
+                    .map((r) => ({
+                      label: `${r.name} (Rank ${r.rank})`,
+                      value: r.id,
+                    }))}
+                  loadOptions={(input, cb) => {
+                    const opts = organizationRoles
+                      .sort((a, b) => a.rank - b.rank)
+                      .map((r) => ({
+                        label: `${r.name} (Rank ${r.rank})`,
+                        value: r.id,
+                      }))
+                      .filter((o) =>
+                        o.label
+                          .toLowerCase()
+                          .includes((input || '').toLowerCase())
+                      );
+                    cb(opts);
+                  }}
+                  onChange={(opt) =>
+                    setInviteOrganizationRoleId(opt?.value || '')
+                  }
+                  value={
+                    inviteOrganizationRoleId
+                      ? organizationRoles.find(
+                          (r) => r.id === inviteOrganizationRoleId
+                        )
+                        ? {
+                            label: `${
+                              organizationRoles.find(
+                                (r) => r.id === inviteOrganizationRoleId
+                              ).name
+                            } (Rank ${
+                              organizationRoles.find(
+                                (r) => r.id === inviteOrganizationRoleId
+                              ).rank
+                            })`,
+                            value: inviteOrganizationRoleId,
+                          }
+                        : null
+                      : null
+                  }
+                  customStyles={{
+                    control: (provided) => ({
+                      ...provided,
+                      backgroundColor: '#192229',
+                      borderColor: '#2D3748',
+                      boxShadow: 'none',
+                      '&:hover': {
+                        borderColor: '#00A884',
+                      },
+                    }),
+                  }}
+                />
+              </div>
+            ) : (
+              <div>
+                <label className="block text-sm font-medium text-gray-300 mb-2">
+                  Organization Role *
+                </label>
+                <select
+                  value={inviteRole}
+                  onChange={(e) => setInviteRole(e.target.value)}
+                  className="w-full bg-whatsapp-gray border border-gray-700 rounded-lg px-4 py-2.5 text-white focus:outline-none focus:border-whatsapp-primaryGreen transition-colors"
+                >
+                  <option value="MEMBER">Member</option>
+                  <option value="MANAGER">Manager</option>
+                  <option value="ADMIN">Admin</option>
+                </select>
+              </div>
+            )}
+
+            <div>
+              <label className="block text-sm font-medium text-gray-300 mb-2">
+                Repository Add/Delete Access *
+              </label>
+              <div className="flex items-center gap-3 p-3 bg-whatsapp-gray/30 rounded-lg border border-gray-700">
+                <label className="flex items-center gap-2 cursor-pointer flex-1">
+                  <input
+                    type="checkbox"
+                    checked={hasRepoAccess}
+                    onChange={(e) => setHasRepoAccess(e.target.checked)}
+                    className="w-4 h-4 rounded bg-whatsapp-gray border-gray-600 text-whatsapp-primaryGreen focus:ring-whatsapp-primaryGreen focus:ring-2"
+                  />
+                  <span className="text-sm text-white">
+                    Yes, allow adding/removing repositories
+                  </span>
+                </label>
+              </div>
+              <p className="text-xs text-gray-500 mt-1.5">
+                {hasRepoAccess
+                  ? 'Will be assigned MANAGER role'
+                  : 'Will be assigned MEMBER role'}
+              </p>
+            </div>
+
+            {hasTeamsAndHierarchy && (
+              <>
+                <div>
+                  <label className="block text-sm font-medium text-gray-300 mb-2">
+                    Team (Optional)
+                  </label>
+                  <Select
+                    placeholder="Select Team"
+                    defaultOptions={teams.map((t) => ({
+                      label: t.name,
+                      value: t.id,
+                    }))}
+                    loadOptions={(input, cb) => {
+                      const opts = teams
+                        .map((t) => ({
+                          label: t.name,
+                          value: t.id,
+                        }))
+                        .filter((o) =>
+                          o.label
+                            .toLowerCase()
+                            .includes((input || '').toLowerCase())
+                        );
+                      cb(opts);
+                    }}
+                    onChange={(opt) => setInviteTeamId(opt?.value || '')}
+                    value={
+                      inviteTeamId
+                        ? teams.find((t) => t.id === inviteTeamId)
+                          ? {
+                              label: teams.find((t) => t.id === inviteTeamId)
+                                .name,
+                              value: inviteTeamId,
+                            }
+                          : null
+                        : null
+                    }
+                    customStyles={{
+                      control: (provided) => ({
+                        ...provided,
+                        backgroundColor: '#192229',
+                        borderColor: '#2D3748',
+                        boxShadow: 'none',
+                        '&:hover': {
+                          borderColor: '#00A884',
+                        },
+                      }),
+                    }}
+                  />
+                </div>
+              </>
+            )}
+
+            <div className="flex items-center gap-3 pt-2">
+              <button
+                onClick={() => setIsInviteModalOpen(false)}
+                className="flex-1 px-4 py-2.5 bg-gray-700 hover:bg-gray-600 rounded-lg text-white font-medium transition-colors"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleInviteCollaborator}
+                disabled={!inviteEmail || !inviteName || isSubmitting}
+                className={`flex-1 px-4 py-2.5 rounded-lg font-medium transition-all ${
+                  inviteEmail && inviteName && !isSubmitting
+                    ? 'bg-gradient-to-r from-whatsapp-primaryGreen to-emerald-600 text-white hover:shadow-lg hover:shadow-whatsapp-primaryGreen/30'
+                    : 'bg-gray-700 text-gray-500 cursor-not-allowed'
+                }`}
+              >
+                {isSubmitting ? 'Sending...' : 'Send Invitation'}
+              </button>
+            </div>
+          </div>
+        </div>
+      </ReactModal>
     </div>
   );
 };
