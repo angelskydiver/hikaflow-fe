@@ -4,6 +4,8 @@ import {
   Calendar,
   CheckCircle,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Eye,
   FileText,
@@ -115,12 +117,12 @@ const ProjectReportsSection = () => {
   const [selectedCommitSummary, setSelectedCommitSummary] = useState(null);
   const [hasHierarchy, setHasHierarchy] = useState(true);
   const [checkingHierarchy, setCheckingHierarchy] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [hasMoreReports, setHasMoreReports] = useState(false);
+  const [reportsPage, setReportsPage] = useState(1);
   const [totalReports, setTotalReports] = useState(0);
+  const reportsPerPage = 5;
 
   const checkHierarchyAndFetchReports = useCallback(
-    async (skip = 0) => {
+    async (page = 1) => {
       if (!id || !organizationId) return;
 
       try {
@@ -155,29 +157,26 @@ const ProjectReportsSection = () => {
             return;
           }
 
+          // Calculate skip based on page number
+          const skip = (page - 1) * reportsPerPage;
+
           // Teams exist, try to fetch PROJECT reports only with pagination
           const response = await listWeeklyReports({
             organizationId,
             reportType: 'PROJECT',
             repositoryId: id,
             skip: skip,
-            take: 5, // 5 per page as requested
+            take: reportsPerPage,
           });
 
           // Handle different response structures
           let history = [];
-          let paginationInfo = {
-            total: 0,
-            hasMore: false,
-          };
+          let totalCount = 0;
 
           // Check for new paginated response structure (direct response)
           if (response?.reports && Array.isArray(response.reports)) {
             history = response.reports;
-            paginationInfo = {
-              total: response.total || 0,
-              hasMore: response.hasMore || false,
-            };
+            totalCount = response.total || 0;
           }
           // Check if response is wrapped in data property
           else if (response?.data) {
@@ -187,23 +186,23 @@ const ProjectReportsSection = () => {
               Array.isArray(response.data.reports)
             ) {
               history = response.data.reports;
-              paginationInfo = {
-                total: response.data.total || 0,
-                hasMore: response.data.hasMore || false,
-              };
+              totalCount = response.data.total || 0;
             }
             // If data is directly an array (old response structure)
             else if (Array.isArray(response.data)) {
               history = response.data;
+              totalCount = response.data.length;
             }
           }
           // Check for old response structure (direct array)
           else if (Array.isArray(response)) {
             history = response;
+            totalCount = response.length;
           }
           // Check if reports exists at root level
           else if (response?.reports) {
             history = Array.isArray(response.reports) ? response.reports : [];
+            totalCount = response.total || history.length;
           }
 
           // Debug logging if no reports found (helps troubleshoot)
@@ -219,17 +218,9 @@ const ProjectReportsSection = () => {
 
           // No need to filter - backend already filters by repositoryId in the query
           // All reports returned are already for this repository
-          // The previous filter was too strict and was removing valid reports
-
-          // If skip is 0, replace history; otherwise append
-          if (skip === 0) {
-            setReportHistory(history);
-          } else {
-            setReportHistory((prev) => [...prev, ...history]);
-          }
-
-          setTotalReports(paginationInfo.total);
-          setHasMoreReports(paginationInfo.hasMore);
+          // Always replace history when fetching a specific page
+          setReportHistory(history);
+          setTotalReports(totalCount);
           setHasHierarchy(true);
         } catch (err) {
           console.error('Error checking hierarchy or fetching reports:', err);
@@ -295,20 +286,20 @@ const ProjectReportsSection = () => {
 
   useEffect(() => {
     if (id && organizationId) {
-      checkHierarchyAndFetchReports(0);
+      checkHierarchyAndFetchReports(reportsPage);
     }
-  }, [id, organizationId, checkHierarchyAndFetchReports]);
+  }, [id, organizationId, reportsPage, checkHierarchyAndFetchReports]);
 
-  const loadMoreReports = async () => {
-    if (loadingMore || !hasMoreReports || !organizationId || !id) return;
+  const handlePreviousReportsPage = () => {
+    if (reportsPage > 1) {
+      setReportsPage(reportsPage - 1);
+    }
+  };
 
-    setLoadingMore(true);
-    try {
-      await checkHierarchyAndFetchReports(reportHistory.length);
-    } catch (err) {
-      console.error('Error loading more reports:', err);
-    } finally {
-      setLoadingMore(false);
+  const handleNextReportsPage = () => {
+    const totalPages = Math.ceil(totalReports / reportsPerPage);
+    if (reportsPage < totalPages) {
+      setReportsPage(reportsPage + 1);
     }
   };
 
@@ -1683,27 +1674,53 @@ const ProjectReportsSection = () => {
                 </tbody>
               </table>
             </div>
-            {/* Load More Button */}
-            {hasMoreReports && (
-              <div className="flex justify-center mt-6 pb-4">
-                <button
-                  onClick={loadMoreReports}
-                  disabled={loadingMore}
-                  className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-whatsapp-primaryGreen to-whatsapp-primaryGreen/80 text-white rounded-lg hover:from-whatsapp-primaryGreen/90 hover:to-whatsapp-primaryGreen/70 transition-all duration-200 font-semibold shadow-lg hover:shadow-xl transform hover:scale-105 disabled:opacity-50 disabled:cursor-not-allowed disabled:transform-none"
-                >
-                  {loadingMore ? (
-                    <>
-                      <Loader className="h-4 w-4 animate-spin" />
-                      Loading more reports...
-                    </>
-                  ) : (
-                    <>
-                      <Plus className="h-4 w-4" />
-                      Load More Reports ({reportHistory.length} of{' '}
-                      {totalReports})
-                    </>
-                  )}
-                </button>
+            {/* Pagination Controls */}
+            {totalReports > reportsPerPage && (
+              <div className="flex items-center justify-between mt-6 p-4 bg-gradient-to-r from-whatsapp-gray/30 to-whatsapp-gray/20 rounded-lg border border-whatsapp-gray/50">
+                <div className="text-gray-400 text-sm">
+                  Showing {(reportsPage - 1) * reportsPerPage + 1} to{' '}
+                  {Math.min(reportsPage * reportsPerPage, totalReports)} of{' '}
+                  {totalReports} reports
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={handlePreviousReportsPage}
+                    disabled={reportsPage <= 1 || loading}
+                    className={`flex items-center justify-center w-8 h-8 rounded-md transition-all ${
+                      reportsPage > 1 && !loading
+                        ? 'bg-whatsapp-gray/20 hover:bg-whatsapp-gray/30 text-white'
+                        : 'bg-whatsapp-gray/10 text-gray-500 cursor-not-allowed'
+                    }`}
+                  >
+                    <ChevronLeft className="w-5 h-5" strokeWidth={1.5} />
+                  </button>
+
+                  <div className="flex items-center gap-1 text-sm">
+                    <span className="font-medium text-white">
+                      {reportsPage}
+                    </span>
+                    <span className="text-gray-500">/</span>
+                    <span className="text-gray-400">
+                      {Math.ceil(totalReports / reportsPerPage)}
+                    </span>
+                  </div>
+
+                  <button
+                    onClick={handleNextReportsPage}
+                    disabled={
+                      reportsPage >= Math.ceil(totalReports / reportsPerPage) ||
+                      loading
+                    }
+                    className={`flex items-center justify-center w-8 h-8 rounded-md transition-all ${
+                      reportsPage < Math.ceil(totalReports / reportsPerPage) &&
+                      !loading
+                        ? 'bg-whatsapp-gray/20 hover:bg-whatsapp-gray/30 text-white'
+                        : 'bg-whatsapp-gray/10 text-gray-500 cursor-not-allowed'
+                    }`}
+                  >
+                    <ChevronRight className="w-5 h-5" strokeWidth={1.5} />
+                  </button>
+                </div>
               </div>
             )}
           </div>
