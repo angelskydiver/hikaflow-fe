@@ -6,7 +6,8 @@ export const CreateOrganization = async (payload) => {
     let { Authorization } = UserCredentials();
     await Post(`${baseUrl}/organization/create`, payload, Authorization);
   } catch (error) {
-    console.log(error);
+    console.error('Error in CreateOrganization:', error);
+    throw error;
   }
 };
 

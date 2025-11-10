@@ -113,12 +113,6 @@ const UpdateBaseRepository = ({ isOpen, onRequestClose }) => {
         const loadTeams = async () => {
           try {
             setLoadingTeams(true);
-            console.log(
-              'Loading teams for organizationId:',
-              organizationId,
-              'repositoryId:',
-              repositoryId
-            );
             const [orgTeamsData, linkedTeamsData] = await Promise.all([
               listTeamsByOrganization(organizationId),
               repositoryId
@@ -126,24 +120,15 @@ const UpdateBaseRepository = ({ isOpen, onRequestClose }) => {
                 : Promise.resolve([]),
             ]);
 
-            console.log(
-              'Teams data received:',
-              orgTeamsData,
-              'Linked teams:',
-              linkedTeamsData
-            );
-
             const orgTeams = Array.isArray(orgTeamsData)
               ? orgTeamsData
               : orgTeamsData?.teams || [];
             setTeams(orgTeams);
-            console.log('Set teams to:', orgTeams.length, orgTeams);
 
             const linked = Array.isArray(linkedTeamsData)
               ? linkedTeamsData
               : [];
             setLinkedTeams(linked);
-            console.log('Set linked teams to:', linked.length, linked);
           } catch (error) {
             console.error('Failed to fetch teams:', error);
             console.error(
@@ -270,7 +255,7 @@ const UpdateBaseRepository = ({ isOpen, onRequestClose }) => {
       await updateRepository(selectedRepoInfo.id, payload);
       onRequestClose();
     } catch (error) {
-      console.log(error.message);
+      Error(error?.response?.data?.message || 'Failed to update repository');
     } finally {
       setIsLoading(false);
     }

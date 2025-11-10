@@ -191,7 +191,7 @@ const Settings = () => {
       }
       Success('Team created successfully!');
     } catch (e) {
-      if (!e?.response) Error('Failed to create team');
+      Error(e?.response?.data?.message || 'Failed to create team');
     }
   };
 
@@ -215,7 +215,7 @@ const Settings = () => {
 
       Success('Member assigned successfully!');
     } catch (e) {
-      if (!e?.response) Error('Failed to assign member');
+      Error(e?.response?.data?.message || 'Failed to assign member');
     }
   };
 

@@ -1,29 +1,49 @@
 import { baseUrl, Delete, Get, Post } from '.';
 import { UserCredentials } from '../config/helpers/local-storage-helper';
 
+// Helper function to get authorization header with validation
+const getAuthHeader = () => {
+  const credentials = UserCredentials();
+  if (!credentials || !credentials.Authorization) {
+    throw new Error('Authorization token is missing');
+  }
+  return credentials.Authorization;
+};
+
+// Helper function to make authorized requests
+const makeAuthorizedRequest = async (method, url, data = null) => {
+  const Authorization = getAuthHeader();
+  switch (method) {
+    case 'GET':
+      return await Get(url, Authorization);
+    case 'POST':
+      return await Post(url, data, Authorization);
+    case 'DELETE':
+      return await Delete(url, data || {}, Authorization);
+    default:
+      throw new Error(`Unsupported HTTP method: ${method}`);
+  }
+};
+
 export const getGitContributorNames = async (accountId) => {
-  const { Authorization } = UserCredentials();
-  return await Get(
-    `${baseUrl}/account/${accountId}/git-contributor-names`,
-    Authorization
+  return await makeAuthorizedRequest(
+    'GET',
+    `${baseUrl}/account/${accountId}/git-contributor-names`
   );
 };
 
 export const addGitContributorName = async (accountId, name) => {
-  const { Authorization } = UserCredentials();
-  return await Post(
+  return await makeAuthorizedRequest(
+    'POST',
     `${baseUrl}/account/${accountId}/git-contributor-names`,
-    { name },
-    Authorization
+    { name }
   );
 };
 
 export const deleteGitContributorName = async (accountId, id) => {
-  const { Authorization } = UserCredentials();
-  return await Delete(
-    `${baseUrl}/account/${accountId}/git-contributor-names/${id}`,
-    {},
-    Authorization
+  return await makeAuthorizedRequest(
+    'DELETE',
+    `${baseUrl}/account/${accountId}/git-contributor-names/${id}`
   );
 };
 

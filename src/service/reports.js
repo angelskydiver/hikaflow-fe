@@ -1,27 +1,47 @@
 import { baseUrl, Get, Post } from '.';
 import { UserCredentials } from '../config/helpers/local-storage-helper';
 
+// Helper function to get authorization header with validation
+const getAuthHeader = () => {
+  const credentials = UserCredentials();
+  if (!credentials || !credentials.Authorization) {
+    throw new Error('Authorization header is missing');
+  }
+  return credentials.Authorization;
+};
+
+// Helper function to make GET request with auth and query params
+const makeGetRequestWithAuthAndParams = async (url, queryParams = {}) => {
+  const Authorization = getAuthHeader();
+  const params = new URLSearchParams(queryParams).toString();
+  const fullUrl = params ? `${url}?${params}` : url;
+  return await Get(fullUrl, Authorization);
+};
+
+// Helper function to make POST request with auth
+const makePostRequestWithAuth = async (url, payload) => {
+  const Authorization = getAuthHeader();
+  return await Post(url, payload, Authorization);
+};
+
 export const generateWeeklyReport = async (payload) => {
-  const { Authorization } = UserCredentials();
-  return await Post(
+  return await makePostRequestWithAuth(
     `${baseUrl}/reports/weekly/generate`,
-    payload,
-    Authorization
+    payload
   );
 };
 
 export const getWeeklyReport = async (queryParams) => {
-  const { Authorization } = UserCredentials();
-  const params = new URLSearchParams(queryParams).toString();
-  return await Get(`${baseUrl}/reports/weekly?${params}`, Authorization);
+  return await makeGetRequestWithAuthAndParams(
+    `${baseUrl}/reports/weekly`,
+    queryParams
+  );
 };
 
 export const getTeamWeeklyReport = async (teamId, queryParams = {}) => {
-  const { Authorization } = UserCredentials();
-  const params = new URLSearchParams(queryParams).toString();
-  return await Get(
-    `${baseUrl}/reports/team/${teamId}/weekly?${params}`,
-    Authorization
+  return await makeGetRequestWithAuthAndParams(
+    `${baseUrl}/reports/team/${teamId}/weekly`,
+    queryParams
   );
 };
 
@@ -29,11 +49,9 @@ export const getContributorWeeklyReport = async (
   accountId,
   queryParams = {}
 ) => {
-  const { Authorization } = UserCredentials();
-  const params = new URLSearchParams(queryParams).toString();
-  return await Get(
-    `${baseUrl}/reports/contributor/${accountId}/weekly?${params}`,
-    Authorization
+  return await makeGetRequestWithAuthAndParams(
+    `${baseUrl}/reports/contributor/${accountId}/weekly`,
+    queryParams
   );
 };
 
@@ -41,16 +59,14 @@ export const getProjectWeeklyReport = async (
   repositoryId,
   queryParams = {}
 ) => {
-  const { Authorization } = UserCredentials();
-  const params = new URLSearchParams(queryParams).toString();
-  return await Get(
-    `${baseUrl}/reports/project/${repositoryId}/weekly?${params}`,
-    Authorization
+  return await makeGetRequestWithAuthAndParams(
+    `${baseUrl}/reports/project/${repositoryId}/weekly`,
+    queryParams
   );
 };
 
 export const getWeeklyReportById = async (reportId) => {
-  const { Authorization } = UserCredentials();
+  const Authorization = getAuthHeader();
   return await Get(`${baseUrl}/reports/report/${reportId}`, Authorization);
 };
 
@@ -58,22 +74,21 @@ export const getOrganizationWeeklyReport = async (
   organizationId,
   queryParams = {}
 ) => {
-  const { Authorization } = UserCredentials();
-  const params = new URLSearchParams(queryParams).toString();
-  return await Get(
-    `${baseUrl}/reports/organization/${organizationId}/weekly?${params}`,
-    Authorization
+  return await makeGetRequestWithAuthAndParams(
+    `${baseUrl}/reports/organization/${organizationId}/weekly`,
+    queryParams
   );
 };
 
 export const getReportHistory = async (queryParams) => {
-  const { Authorization } = UserCredentials();
-  const params = new URLSearchParams(queryParams).toString();
-  return await Get(`${baseUrl}/reports/history?${params}`, Authorization);
+  return await makeGetRequestWithAuthAndParams(
+    `${baseUrl}/reports/history`,
+    queryParams
+  );
 };
 
 export const getTeamsActivitySummary = async (organizationId) => {
-  const { Authorization } = UserCredentials();
+  const Authorization = getAuthHeader();
   return await Get(
     `${baseUrl}/reports/teams/activity-summary?organizationId=${organizationId}`,
     Authorization
@@ -81,7 +96,8 @@ export const getTeamsActivitySummary = async (organizationId) => {
 };
 
 export const listWeeklyReports = async (queryParams) => {
-  const { Authorization } = UserCredentials();
-  const params = new URLSearchParams(queryParams).toString();
-  return await Get(`${baseUrl}/reports/weekly?${params}`, Authorization);
+  return await makeGetRequestWithAuthAndParams(
+    `${baseUrl}/reports/weekly`,
+    queryParams
+  );
 };

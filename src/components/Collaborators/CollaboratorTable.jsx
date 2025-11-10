@@ -6,6 +6,10 @@ import { useCollaboratorStore } from '../../store/collaborator';
 import { NoRecordFound } from '../NotFound/NotFound';
 import Table from '../Table/Table';
 
+// Constants
+const MAX_BADGES_DISPLAY = 3;
+const COMPACT_DISPLAY_LIMIT = 5;
+
 const getMetricColor = (value) => {
   if (value >= 90) {
     return {
@@ -44,7 +48,6 @@ const MetricDisplay = ({ value, percentile, label }) => {
         </div>
         <div className="text-xs text-gray-400"></div>
       </div>
-      {/* <div className="text-xs text-gray-400">{percentile}th percentile</div> */}
     </div>
   );
 };
@@ -123,9 +126,10 @@ const getColumns = (compact = false, navigate) =>
     !compact && {
       header: 'Badges',
       accessorKey: 'badges',
-      cell: ({ row }) => (
+      cell: ({ row }) => {
+        return (
         <div className="flex flex-wrap gap-1.5 max-w-[200px]">
-          {row.original.badges.slice(0, 3).map((badge, index) => (
+          {row.original.badges.slice(0, MAX_BADGES_DISPLAY).map((badge, index) => (
             <div key={index} className="group relative">
               <span className="px-2 py-1 text-xs rounded-full bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen border border-whatsapp-primaryGreen/30 cursor-help">
                 {badge.name}
@@ -135,13 +139,14 @@ const getColumns = (compact = false, navigate) =>
               </div>
             </div>
           ))}
-          {row.original.badges.length > 3 && (
+          {row.original.badges.length > MAX_BADGES_DISPLAY && (
             <span className="px-2 py-1 text-xs rounded-full bg-whatsapp-gray/30 text-gray-400">
-              +{row.original.badges.length - 3}
+              +{row.original.badges.length - MAX_BADGES_DISPLAY}
             </span>
           )}
         </div>
-      ),
+        );
+      },
     },
     {
       header: 'Action',
@@ -211,13 +216,13 @@ const CollaboratorTable = ({ compact = false }) => {
 
       <Table
         columns={getColumns(compact, navigate)}
-        data={collaborators.slice(0, compact ? 5 : undefined)}
+        data={collaborators.slice(0, compact ? COMPACT_DISPLAY_LIMIT : undefined)}
         theme={darkTheme}
         searchable={!compact}
         loading={loading}
       />
 
-      {compact && collaborators.length > 5 && (
+      {compact && collaborators.length > COMPACT_DISPLAY_LIMIT && (
         <div className="mt-4 text-right">
           <button
             onClick={() => navigate('/settings?tab=collaborators')}
