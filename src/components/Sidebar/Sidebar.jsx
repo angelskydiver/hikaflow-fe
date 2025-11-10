@@ -5,6 +5,7 @@ import {
   LogOut,
   PlusIcon,
   Target,
+  User,
   Users,
 } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
@@ -375,6 +376,16 @@ const Sidebar = () => {
             {showDD && (
               <div className="absolute bottom-full left-0 w-full mb-2 bg-whatsapp-secondaryGreen rounded-md shadow-xl border border-gray-800 overflow-hidden">
                 <ul className="py-1">
+                  <li>
+                    <Link
+                      to="/profile"
+                      onClick={() => setShowDD(false)}
+                      className="flex items-center gap-x-2 px-3 py-1.5 text-[13px] text-gray-300 hover:bg-whatsapp-inputField transition-colors duration-200"
+                    >
+                      <User className="w-3.5 h-3.5" />
+                      <span>Profile</span>
+                    </Link>
+                  </li>
                   {role !== 'MEMBER' && isOrganizationExist && (
                     <li>
                       <Link

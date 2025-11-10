@@ -55,6 +55,49 @@ const CHART_COLORS = {
 };
 
 const ProjectReportsSection = () => {
+  const normalizeReportResponse = useCallback(
+    (apiResponse, fallbackType = 'PROJECT') => {
+      if (!apiResponse) return null;
+
+      const payload =
+        apiResponse?.data && typeof apiResponse.data === 'object'
+          ? apiResponse.data
+          : apiResponse;
+
+      const reportContent =
+        payload?.reportData && typeof payload.reportData === 'object'
+          ? payload.reportData
+          : payload;
+
+      const period =
+        reportContent?.period &&
+        reportContent.period.start &&
+        reportContent.period.end
+          ? reportContent.period
+          : payload?.periodStart && payload?.periodEnd
+          ? {
+              start: payload.periodStart,
+              end: payload.periodEnd,
+            }
+          : undefined;
+
+      return {
+        ...reportContent,
+        period,
+        periodStart:
+          period?.start ??
+          reportContent?.periodStart ??
+          payload?.periodStart ??
+          null,
+        periodEnd:
+          period?.end ?? reportContent?.periodEnd ?? payload?.periodEnd ?? null,
+        reportType:
+          payload?.reportType ?? reportContent?.reportType ?? fallbackType, // Prioritize payload.reportType
+        id: payload?.id ?? reportContent?.id ?? null,
+      };
+    },
+    []
+  );
   const { id } = useParams();
   const { organizationId } = useOrganizationStore();
   const navigate = useNavigate();
@@ -286,10 +329,10 @@ const ProjectReportsSection = () => {
         });
       }
 
-      if (response && response.data) {
-        // Handle both new ID-based response and old response format
-        const reportData = response.data.reportData || response.data;
-        setSelectedReport(reportData);
+      const normalizedReport = normalizeReportResponse(response, 'PROJECT');
+
+      if (normalizedReport) {
+        setSelectedReport(normalizedReport);
         setShowModal(true);
         setCurrentPage(1); // Reset pagination when loading new report
       }
@@ -351,6 +394,16 @@ const ProjectReportsSection = () => {
 
   const renderReportModal = () => {
     if (!selectedReport) return null;
+
+    // Ensure we're showing PROJECT report, not CONTRIBUTOR report
+    const reportType = selectedReport.reportType || 'PROJECT';
+    if (reportType !== 'PROJECT') {
+      console.warn(
+        'Expected PROJECT report but got:',
+        reportType,
+        selectedReport
+      );
+    }
 
     const metrics = selectedReport.metrics || {};
     const insights = selectedReport.insights || [];
@@ -477,7 +530,7 @@ const ProjectReportsSection = () => {
                       <div className="text-sm text-gray-400">Pull Requests</div>
                     </div>
 
-                    <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/50 to-whatsapp-gray/70 rounded-xl p-6 border border-gray-700">
+                    {/* <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/50 to-whatsapp-gray/70 rounded-xl p-6 border border-gray-700">
                       <div className="flex items-center justify-between mb-4">
                         <div className="bg-green-500/20 p-3 rounded-lg">
                           <MessageSquare className="h-6 w-6 text-green-400" />
@@ -487,7 +540,7 @@ const ProjectReportsSection = () => {
                         {metrics.issuesFixed || 0}
                       </div>
                       <div className="text-sm text-gray-400">Issues Fixed</div>
-                    </div>
+                    </div> */}
 
                     <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/50 to-whatsapp-gray/70 rounded-xl p-6 border border-gray-700">
                       <div className="flex items-center justify-between mb-4">
@@ -496,9 +549,37 @@ const ProjectReportsSection = () => {
                         </div>
                       </div>
                       <div className="text-3xl font-bold text-white mb-1">
-                        {metrics.issuesOpened || 0}
+                        {selectedReport?.metrics?.issuesOpened || 0}
                       </div>
-                      <div className="text-sm text-gray-400">Open Issues</div>
+                      <div className="text-sm text-gray-400">
+                        Issues Opened (This Week)
+                      </div>
+                    </div>
+
+                    {/* <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/50 to-whatsapp-gray/70 rounded-xl p-6 border border-gray-700">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="bg-yellow-500/20 p-3 rounded-lg">
+                          <MessageSquare className="h-6 w-6 text-yellow-400" />
+                        </div>
+                      </div>
+                      <div className="text-3xl font-bold text-white mb-1">
+                        {selectedReport?.metrics?.issuesStillOpen || 0}
+                      </div>
+                      <div className="text-sm text-gray-400">Issues Still Open</div>
+                    </div> */}
+
+                    <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/50 to-whatsapp-gray/70 rounded-xl p-6 border border-gray-700">
+                      <div className="flex items-center justify-between mb-4">
+                        <div className="bg-purple-500/20 p-3 rounded-lg">
+                          <CheckCircle2 className="h-6 w-6 text-purple-400" />
+                        </div>
+                      </div>
+                      <div className="text-3xl font-bold text-white mb-1">
+                        {selectedReport?.metrics?.issuesClosed || 0}
+                      </div>
+                      <div className="text-sm text-gray-400">
+                        Issues Closed (This Week)
+                      </div>
                     </div>
                   </div>
 

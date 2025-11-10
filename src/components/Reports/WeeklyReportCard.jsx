@@ -164,16 +164,18 @@ export const WeeklyReportCard = ({ report, reportType = 'CONTRIBUTOR' }) => {
         contributors: { total: report.summary.totalContributors || 0 },
       };
     }
-    if (reportType === 'PROJECT' && report.keyMetrics) {
+    if (reportType === 'PROJECT' && report.metrics) {
       return {
-        commits: { total: report.keyMetrics.commits || 0 },
+        commits: { total: report.metrics.totalCommits || 0 },
         issues: {
-          fixed: report.keyMetrics.issuesFixed || 0,
-          opened: report.keyMetrics.openIssues || 0,
+          fixed: report.metrics.issuesFixed || 0,
+          opened: report.metrics.issuesOpened || 0,
+          stillOpen: report.metrics.issuesStillOpen || 0,
+          closed: report.metrics.issuesClosed || 0,
         },
         pullRequests: {
-          created: report.keyMetrics.prsCreated || 0,
-          merged: report.keyMetrics.prsMerged || 0,
+          created: report.metrics.pullRequests || 0,
+          merged: report.metrics.prsMerged || 0,
         },
       };
     }
