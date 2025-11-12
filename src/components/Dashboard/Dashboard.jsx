@@ -422,7 +422,7 @@ const PRFrequencyChart = ({ data }) => {
     ];
 
     // Map the data to ordered days
-    const prData = data.repositoryStats.prFrequency.last7Days;
+    const prData = data?.repositoryStats?.prFrequency?.last7Days || {};
 
     return orderedDays.map((dayIndex) => {
       const dayName = dayNames[dayIndex];

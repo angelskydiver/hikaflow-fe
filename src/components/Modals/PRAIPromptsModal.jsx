@@ -1,4 +1,4 @@
-import { Bot, Copy, Info, Sparkles, X } from 'lucide-react';
+import { Bot, Copy, Info, Sparkles, X, Check, Code } from 'lucide-react';
 import React, { useState } from 'react';
 
 const getPromptPreview = (prompt, maxLines = 20) => {

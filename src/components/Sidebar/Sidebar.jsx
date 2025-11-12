@@ -78,12 +78,7 @@ const Sidebar = () => {
       fetchTaskProgress();
       checkClaimedDiscounts();
     }
-  }, [
-    checkClaimedDiscounts,
-    fetchAccountRepositories,
-    fetchTaskProgress,
-    role,
-  ]);
+  }, [role]);
 
   // Check organization existence on component mount and when role changes
   useEffect(() => {

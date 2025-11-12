@@ -58,8 +58,8 @@ export const CreateDiscount = async (discountData) => {
     let { Authorization } = UserCredentials();
     return await Post(
       `${baseUrl}/discount/create`,
-      Authorization,
-      discountData
+      discountData,
+      Authorization
     );
   } catch (error) {
     console.error('Error creating discount:', error);

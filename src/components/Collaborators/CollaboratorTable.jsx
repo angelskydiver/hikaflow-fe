@@ -44,7 +44,7 @@ const MetricDisplay = ({ value, percentile, label }) => {
     <div className="flex items-center gap-2">
       <div className={`px-3 py-2 rounded-lg border ${bgColor} ${borderColor}`}>
         <div className={`text-sm font-semibold ${textColor}`}>
-          {value.toFixed(1)}% {label}
+          {typeof value === 'number' ? value.toFixed(1) : '0.0'}% {label}
         </div>
         {percentile != null && (
           <div className="text-xs text-gray-400">
@@ -134,7 +134,7 @@ const getColumns = (compact = false, navigate) =>
       cell: ({ row }) => {
         return (
           <div className="flex flex-wrap gap-1.5 max-w-[200px]">
-            {row.original.badges
+            {(row?.original?.badges || [])
               .slice(0, MAX_BADGES_DISPLAY)
               .map((badge, index) => (
                 <div key={index} className="group relative">
