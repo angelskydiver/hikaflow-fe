@@ -15,7 +15,7 @@ import {
   Target,
   TrendingUp,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { useRepositoryStore } from '../../store/repository';
 import { RepositoryScan } from '../Dashboard/RepositoryScan';
@@ -259,7 +259,6 @@ const EnhancedIssuesList = ({ title, issues, type }) => {
 // Tooltip Component for Info Icons with proper z-index layering
 const InfoTooltip = ({ content, children }) => {
   const [showTooltip, setShowTooltip] = useState(false);
-  const [tooltipRef, setTooltipRef] = useState(null);
 
   return (
     <div className="relative inline-block">
@@ -267,7 +266,6 @@ const InfoTooltip = ({ content, children }) => {
         onMouseEnter={() => setShowTooltip(true)}
         onMouseLeave={() => setShowTooltip(false)}
         className="cursor-help"
-        ref={setTooltipRef}
       >
         {children}
       </div>
@@ -281,87 +279,159 @@ const InfoTooltip = ({ content, children }) => {
   );
 };
 
-// Repository Health Calculation - Using REAL Backend Severity Data
+// IMPROVED Repository Health Calculation - Starting at 100 with project size normalization
 const calculateRepositoryHealth = (repositoryStats) => {
   if (!repositoryStats)
-    return { score: 85, grade: 'Excellent', description: 'No data available' };
+    return { score: 100, grade: 'Excellent', description: 'No data available' };
 
-  // REAL SEVERITY DATA from backend API
-  const highPriorityIssues = repositoryStats.highPriorityIssues || {
-    total: 0,
-    security: 0,
-    code: 0,
-  };
-  const severityBreakdown = repositoryStats.severityBreakdown || {
+  // ===== EXTRACT DATA =====
+  const activeSeverity = repositoryStats.activeSeverityBreakdown || {
     LOW: 0,
     MEDIUM: 0,
     HIGH: 0,
     CRITICAL: 0,
   };
+
+  const recentImprovements = repositoryStats.recentImprovements || {
+    LOW: 0,
+    MEDIUM: 0,
+    HIGH: 0,
+    CRITICAL: 0,
+  };
+
+  const projectSize = repositoryStats.projectSize || {
+    totalFiles: 100,
+    totalLines: 10000,
+  };
+
+  const issueDensity = repositoryStats.issueDensity || { overall: 0 };
+
   const hardcodedSecrets = repositoryStats.hardcodedSecret || 0;
   const duplicateCode = repositoryStats.duplicateCode || 0;
   const deadCode = repositoryStats.deadCode || 0;
   const totalPRs = repositoryStats.pullRequests || 0;
-  const totalComments = repositoryStats.comments || 0;
+  const resolvedIssues = repositoryStats.issuesByStatus?.resolved || 0;
+  const activeIssues = repositoryStats.issuesByStatus?.active || 0;
 
-  // Focus on HIGH and CRITICAL severity issues ONLY (real data from backend)
-  const criticalIssues = severityBreakdown.CRITICAL || 0;
-  const highIssues = severityBreakdown.HIGH || 0;
-  const totalHighPriorityIssues = criticalIssues + highIssues;
+  // ===== START AT PERFECT SCORE =====
+  let score = 100;
 
-  // Repository activity indicators
-  const activityScore = Math.min(10, (totalPRs + totalComments * 0.5) / 10);
-  const documentationRatio = totalPRs > 0 ? totalComments / totalPRs : 0;
-  const docBonus = documentationRatio > 3 ? 5 : documentationRatio > 1 ? 2 : 0;
+  // ===== DEDUCTIONS (Penalties for ACTIVE issues only) =====
 
-  // Start with good base score
-  let score = 85;
+  // 1. CRITICAL ISSUES - Most severe penalty
+  const criticalPenalty = Math.min(30, activeSeverity.CRITICAL * 3);
+  score -= criticalPenalty;
 
-  // Deduct for high-priority issues with diminishing returns to avoid floor hits
-  score -= Math.min(25, criticalIssues * 0.8); // Critical severity issues (0.8 points each, max 25)
-  score -= Math.min(15, highIssues * 0.5); // High severity issues (0.5 points each, max 15)
-  score -= Math.min(20, hardcodedSecrets * 0.6); // Hardcoded secrets (0.6 points each, max 20)
-  score -= Math.min(10, (duplicateCode + deadCode) * 0.1); // Major code issues (0.1 points each, max 10)
+  // 2. HIGH ISSUES - Significant penalty
+  const highPenalty = Math.min(20, activeSeverity.HIGH * 1.5);
+  score -= highPenalty;
 
-  // Progressive penalty for excessive high-priority issues
-  if (totalHighPriorityIssues > 30) {
-    score -= Math.min(10, (totalHighPriorityIssues - 30) * 0.1);
+  // 3. MEDIUM ISSUES - Moderate penalty
+  const mediumPenalty = Math.min(15, activeSeverity.MEDIUM * 0.5);
+  score -= mediumPenalty;
+
+  // 4. LOW ISSUES - Minor penalty
+  const lowPenalty = Math.min(10, activeSeverity.LOW * 0.2);
+  score -= lowPenalty;
+
+  // 5. HARDCODED SECRETS - Automatic critical issue
+  const secretsPenalty = Math.min(25, hardcodedSecrets * 5);
+  score -= secretsPenalty;
+
+  // 6. CODE DEBT - Duplicate and dead code
+  const debtPenalty = Math.min(10, duplicateCode * 0.3 + deadCode * 0.4);
+  score -= debtPenalty;
+
+  // 7. ISSUE DENSITY PENALTY (normalize by project size using file count)
+  // Penalize projects with high issue density relative to number of files
+  // More aggressive penalty for high density
+  let densityPenalty = 0;
+  if (issueDensity.overall >= 40) {
+    densityPenalty = 20; // Critical density (40+ issues per 100 files)
+  } else if (issueDensity.overall >= 25) {
+    densityPenalty = 15; // Poor density (25-39 issues per 100 files)
+  } else if (issueDensity.overall >= 15) {
+    densityPenalty = 10; // Fair density (15-24 issues per 100 files)
+  } else if (issueDensity.overall >= 5) {
+    densityPenalty = 5; // Good density (5-14 issues per 100 files)
   }
-  if (totalHighPriorityIssues > 80) {
-    score -= Math.min(8, (totalHighPriorityIssues - 80) * 0.08);
+  // No penalty for excellent density (< 5 issues per 100 files)
+  score -= densityPenalty;
+
+  // ===== BONUSES (Rewards for improvements) =====
+
+  // 1. RESOLUTION REWARDS (Recent improvements in last 30 days)
+  const criticalResolved = recentImprovements.CRITICAL || 0;
+  const highResolved = recentImprovements.HIGH || 0;
+  const mediumResolved = recentImprovements.MEDIUM || 0;
+  const lowResolved = recentImprovements.LOW || 0;
+
+  // Critical/High fixes: +1 point each (they're expected/necessary)
+  const urgentFixBonus = Math.min(10, (criticalResolved + highResolved) * 1);
+  score += urgentFixBonus;
+
+  // Medium fixes: +3 points each (going beyond necessities)
+  const mediumFixBonus = Math.min(15, mediumResolved * 3);
+  score += mediumFixBonus;
+
+  // Low fixes: +5 points each (polishing/excellence)
+  const lowFixBonus = Math.min(20, lowResolved * 5);
+  score += lowFixBonus;
+
+  // 2. RESOLUTION RATE BONUS
+  const totalHistoricalIssues = activeIssues + resolvedIssues;
+  const resolutionRate =
+    totalHistoricalIssues > 0
+      ? (resolvedIssues / totalHistoricalIssues) * 100
+      : 0;
+
+  // Bonus for high resolution rate (shows proactive maintenance)
+  let resolutionBonus = 0;
+  if (resolutionRate >= 80) resolutionBonus = 10;
+  else if (resolutionRate >= 60) resolutionBonus = 7;
+  else if (resolutionRate >= 40) resolutionBonus = 4;
+  else if (resolutionRate >= 20) resolutionBonus = 2;
+  score += resolutionBonus;
+
+  // 3. ACTIVITY BONUS (Active development)
+  const activityBonus = Math.min(5, totalPRs * 0.1);
+  score += activityBonus;
+
+  // 4. LOW ISSUE DENSITY BONUS (Well-maintained large projects)
+  if (projectSize.totalLines > 50000 && issueDensity.overall < 2) {
+    score += 5; // Bonus for maintaining quality at scale
   }
-  if (totalHighPriorityIssues > 150) {
-    score -= Math.min(5, (totalHighPriorityIssues - 150) * 0.05);
+
+  // 5. CLEAN CODEBASE BONUS (No critical issues)
+  if (activeSeverity.CRITICAL === 0 && activeSeverity.HIGH === 0) {
+    score += 8; // Significant bonus for zero high-priority issues
   }
 
-  // Add positive indicators
-  score += activityScore;
-  score += docBonus;
+  // ===== FINAL BOUNDS: 0-100 =====
+  score = Math.max(0, Math.min(100, Math.round(score)));
 
-  // Realistic bounds with better distribution
-  score = Math.max(15, Math.min(95, Math.round(score)));
-
+  // ===== GRADING SCALE =====
   const getGrade = (score) => {
-    if (score >= 80) return 'Excellent';
-    if (score >= 65) return 'Good';
-    if (score >= 50) return 'Fair';
-    if (score >= 35) return 'Needs Attention';
+    if (score >= 90) return 'Excellent';
+    if (score >= 75) return 'Good';
+    if (score >= 60) return 'Fair';
+    if (score >= 40) return 'Needs Attention';
     if (score >= 20) return 'Poor';
     return 'Critical';
   };
 
   const getDescription = (score) => {
-    if (score >= 80)
-      return 'Repository maintains excellent standards with minimal high-priority issues';
-    if (score >= 65)
-      return 'Repository is well-maintained with few high-priority concerns';
-    if (score >= 50)
-      return 'Repository has some high-priority issues that need attention';
-    if (score >= 35)
-      return 'Repository has significant high-priority issues requiring immediate action';
+    if (score >= 90)
+      return 'Outstanding code quality with proactive issue resolution and minimal technical debt';
+    if (score >= 75)
+      return 'Well-maintained codebase with good development practices and issue management';
+    if (score >= 60)
+      return 'Acceptable code quality but requires attention to active issues';
+    if (score >= 40)
+      return 'Significant active issues requiring immediate attention to prevent technical debt accumulation';
     if (score >= 20)
-      return 'Repository has severe high-priority issues that pose serious risks';
-    return 'Repository has critical high-priority issues that require urgent intervention';
+      return 'Critical code quality issues posing serious risks to project stability and security';
+    return 'Emergency state - immediate intervention required to address critical vulnerabilities';
   };
 
   return {
@@ -369,12 +439,66 @@ const calculateRepositoryHealth = (repositoryStats) => {
     grade: getGrade(score),
     description: getDescription(score),
     breakdown: {
-      criticalIssues,
-      highIssues,
-      totalHighPriorityIssues,
-      mediumLowIssues: severityBreakdown.MEDIUM + severityBreakdown.LOW,
-      activityScore: Math.round(activityScore),
-      docBonus: Math.round(docBonus),
+      // Penalties
+      penalties: {
+        critical: -criticalPenalty,
+        high: -highPenalty,
+        medium: -mediumPenalty,
+        low: -lowPenalty,
+        secrets: -secretsPenalty,
+        debt: -debtPenalty,
+        density: -densityPenalty,
+        total: -(
+          criticalPenalty +
+          highPenalty +
+          mediumPenalty +
+          lowPenalty +
+          secretsPenalty +
+          debtPenalty +
+          densityPenalty
+        ),
+      },
+      // Bonuses
+      bonuses: {
+        urgentFixes: urgentFixBonus,
+        mediumFixes: mediumFixBonus,
+        lowFixes: lowFixBonus,
+        resolutionRate: resolutionBonus,
+        activity: activityBonus,
+        total:
+          urgentFixBonus +
+          mediumFixBonus +
+          lowFixBonus +
+          resolutionBonus +
+          activityBonus,
+      },
+      // Issue stats
+      activeIssues: {
+        critical: activeSeverity.CRITICAL,
+        high: activeSeverity.HIGH,
+        medium: activeSeverity.MEDIUM,
+        low: activeSeverity.LOW,
+        total:
+          activeSeverity.CRITICAL +
+          activeSeverity.HIGH +
+          activeSeverity.MEDIUM +
+          activeSeverity.LOW,
+      },
+      // Improvements
+      recentImprovements: {
+        critical: criticalResolved,
+        high: highResolved,
+        medium: mediumResolved,
+        low: lowResolved,
+        total: criticalResolved + highResolved + mediumResolved + lowResolved,
+      },
+      // Metrics
+      metrics: {
+        resolutionRate: Math.round(resolutionRate),
+        issueDensity: Math.round(issueDensity.overall * 10) / 10,
+        projectSize: projectSize.totalFiles,
+        densityCategory: repositoryStats.issueDensity?.category || 'Good',
+      },
     },
   };
 };
@@ -458,32 +582,125 @@ const RepositoryHealthScore = ({ repositoryStats }) => {
             {healthData.description}
           </div>
 
+          {/* Motivational Message */}
+          {repositoryStats.issuesByStatus?.active > 0 && (
+            <div className="bg-gradient-to-r from-blue-500/10 to-green-500/10 border border-blue-500/20 rounded-lg p-3 mb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Target className="h-4 w-4 text-blue-400" />
+                <span className="text-sm font-semibold text-blue-400">
+                  Ready to Improve Your Score?
+                </span>
+              </div>
+              <div className="text-xs text-gray-300">
+                Fix {repositoryStats.issuesByStatus?.active} open issues to
+                boost your health score! Each resolved issue earns you points
+                and improves your codebase quality.
+              </div>
+            </div>
+          )}
+
           {/* Health Indicators */}
           <div className="space-y-2">
             <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-400">High Priority Issues</span>
+              <span className="text-gray-400">Open Issues</span>
               <span className="text-red-400 font-medium">
-                {healthData.breakdown.totalHighPriorityIssues}
+                {repositoryStats.issuesByStatus?.active || 0}
               </span>
             </div>
             <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-400">Medium/Low Issues</span>
-              <span className="text-gray-500 font-medium">
-                {healthData.breakdown.mediumLowIssues}
-              </span>
-            </div>
-            <div className="flex items-center justify-between text-xs">
-              <span className="text-gray-400">Activity Score</span>
+              <span className="text-gray-400">Resolved Issues</span>
               <span className="text-green-400 font-medium">
-                +{healthData.breakdown.activityScore}
+                {repositoryStats.issuesByStatus?.resolved || 0}
               </span>
             </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-400">Resolution Rate</span>
+              <span className="text-blue-400 font-medium">
+                {healthData.breakdown.metrics.resolutionRate}%
+              </span>
+            </div>
+            <div className="flex items-center justify-between text-xs">
+              <span className="text-gray-400">Files</span>
+              <span className="text-blue-400 font-medium">
+                {repositoryStats.projectSize?.totalFiles || 0}
+              </span>
+            </div>
+
+            {/* Progress to Next Grade */}
+            {healthData.score < 90 && (
+              <div className="pt-2 border-t border-gray-700">
+                <div className="flex items-center justify-between text-xs mb-1">
+                  <span className="text-gray-400">Progress to Next Grade</span>
+                  <span className="text-yellow-400 font-medium">
+                    {healthData.score < 75
+                      ? '75'
+                      : healthData.score < 90
+                      ? '90'
+                      : '100'}{' '}
+                    needed
+                  </span>
+                </div>
+                <div className="w-full bg-gray-700 rounded-full h-1.5">
+                  <div
+                    className="bg-gradient-to-r from-yellow-400 to-green-400 h-1.5 rounded-full transition-all duration-500"
+                    style={{
+                      width: `${Math.min(
+                        100,
+                        (healthData.score /
+                          (healthData.score < 75
+                            ? 75
+                            : healthData.score < 90
+                            ? 90
+                            : 100)) *
+                          100
+                      )}%`,
+                    }}
+                  ></div>
+                </div>
+              </div>
+            )}
           </div>
         </div>
       </div>
     </motion.div>
   );
 };
+
+// Enhanced Health Score Breakdown Component (currently unused)
+/*
+const HealthScoreBreakdown = ({ healthData }) => {
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.5, delay: 0.3 }}
+      className="bg-gradient-to-br from-whatsapp-secondaryGreen/80 to-whatsapp-gray/90 rounded-lg p-6 shadow-md border border-whatsapp-gray/30 h-full flex flex-col"
+    >
+      <div className="flex items-start justify-start gap-x-2 mb-6">
+        <h3 className="text-lg font-bold text-white flex items-center gap-2">
+          <BarChart3 className="h-5 w-5 text-whatsapp-primaryGreen" />
+          Score Breakdown
+        </h3>
+        <InfoTooltip content="Detailed breakdown of health score showing penalties for active issues and bonuses for improvements. Higher scores indicate better maintained codebases.">
+          <Info className="h-4 w-4 text-gray-400 hover:text-white" />
+        </InfoTooltip>
+      </div>
+
+      <div className="flex-1">
+        <div className="text-center mb-6 p-4 bg-whatsapp-primaryGreen/10 rounded-lg border border-whatsapp-primaryGreen/20">
+          <div className="text-4xl font-bold text-whatsapp-primaryGreen">
+            {healthData.score}
+          </div>
+          <div className="text-sm text-gray-400">/ 100</div>
+          <div className="text-xs text-whatsapp-primaryGreen mt-1">
+            {healthData.grade}
+          </div>
+        </div>
+      </div>
+    </motion.div>
+  );
+};
+*/
 
 // Enhanced Security Risk Assessment with consistent styling
 const SecurityRiskAssessment = ({ repositoryStats }) => {
@@ -934,22 +1151,22 @@ const RepositoryOverview = () => {
   let { id } = useParams();
   const [isLoading, setIsLoading] = useState(true);
 
-  useEffect(() => {
-    fetchRepoInfo();
-  }, [id]);
-
-  async function fetchRepoInfo() {
+  const fetchRepoInfo = useCallback(async () => {
     setIsLoading(true);
     await getRepositoryStatsById(id);
     // Add a small delay for smooth transition
     setTimeout(() => setIsLoading(false), 800);
-  }
+  }, [id, getRepositoryStatsById]);
 
-  // Define color mappings for different cards
-  const getCardColor = (index) => {
-    const colors = ['emerald', 'amber', 'blue', 'purple', 'red'];
-    return colors[index % colors.length];
-  };
+  useEffect(() => {
+    fetchRepoInfo();
+  }, [fetchRepoInfo]);
+
+  // Define color mappings for different cards (currently unused)
+  // const getCardColor = (index) => {
+  //   const colors = ['emerald', 'amber', 'blue', 'purple', 'red'];
+  //   return colors[index % colors.length];
+  // };
 
   return (
     <div className="min-h-screen w-[calc(100vw-366px)] relative">

@@ -23,8 +23,7 @@ const PullRequests = ({
   handlePreviousPage = () => {},
   isLoading = false,
 }) => {
-  let { setPrSummary, handlePrSummaryModal, handlePrReportModal, setPrReport } =
-    useModalStore();
+  let { setPrSummary, handlePrSummaryModal } = useModalStore();
   const { incrementPRCount } = useGamificationStore();
 
   let navigate = useNavigate();
@@ -42,7 +41,7 @@ const PullRequests = ({
         incrementPRCount();
       });
     }
-  }, [data]);
+  }, [data, incrementPRCount]);
 
   let handlePRSummary = (data) => {
     setPrSummary(data);
@@ -52,8 +51,6 @@ const PullRequests = ({
   let handlePRReport = (data) => {
     setLocalLoading(true);
     navigate(`/repository/report/${data.id}`);
-    // setPrReport(data);
-    // handlePrReportModal(true);
   };
 
   let handleAIPrompts = (prData) => {
@@ -128,7 +125,7 @@ const PullRequests = ({
               className="flex items-center space-x-2 px-3 py-1 bg-gradient-to-r from-whatsapp-primaryGreen/20 to-whatsapp-primaryGreen/10 text-whatsapp-primaryGreen rounded-lg hover:from-whatsapp-primaryGreen/30 hover:to-whatsapp-primaryGreen/20 transition-all border border-whatsapp-primaryGreen/30 hover:border-whatsapp-primaryGreen/50 text-sm shadow-sm"
               title="View AI Improvement Prompts"
             >
-              <Sparkles className="h-4 w-4" />
+              <Sparkles className="h-4 w-4 text-whatsapp-primaryGreen animate-pulse" />
               <span>View Prompts</span>
             </button>
           ) : (
@@ -229,9 +226,6 @@ const PullRequests = ({
                 </p>
               </div>
             </div>
-            {/* <div className="bg-gradient-to-r from-whatsapp-secondaryGreen to-whatsapp-gray px-3 py-1 rounded-full text-xs sm:text-sm text-white border border-whatsapp-secondaryGreen/30 shadow-sm">
-              Find potential code breakages before they happen
-            </div> */}
           </div>
           <div className="mb-[50px]">
             <Table

@@ -94,6 +94,8 @@ export const AskQuestionStream = (repositoryId, payload, onProgress) => {
           Accept: 'text/event-stream',
         },
         body: JSON.stringify(payload),
+        // Add timeout and keep-alive settings
+        signal: AbortSignal.timeout(600000), // 10 minutes timeout
       })
         .then((response) => {
           if (!response.ok) {
@@ -223,6 +225,7 @@ export const AskQuestionStream = (repositoryId, payload, onProgress) => {
               }
             } catch (streamError) {
               console.error('Stream processing error:', streamError);
+              if (reader) reader.close().catch(console.error);
               cleanup();
               reject(streamError);
             }
@@ -296,6 +299,7 @@ export const FetchSavedQuestion = (repositoryId) => {
     );
   } catch (error) {
     console.log(error.message);
+    throw error;
   }
 };
 
@@ -309,6 +313,7 @@ export const SavedAssistedQuestion = (repositoryId) => {
     );
   } catch (error) {
     console.log(error.message);
+    throw error;
   }
 };
 
