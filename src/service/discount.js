@@ -2,14 +2,6 @@ import { Get, Post } from '.';
 import { UserCredentials } from '../config/helpers/local-storage-helper';
 import { baseUrl } from './index';
 
-const getAuthHeaders = () => {
-  const token = localStorage.getItem('access_token');
-  return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
-  };
-};
-
 export const ClaimTaskCompletionDiscount = async () => {
   try {
     console.log('UserCredentials: ');
@@ -66,8 +58,8 @@ export const CreateDiscount = async (discountData) => {
     let { Authorization } = UserCredentials();
     return await Post(
       `${baseUrl}/discount/create`,
-      Authorization,
-      discountData
+      discountData,
+      Authorization
     );
   } catch (error) {
     console.error('Error creating discount:', error);

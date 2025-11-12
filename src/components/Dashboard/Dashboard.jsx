@@ -11,7 +11,7 @@ import {
   TrendingUp,
   Users,
 } from 'lucide-react';
-import React, { useEffect } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import {
   Area,
@@ -422,7 +422,7 @@ const PRFrequencyChart = ({ data }) => {
     ];
 
     // Map the data to ordered days
-    const prData = data.repositoryStats.prFrequency.last7Days;
+    const prData = data?.repositoryStats?.prFrequency?.last7Days || {};
 
     return orderedDays.map((dayIndex) => {
       const dayName = dayNames[dayIndex];
@@ -578,40 +578,48 @@ const DashboardSkeleton = () => (
 );
 
 const Dashboard = (props) => {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const [searchParams] = useSearchParams();
   const navigate = useNavigate();
   const { registerCred } = useAuthStore();
-  let { repositories, dashboardStats, fetchRepositoryStats } =
-    useRepositoryStore();
-  const { insights, loading, error, fetchOrganizationInsights } =
+  let { dashboardStats, fetchRepositoryStats } = useRepositoryStore();
+  const { insights, loading, fetchOrganizationInsights } =
     useOrganizationInsightsStore();
 
-  useEffect(() => {
-    getOrganizationInsights();
-  }, [localStorage.getItem('organizationId')]);
-
-  async function getOrganizationInsights() {
+  const getOrganizationInsights = useCallback(async () => {
     try {
-      let code = searchParams.get('installation_id');
+      const code = searchParams.get('installation_id');
       if (code) {
-        let payload = {
+        const payload = {
           type: IdentifierType.GITHUB,
           value: code,
         };
         await registerCred(payload);
         navigate('/');
       }
+
       fetchRepositoryStats();
+
       const organizationId = localStorage.getItem('organizationId');
       if (!organizationId) {
         console.error('No organization ID found');
         return;
       }
+
       await fetchOrganizationInsights(organizationId);
     } catch (error) {
       console.error('Error fetching organization insights:', error);
     }
-  }
+  }, [
+    fetchOrganizationInsights,
+    fetchRepositoryStats,
+    navigate,
+    registerCred,
+    searchParams,
+  ]);
+
+  useEffect(() => {
+    getOrganizationInsights();
+  }, [getOrganizationInsights]);
 
   const getCardColor = (index) => {
     const colors = ['emerald', 'amber', 'blue', 'purple', 'red'];

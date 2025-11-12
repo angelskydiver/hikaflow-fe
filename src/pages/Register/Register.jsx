@@ -1,11 +1,51 @@
 'use client';
 
 import { AlertCircle, Eye, EyeOff, Lock, Mail, UserRound } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import Button from '../../components/Button/Button';
 import FlexibleInput from '../../components/Input/Input';
 import { useAuthStore } from '../../store/auth';
+
+const validateNameField = (value) => {
+  if (!value.trim()) {
+    return 'Name is required';
+  }
+  if (value.trim().length < 3) {
+    return 'Name must be at least 3 characters';
+  }
+  if (!/^[A-Za-z\s]+$/.test(value)) {
+    return 'Name should contain only letters and spaces';
+  }
+  return '';
+};
+
+const validateEmailField = (value) => {
+  if (!value.trim()) {
+    return 'Email is required';
+  }
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!emailRegex.test(value)) {
+    return 'Please enter a valid email address';
+  }
+  return '';
+};
+
+const validatePasswordField = (value) => {
+  if (!value) {
+    return 'Password is required';
+  }
+  if (value.length < 6) {
+    return 'Password must be at least 6 characters';
+  }
+  if (!/[A-Z]/.test(value)) {
+    return 'Password must include at least one uppercase letter';
+  }
+  if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) {
+    return 'Password must include at least one special character';
+  }
+  return '';
+};
 
 const Register = () => {
   const { signup } = useAuthStore();
@@ -42,59 +82,25 @@ const Register = () => {
     confirmPassword: false,
   });
 
-  // Validate name field
-  const validateName = (value) => {
-    if (!value.trim()) {
-      return 'Name is required';
-    }
-    if (value.trim().length < 3) {
-      return 'Name must be at least 3 characters';
-    }
-    if (!/^[A-Za-z\s]+$/.test(value)) {
-      return 'Name should contain only letters and spaces';
-    }
-    return '';
-  };
+  const validateName = useCallback((value) => validateNameField(value), []);
+  const validateEmail = useCallback((value) => validateEmailField(value), []);
+  const validatePassword = useCallback(
+    (value) => validatePasswordField(value),
+    []
+  );
 
-  // Validate email field
-  const validateEmail = (value) => {
-    if (!value.trim()) {
-      return 'Email is required';
-    }
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(value)) {
-      return 'Please enter a valid email address';
-    }
-    return '';
-  };
-
-  // Validate password field
-  const validatePassword = (value) => {
-    if (!value) {
-      return 'Password is required';
-    }
-    if (value.length < 6) {
-      return 'Password must be at least 6 characters';
-    }
-    if (!/[A-Z]/.test(value)) {
-      return 'Password must include at least one uppercase letter';
-    }
-    if (!/[!@#$%^&*(),.?":{}|<>]/.test(value)) {
-      return 'Password must include at least one special character';
-    }
-    return '';
-  };
-
-  // Validate confirm password field
-  const validateConfirmPassword = (value) => {
-    if (!value) {
-      return 'Please confirm your password';
-    }
-    if (value !== password) {
-      return 'Passwords do not match';
-    }
-    return '';
-  };
+  const validateConfirmPassword = useCallback(
+    (value) => {
+      if (!value) {
+        return 'Please confirm your password';
+      }
+      if (value !== password) {
+        return 'Passwords do not match';
+      }
+      return '';
+    },
+    [password]
+  );
 
   // Handle field changes and validate in real-time
   useEffect(() => {
@@ -110,7 +116,17 @@ const Register = () => {
     if (touchedFields.confirmPassword) {
       setConfirmPasswordError(validateConfirmPassword(confirmPassword));
     }
-  }, [name, email, password, confirmPassword, touchedFields]);
+  }, [
+    confirmPassword,
+    name,
+    email,
+    password,
+    touchedFields,
+    validateConfirmPassword,
+    validateEmail,
+    validateName,
+    validatePassword,
+  ]);
 
   const handleBlur = (field) => {
     setTouchedFields((prev) => ({ ...prev, [field]: true }));

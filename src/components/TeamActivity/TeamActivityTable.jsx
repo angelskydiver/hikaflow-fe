@@ -6,7 +6,7 @@ import {
   MessageSquare,
   Users,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { getTeamsActivitySummary } from '../../service/reports';
 import { useOrganizationStore } from '../../store/organization';
@@ -18,13 +18,7 @@ const TeamActivityTable = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  useEffect(() => {
-    if (organizationId) {
-      fetchTeamsActivity();
-    }
-  }, [organizationId]);
-
-  const fetchTeamsActivity = async () => {
+  const fetchTeamsActivity = useCallback(async () => {
     if (!organizationId) return;
 
     try {
@@ -39,7 +33,13 @@ const TeamActivityTable = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [organizationId]);
+
+  useEffect(() => {
+    if (organizationId) {
+      fetchTeamsActivity();
+    }
+  }, [fetchTeamsActivity, organizationId]);
 
   const getHealthColor = (health) => {
     switch (health) {
@@ -245,5 +245,3 @@ const TeamActivityTable = () => {
 };
 
 export default TeamActivityTable;
-
-
