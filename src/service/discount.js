@@ -2,14 +2,6 @@ import { Get, Post } from '.';
 import { UserCredentials } from '../config/helpers/local-storage-helper';
 import { baseUrl } from './index';
 
-const getAuthHeaders = () => {
-  const token = localStorage.getItem('access_token');
-  return {
-    'Content-Type': 'application/json',
-    Authorization: `Bearer ${token}`,
-  };
-};
-
 export const ClaimTaskCompletionDiscount = async () => {
   try {
     console.log('UserCredentials: ');

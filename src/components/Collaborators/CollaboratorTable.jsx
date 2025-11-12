@@ -42,11 +42,16 @@ const MetricDisplay = ({ value, percentile, label }) => {
 
   return (
     <div className="flex items-center gap-2">
-      <div className={`px-3 py-2 rounded-lg ${bgColor} ${borderColor}`}>
-        <div className={``}>
+      <div className={`px-3 py-2 rounded-lg border ${bgColor} ${borderColor}`}>
+        <div className={`text-sm font-semibold ${textColor}`}>
           {value.toFixed(1)}% {label}
         </div>
-        <div className="text-xs text-gray-400"></div>
+        {percentile != null && (
+          <div className="text-xs text-gray-400">
+            Percentile:{' '}
+            {percentile.toFixed ? percentile.toFixed(0) : percentile}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -128,23 +133,25 @@ const getColumns = (compact = false, navigate) =>
       accessorKey: 'badges',
       cell: ({ row }) => {
         return (
-        <div className="flex flex-wrap gap-1.5 max-w-[200px]">
-          {row.original.badges.slice(0, MAX_BADGES_DISPLAY).map((badge, index) => (
-            <div key={index} className="group relative">
-              <span className="px-2 py-1 text-xs rounded-full bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen border border-whatsapp-primaryGreen/30 cursor-help">
-                {badge.name}
+          <div className="flex flex-wrap gap-1.5 max-w-[200px]">
+            {row.original.badges
+              .slice(0, MAX_BADGES_DISPLAY)
+              .map((badge, index) => (
+                <div key={index} className="group relative">
+                  <span className="px-2 py-1 text-xs rounded-full bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen border border-whatsapp-primaryGreen/30 cursor-help">
+                    {badge.name}
+                  </span>
+                  <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2 bg-whatsapp-dark rounded-lg border border-whatsapp-gray/20 text-xs text-gray-300 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-10">
+                    {badge.description}
+                  </div>
+                </div>
+              ))}
+            {row.original.badges.length > MAX_BADGES_DISPLAY && (
+              <span className="px-2 py-1 text-xs rounded-full bg-whatsapp-gray/30 text-gray-400">
+                +{row.original.badges.length - MAX_BADGES_DISPLAY}
               </span>
-              <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-48 p-2 bg-whatsapp-dark rounded-lg border border-whatsapp-gray/20 text-xs text-gray-300 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-10">
-                {badge.description}
-              </div>
-            </div>
-          ))}
-          {row.original.badges.length > MAX_BADGES_DISPLAY && (
-            <span className="px-2 py-1 text-xs rounded-full bg-whatsapp-gray/30 text-gray-400">
-              +{row.original.badges.length - MAX_BADGES_DISPLAY}
-            </span>
-          )}
-        </div>
+            )}
+          </div>
         );
       },
     },
@@ -182,7 +189,7 @@ const CollaboratorTable = ({ compact = false }) => {
     if (organizationId) {
       fetchCollaborators(organizationId);
     }
-  }, [organizationId]);
+  }, [fetchCollaborators, organizationId]);
 
   if (!collaborators.length && !loading) {
     return (
@@ -216,7 +223,10 @@ const CollaboratorTable = ({ compact = false }) => {
 
       <Table
         columns={getColumns(compact, navigate)}
-        data={collaborators.slice(0, compact ? COMPACT_DISPLAY_LIMIT : undefined)}
+        data={collaborators.slice(
+          0,
+          compact ? COMPACT_DISPLAY_LIMIT : undefined
+        )}
         theme={darkTheme}
         searchable={!compact}
         loading={loading}

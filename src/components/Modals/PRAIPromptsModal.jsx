@@ -1,6 +1,17 @@
 import { Bot, Check, Code, Copy, Info, Sparkles, X } from 'lucide-react';
 import React, { useState } from 'react';
 
+const getPromptPreview = (prompt, maxLines = 20) => {
+  if (!prompt) return '';
+
+  const lines = prompt.split('\n');
+  if (lines.length <= maxLines) {
+    return prompt;
+  }
+
+  return `${lines.slice(0, maxLines).join('\n')} ...`;
+};
+
 const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
   const [toastMessage, setToastMessage] = useState('');
 
@@ -12,15 +23,19 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
 
   if (!isOpen || !pullRequest) return null;
 
+  const contextualPromptPreview = getPromptPreview(
+    pullRequest.contextualPrompt
+  );
+
   return (
     <>
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center z-[120] p-4">
-        <div className="bg-whatsapp-gray rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden border border-gray-700/50 scrollbar">
+        <div className="bg-whatsapp-gray rounded-2xl shadow-2xl max-w-4xl w-full max-h-[90vh] overflow-hidden border border-gray-700/50">
           {/* Header */}
           <div className="flex items-center justify-between p-6 border-b border-gray-700/50">
             <div className="flex items-center space-x-3">
-              <div className="p-2 bg-gradient-to-r from-purple-500/20 to-blue-500/20 rounded-lg">
-                <Sparkles className="h-6 w-6 text-purple-400" />
+              <div className="p-2 bg-gradient-to-r from-whatsapp-primaryGreen/20 to-whatsapp-primaryGreen/10 rounded-lg">
+                <Sparkles className="h-6 w-6 text-whatsapp-primaryGreen" />
               </div>
               <div>
                 <h2 className="text-xl font-semibold text-white">
@@ -40,13 +55,13 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
           </div>
 
           {/* Content */}
-          <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)]">
+          <div className="p-6 overflow-y-auto max-h-[calc(90vh-120px)] scroll-bar">
             <div className="space-y-6">
               {/* Contextual Prompt */}
               {pullRequest.contextualPrompt && (
                 <div className="space-y-3">
                   <div className="flex items-center justify-between">
-                    <label className="text-lg font-medium text-purple-400 flex items-center">
+                    <label className="text-lg font-medium text-whatsapp-primaryGreen flex items-center">
                       <Bot className="h-5 w-5 mr-2" />
                       Comprehensive PR Improvement Prompt
                     </label>
@@ -54,15 +69,15 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
                       onClick={() =>
                         copyToClipboard(pullRequest.contextualPrompt)
                       }
-                      className="flex items-center space-x-2 px-3 py-2 text-purple-400 hover:bg-purple-400/10 rounded-lg transition-colors text-sm border border-purple-400/20"
+                      className="flex items-center space-x-2 px-3 py-2 text-whatsapp-primaryGreen hover:bg-whatsapp-primaryGreen/10 rounded-lg transition-colors text-sm border border-whatsapp-primaryGreen/30 hover:border-whatsapp-primaryGreen/50"
                     >
                       <Copy className="h-4 w-4" />
                       <span>Copy Prompt</span>
                     </button>
                   </div>
-                  <div className="bg-whatsapp-gray/50 rounded-lg p-4 border border-purple-500/20">
+                  <div className="bg-whatsapp-gray/50 rounded-lg p-4 border border-whatsapp-primaryGreen/30 max-h-[60vh] overflow-y-auto scroll-bar overflow-x-hidden">
                     <pre className="text-sm text-gray-300 whitespace-pre-wrap font-mono">
-                      {pullRequest.contextualPrompt}
+                      {contextualPromptPreview}
                     </pre>
                   </div>
                 </div>
@@ -108,14 +123,14 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
               )}
 
               {/* Usage Instructions */}
-              <div className="bg-gradient-to-r from-blue-500/10 to-purple-500/10 rounded-lg p-6 border border-blue-500/20">
-                <h4 className="text-lg font-medium text-blue-400 mb-4 flex items-center">
-                  <Info className="h-5 w-5 mr-2" />
+              <div className="bg-gradient-to-r from-whatsapp-primaryGreen/15 via-whatsapp-primaryGreen/10 to-transparent rounded-lg p-6 border border-whatsapp-primaryGreen/25">
+                <h4 className="text-lg font-medium text-whatsapp-primaryGreen mb-4 flex items-center">
+                  <Info className="h-5 w-5 mr-2 text-whatsapp-primaryGreen" />
                   How to Use These Prompts
                 </h4>
                 <div className="text-sm text-gray-300 space-y-3">
                   <div className="flex items-start space-x-3">
-                    <span className="flex-shrink-0 w-6 h-6 bg-blue-500/20 text-blue-400 rounded-full flex items-center justify-center text-xs font-medium">
+                    <span className="flex-shrink-0 w-6 h-6 bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen rounded-full flex items-center justify-center text-xs font-medium">
                       1
                     </span>
                     <p>
@@ -125,7 +140,7 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
                     </p>
                   </div>
                   <div className="flex items-start space-x-3">
-                    <span className="flex-shrink-0 w-6 h-6 bg-blue-500/20 text-blue-400 rounded-full flex items-center justify-center text-xs font-medium">
+                    <span className="flex-shrink-0 w-6 h-6 bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen rounded-full flex items-center justify-center text-xs font-medium">
                       2
                     </span>
                     <p>
@@ -134,7 +149,7 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
                     </p>
                   </div>
                   <div className="flex items-start space-x-3">
-                    <span className="flex-shrink-0 w-6 h-6 bg-blue-500/20 text-blue-400 rounded-full flex items-center justify-center text-xs font-medium">
+                    <span className="flex-shrink-0 w-6 h-6 bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen rounded-full flex items-center justify-center text-xs font-medium">
                       3
                     </span>
                     <p>
@@ -143,7 +158,7 @@ const PRAIPromptsModal = ({ isOpen, onClose, pullRequest }) => {
                     </p>
                   </div>
                   <div className="flex items-start space-x-3">
-                    <span className="flex-shrink-0 w-6 h-6 bg-blue-500/20 text-blue-400 rounded-full flex items-center justify-center text-xs font-medium">
+                    <span className="flex-shrink-0 w-6 h-6 bg-whatsapp-primaryGreen/20 text-whatsapp-primaryGreen rounded-full flex items-center justify-center text-xs font-medium">
                       4
                     </span>
                     <p>

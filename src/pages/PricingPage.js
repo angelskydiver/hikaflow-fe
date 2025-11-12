@@ -13,10 +13,8 @@ import {
   Check,
   ChevronRight,
   CreditCard,
-  GitPullRequest,
   Info,
   Loader,
-  MessageSquare,
   Package,
   Star,
   Users,
@@ -25,7 +23,17 @@ import {
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import config from '../config';
-import { Success } from '../config/helpers/toast-helper';
+import { Error, Success } from '../config/helpers/toast-helper';
+import { GetOrganizationMembers } from '../service/organization';
+import {
+  createPaymentMethod,
+  createSubscription,
+  generateImmediateInvoice,
+  getMonthlyUsage,
+  getPaymentMethod,
+  payInvoice,
+  updateSubscription,
+} from '../service/pricingPlansService';
 import { usePricingPlansStore } from '../store/pricingPlansStore';
 
 let currentEnv = window.location.hostname === 'localhost' ? 'DEV' : 'PROD';
@@ -81,33 +89,75 @@ const getCompanyRecommendation = (planType) => {
   }
 };
 
-const CheckoutForm = ({ plan, onSuccess }) => {
+const PLAN_MEMBER_BOUNDS = {
+  BASIC: { min: 1, max: 49, label: '1-49 users' },
+  STANDARD: { min: 50, max: 150, label: '50-150 users' },
+  PREMIUM: { min: 151, max: Infinity, label: '151+ users' },
+};
+
+const getPlanBounds = (planType) => PLAN_MEMBER_BOUNDS[planType] || null;
+
+const formatBoundsLabel = (bounds) => {
+  if (!bounds) return '';
+  if (bounds.max === Infinity) {
+    return `${bounds.min}+ users`;
+  }
+  return `${bounds.min}-${bounds.max} users`;
+};
+
+const isMemberCountWithinBounds = (planType, memberCount) => {
+  const bounds = getPlanBounds(planType);
+  if (!bounds) return true;
+  const upper = bounds.max === Infinity ? Number.POSITIVE_INFINITY : bounds.max;
+  return memberCount >= bounds.min && memberCount <= upper;
+};
+
+const CheckoutForm = ({ plan, onSuccess, memberCount, savedPaymentMethod }) => {
   const stripe = useStripe();
   const elements = useElements();
   const [error, setError] = useState(null);
   const [processing, setProcessing] = useState(false);
+  const [useSavedCard, setUseSavedCard] = useState(!!savedPaymentMethod);
+  const estimatedTotal =
+    (plan?.basePrice || 0) * (memberCount ? Math.max(memberCount, 0) : 0);
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (!stripe || !elements) return;
+    if (!stripe) return;
 
     setProcessing(true);
     setError(null);
 
     try {
-      const { error: stripeError, paymentMethod } =
-        await stripe.createPaymentMethod({
-          type: 'card',
-          card: elements.getElement(CardElement),
-        });
+      let paymentMethodId;
 
-      if (stripeError) {
-        setError(stripeError.message);
-        setProcessing(false);
-        return;
+      if (useSavedCard && savedPaymentMethod) {
+        // Use saved payment method
+        paymentMethodId = savedPaymentMethod.id;
+      } else {
+        // Create new payment method
+        if (!elements) {
+          setError('Please enter card details');
+          setProcessing(false);
+          return;
+        }
+
+        const { error: stripeError, paymentMethod } =
+          await stripe.createPaymentMethod({
+            type: 'card',
+            card: elements.getElement(CardElement),
+          });
+
+        if (stripeError) {
+          setError(stripeError.message);
+          setProcessing(false);
+          return;
+        }
+
+        paymentMethodId = paymentMethod.id;
       }
 
-      await onSuccess(paymentMethod.id);
+      await onSuccess(paymentMethodId);
       setProcessing(false);
     } catch (err) {
       setError(err.message);
@@ -117,22 +167,88 @@ const CheckoutForm = ({ plan, onSuccess }) => {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
-      <div className="bg-gradient-to-br from-whatsapp-gray/50 to-whatsapp-gray/20 p-6 rounded-xl border border-whatsapp-gray/30 shadow-lg">
-        <CardElement
-          options={{
-            style: {
-              base: {
-                fontSize: '16px',
-                color: '#fff',
-                '::placeholder': {
-                  color: '#6b7280',
-                },
-                iconColor: '#25D366',
-              },
-            },
-          }}
-        />
+      <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/40 to-whatsapp-gray/20 p-6 rounded-xl border border-whatsapp-gray/30 shadow-lg">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+          <div>
+            <p className="text-sm text-gray-400">Active Members</p>
+            <p className="text-xl font-semibold text-white">
+              {memberCount || 0}
+            </p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-400">Price per User</p>
+            <p className="text-xl font-semibold text-white">
+              ${Number(plan?.basePrice || 0).toFixed(2)}
+            </p>
+          </div>
+          <div>
+            <p className="text-sm text-gray-400">Estimated Monthly Total</p>
+            <p className="text-xl font-semibold text-whatsapp-primaryGreen">
+              ${estimatedTotal.toFixed(2)}
+            </p>
+          </div>
+        </div>
       </div>
+
+      {/* Saved Payment Method Option */}
+      {savedPaymentMethod && (
+        <div className="bg-gradient-to-br from-whatsapp-primaryGreen/10 to-whatsapp-primaryGreen/5 p-6 rounded-xl border border-whatsapp-primaryGreen/20 shadow-lg">
+          <div className="flex items-center justify-between mb-4">
+            <div className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                id="useSavedCard"
+                checked={useSavedCard}
+                onChange={(e) => setUseSavedCard(e.target.checked)}
+                className="w-5 h-5 rounded border-whatsapp-primaryGreen/30 bg-whatsapp-gray/50 text-whatsapp-primaryGreen focus:ring-whatsapp-primaryGreen focus:ring-2"
+              />
+              <label
+                htmlFor="useSavedCard"
+                className="text-white font-medium cursor-pointer"
+              >
+                Use saved payment method
+              </label>
+            </div>
+          </div>
+          {useSavedCard && (
+            <div className="bg-whatsapp-gray/30 p-4 rounded-lg border border-whatsapp-primaryGreen/20">
+              <div className="flex items-center gap-3">
+                <CreditCard className="h-5 w-5 text-whatsapp-primaryGreen" />
+                <div>
+                  <p className="text-white font-semibold">
+                    {savedPaymentMethod.card.maskedNumber}
+                  </p>
+                  <p className="text-sm text-gray-400">
+                    {savedPaymentMethod.card.brand.toUpperCase()} • Expires{' '}
+                    {savedPaymentMethod.card.expiryDate}
+                  </p>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* New Card Input - Only show if not using saved card */}
+      {!useSavedCard && (
+        <div className="bg-gradient-to-br from-whatsapp-gray/50 to-whatsapp-gray/20 p-6 rounded-xl border border-whatsapp-gray/30 shadow-lg">
+          <p className="text-sm text-gray-400 mb-3">Enter new card details</p>
+          <CardElement
+            options={{
+              style: {
+                base: {
+                  fontSize: '16px',
+                  color: '#fff',
+                  '::placeholder': {
+                    color: '#6b7280',
+                  },
+                  iconColor: '#25D366',
+                },
+              },
+            }}
+          />
+        </div>
+      )}
       {error && (
         <motion.div
           initial={{ opacity: 0, y: -10 }}
@@ -146,7 +262,12 @@ const CheckoutForm = ({ plan, onSuccess }) => {
         whileHover={{ scale: 1.02 }}
         whileTap={{ scale: 0.98 }}
         type="submit"
-        disabled={!stripe || processing}
+        disabled={
+          (!stripe && !useSavedCard) ||
+          processing ||
+          memberCount <= 0 ||
+          (useSavedCard && !savedPaymentMethod)
+        }
         className="w-full bg-whatsapp-primaryGreen/10 text-whatsapp-primaryGreen py-3 px-6 rounded-lg hover:bg-whatsapp-primaryGreen/20 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed font-medium text-sm flex items-center justify-center gap-2"
       >
         {processing ? (
@@ -161,7 +282,11 @@ const CheckoutForm = ({ plan, onSuccess }) => {
           </>
         ) : (
           <>
-            <span>Subscribe Now</span>
+            <span>
+              {useSavedCard && savedPaymentMethod
+                ? 'Activate Plan with Saved Card'
+                : 'Activate Plan'}
+            </span>
             <ArrowRight size={16} />
           </>
         )}
@@ -278,10 +403,23 @@ const InvoiceItem = ({ invoice, onPayInvoice }) => {
   );
 };
 
-const PricingCard = ({ plan, isSelected, onSelect, isPopular = false }) => {
+const PricingCard = ({
+  plan,
+  isSelected,
+  onSelect,
+  isPopular = false,
+  memberCount = 0,
+  bounds,
+  isCurrentPlan = false,
+}) => {
   const recommendation = getCompanyRecommendation(plan.planType);
   const RecommendationIcon = recommendation?.icon || Building2;
   const [showTooltip, setShowTooltip] = useState(false);
+  const withinRange = !bounds
+    ? true
+    : isMemberCountWithinBounds(plan.planType, memberCount);
+  const estimatedTotal =
+    memberCount > 0 ? Number(plan.basePrice || 0) * memberCount : 0;
 
   return (
     <motion.div
@@ -289,14 +427,26 @@ const PricingCard = ({ plan, isSelected, onSelect, isPopular = false }) => {
       className={`relative bg-gradient-to-br from-whatsapp-secondaryGreen/90 to-whatsapp-gray/80 backdrop-blur-sm rounded-3xl p-8 border-2 ${
         isSelected
           ? 'border-whatsapp-primaryGreen shadow-2xl shadow-whatsapp-primaryGreen/20'
+          : isCurrentPlan
+          ? 'border-blue-500/60 shadow-xl shadow-blue-500/10'
           : isPopular
           ? 'border-whatsapp-primaryGreen/60 shadow-xl shadow-whatsapp-primaryGreen/10'
           : 'border-whatsapp-gray/30 hover:border-whatsapp-primaryGreen/40'
       } transition-all duration-500 overflow-hidden`}
       style={{ marginTop: isPopular ? '20px' : '0px' }}
     >
+      {/* Current Plan Badge */}
+      {isCurrentPlan && (
+        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2">
+          <div className="bg-blue-500 text-white px-6 py-2 rounded-full text-xs font-bold uppercase tracking-wider shadow-lg flex items-center gap-2">
+            <Check size={14} />
+            <span>Current Plan</span>
+          </div>
+        </div>
+      )}
+      
       {/* Popular Badge */}
-      {isPopular && (
+      {isPopular && !isCurrentPlan && (
         <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 z-10">
           <div className="bg-gradient-to-r from-whatsapp-primaryGreen to-green-400 text-white px-6 py-2 rounded-full text-sm font-semibold flex items-center gap-2 shadow-lg">
             <Zap size={14} />
@@ -379,82 +529,96 @@ const PricingCard = ({ plan, isSelected, onSelect, isPopular = false }) => {
 
       {/* Pricing */}
       <div className="space-y-6 mb-8">
+        <div className="bg-whatsapp-gray/30 p-4 rounded-xl border border-whatsapp-gray/40">
+          <div className="flex items-center justify-between mb-2">
+            <p className="text-sm font-medium text-gray-400">
+              Recommended Team Size
+            </p>
+            {bounds ? (
+              <span
+                className={`px-2 py-1 text-xs font-semibold rounded-full ${
+                  withinRange
+                    ? 'bg-green-500/10 text-green-400 border border-green-500/20'
+                    : 'bg-red-500/10 text-red-400 border border-red-500/20'
+                }`}
+              >
+                {withinRange ? 'Within range' : 'Outside range'}
+              </span>
+            ) : null}
+          </div>
+          <p className="text-lg font-semibold text-white">
+            {bounds ? formatBoundsLabel(bounds) : 'Flexible'}
+          </p>
+          <p className="text-xs text-gray-400 mt-1">
+            Current active members: {memberCount}
+          </p>
+        </div>
         {/* Base Price */}
         <div className="bg-gradient-to-r from-whatsapp-gray/40 to-whatsapp-gray/20 p-6 rounded-2xl border border-whatsapp-gray/30">
           <div className="flex items-center justify-between mb-3">
-            <p className="text-sm font-medium text-gray-400">
-              Monthly Base Price
-            </p>
+            <p className="text-sm font-medium text-gray-400">Price Per User</p>
             <Package className="w-4 h-4 text-whatsapp-primaryGreen" />
           </div>
           <div className="flex items-baseline gap-2">
             <span className="text-3xl font-bold text-white">
-              ${plan.basePrice}
+              ${Number(plan.basePrice || 0).toFixed(2)}
             </span>
-            <span className="text-sm text-gray-400">/project/month</span>
+            <span className="text-sm text-gray-400">/user/month</span>
           </div>
+          {memberCount > 0 && (
+            <p className="text-sm text-gray-400 mt-3">
+              Estimated monthly total:{' '}
+              <span className="text-whatsapp-primaryGreen font-semibold">
+                ${estimatedTotal.toFixed(2)}
+              </span>{' '}
+              for {memberCount} user{memberCount === 1 ? '' : 's'}
+            </p>
+          )}
         </div>
 
-        {/* Quotas */}
-        <div className="grid grid-cols-2 gap-4">
-          <div className="bg-gradient-to-br from-whatsapp-primaryGreen/10 to-whatsapp-primaryGreen/5 p-4 rounded-xl border border-whatsapp-primaryGreen/20">
-            <div className="flex items-center gap-2 mb-2">
-              <GitPullRequest className="w-4 h-4 text-whatsapp-primaryGreen" />
-              <span className="text-xs font-medium text-whatsapp-primaryGreen">
-                PR Analysis
-              </span>
-            </div>
-            <div className="text-xl font-bold text-white">
-              {plan.prAnalysisQuota}
-            </div>
-            <div className="text-xs text-gray-400">per month</div>
-          </div>
-
-          <div className="bg-gradient-to-br from-blue-500/10 to-blue-500/5 p-4 rounded-xl border border-blue-500/20">
-            <div className="flex items-center gap-2 mb-2">
-              <MessageSquare className="w-4 h-4 text-blue-400" />
-              <span className="text-xs font-medium text-blue-400">
-                AI Assistant
-              </span>
-            </div>
-            <div className="text-xl font-bold text-white">
-              {plan.assistantQuota}
-            </div>
-            <div className="text-xs text-gray-400">questions/month</div>
-          </div>
-        </div>
-
-        {/* Beyond Quota Pricing */}
-        <div className="bg-gradient-to-r from-orange-500/10 to-orange-500/5 p-4 rounded-xl border border-orange-500/20">
-          <div className="flex items-center justify-between mb-2">
-            <span className="text-sm font-medium text-orange-400">
-              Beyond Quota
+        {/* Unlimited usage callout */}
+        {/* <div className="bg-gradient-to-r from-whatsapp-primaryGreen/10 to-whatsapp-primaryGreen/5 p-6 rounded-2xl border border-whatsapp-primaryGreen/20">
+          <div className="flex items-center gap-3 mb-2">
+            <Zap className="w-4 h-4 text-whatsapp-primaryGreen" />
+            <span className="text-sm font-medium text-whatsapp-primaryGreen">
+              Unlimited Intelligent Assistance
             </span>
-            <Zap className="w-4 h-4 text-orange-400" />
           </div>
-          <div className="flex items-baseline gap-2">
-            <span className="text-xl font-bold text-white">
-              ${plan.evaluationPrice}
-            </span>
-            <span className="text-sm text-gray-400">per evaluation</span>
-          </div>
-        </div>
+          <p className="text-sm text-gray-300">
+            Every seat includes unlimited PR analyses and AI assistant
+            questions—no overages, meters, or surprise fees.
+          </p>
+        </div> */}
       </div>
 
       {/* CTA Button */}
-      <motion.button
-        whileHover={{ scale: 1.03 }}
-        whileTap={{ scale: 0.97 }}
-        onClick={() => onSelect(plan)}
-        className={`w-full py-4 px-6 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 ${
-          isPopular
-            ? 'bg-whatsapp-primaryGreen text-white shadow-lg hover:shadow-xl hover:bg-whatsapp-primaryGreen/90'
-            : 'bg-whatsapp-primaryGreen/10 text-whatsapp-primaryGreen hover:bg-whatsapp-primaryGreen/20'
-        }`}
-      >
-        <span>Choose {plan.name}</span>
-        <ArrowRight size={16} />
-      </motion.button>
+      {isCurrentPlan ? (
+        <div className="w-full py-4 px-6 rounded-xl font-semibold text-sm bg-blue-500/20 text-blue-400 border-2 border-blue-500/40 flex items-center justify-center gap-2">
+          <Check size={18} />
+          <span>Your Current Plan</span>
+        </div>
+      ) : (
+        <motion.button
+          whileHover={{ scale: 1.03 }}
+          whileTap={{ scale: 0.97 }}
+          onClick={() => withinRange && !isCurrentPlan && onSelect(plan)}
+          disabled={!withinRange || isCurrentPlan}
+          className={`w-full py-4 px-6 rounded-xl font-semibold text-sm transition-all duration-300 flex items-center justify-center gap-2 ${
+            isPopular
+              ? 'bg-whatsapp-primaryGreen text-white shadow-lg hover:shadow-xl hover:bg-whatsapp-primaryGreen/90'
+              : 'bg-whatsapp-primaryGreen/10 text-whatsapp-primaryGreen hover:bg-whatsapp-primaryGreen/20'
+          } ${!withinRange ? 'opacity-60 cursor-not-allowed' : ''}`}
+        >
+          <span>Choose {plan.name}</span>
+          <ArrowRight size={16} />
+        </motion.button>
+      )}
+      {/* {!withinRange && bounds && (
+        <p className="text-xs text-red-400 text-center mt-3">
+          Adjust your active members to {formatBoundsLabel(bounds)} to enable
+          this plan.
+        </p>
+      )} */}
     </motion.div>
   );
 };
@@ -518,13 +682,132 @@ const PricingPage = () => {
   } = usePricingPlansStore();
   const [currentStep, setCurrentStep] = useState(0);
   const [selectedPlan, setSelectedPlan] = useState(null);
+  const [memberCount, setMemberCount] = useState(0);
+  const [membersLoading, setMembersLoading] = useState(true);
+  const [savedPaymentMethod, setSavedPaymentMethod] = useState(null);
+  const [currentPlanId, setCurrentPlanId] = useState(null);
   const navigate = useNavigate();
 
   useEffect(() => {
     fetchPricingPlans();
   }, [fetchPricingPlans]);
 
+  useEffect(() => {
+    const loadMembers = async () => {
+      const organizationId = localStorage.getItem('organizationId');
+      if (!organizationId) {
+        setMemberCount(0);
+        setMembersLoading(false);
+        return;
+      }
+
+      try {
+        setMembersLoading(true);
+        const members = await GetOrganizationMembers(organizationId);
+        setMemberCount(Array.isArray(members) ? members.length : 0);
+      } catch (err) {
+        console.error('Failed to load organization members:', err);
+        Error(
+          'Unable to load organization members. Please refresh and try again.'
+        );
+        setMemberCount(0);
+      } finally {
+        setMembersLoading(false);
+      }
+    };
+
+    loadMembers();
+  }, []);
+
+  useEffect(() => {
+    const loadPaymentMethod = async () => {
+      const organizationId = localStorage.getItem('organizationId');
+      if (!organizationId) return;
+
+      try {
+        const paymentMethodData = await getPaymentMethod(organizationId);
+        if (paymentMethodData?.hasPaymentMethod) {
+          setSavedPaymentMethod(paymentMethodData.paymentMethod);
+        } else {
+          // Clear saved payment method if it doesn't exist
+          setSavedPaymentMethod(null);
+        }
+      } catch (err) {
+        console.error('Failed to load payment method:', err);
+        // Clear saved payment method on error (might be detached)
+        setSavedPaymentMethod(null);
+      }
+    };
+
+    loadPaymentMethod();
+  }, []);
+
+  useEffect(() => {
+    const loadCurrentPlan = async () => {
+      const organizationId = localStorage.getItem('organizationId');
+      if (!organizationId) return;
+
+      try {
+        const monthlyUsage = await getMonthlyUsage(organizationId);
+        console.log('📊 Monthly Usage Response:', monthlyUsage);
+        console.log('📊 Subscription:', monthlyUsage?.subscription);
+        console.log('📊 Subscription Status:', monthlyUsage?.subscription?.status);
+        console.log('📊 Pricing Plan:', monthlyUsage?.subscription?.pricingPlan);
+        
+        // Save subscriptionId to localStorage if not already saved
+        if (monthlyUsage?.subscription?.id && !localStorage.getItem('subscriptionId')) {
+          localStorage.setItem('subscriptionId', monthlyUsage.subscription.id);
+          console.log('💾 Saved subscriptionId to localStorage:', monthlyUsage.subscription.id);
+        }
+        
+        // Only show "Current Plan" badge for paid plans, not trial
+        const isTrial = monthlyUsage?.subscription?.planType === 'TRIAL';
+        
+        if (
+          monthlyUsage?.subscription?.status === 'ACTIVE' &&
+          monthlyUsage?.subscription?.pricingPlan?.id &&
+          !isTrial // Don't show badge for trial plans
+        ) {
+          console.log('✅ Setting current plan ID:', monthlyUsage.subscription.pricingPlan.id);
+          setCurrentPlanId(monthlyUsage.subscription.pricingPlan.id);
+        } else {
+          console.log('❌ No active paid subscription or plan ID found');
+          setCurrentPlanId(null);
+        }
+      } catch (err) {
+        console.error('Failed to load current plan:', err);
+        setCurrentPlanId(null);
+      }
+    };
+
+    loadCurrentPlan();
+  }, []);
+
   const handlePlanSelect = (plan) => {
+    if (membersLoading) {
+      Error('Please wait until member information is loaded.');
+      return;
+    }
+
+    if (!memberCount) {
+      Error(
+        'No active members detected. Add team members before selecting a plan.'
+      );
+      return;
+    }
+
+    if (!isMemberCountWithinBounds(plan.planType, memberCount)) {
+      const bounds = getPlanBounds(plan.planType);
+      Error(
+        `The ${plan.name} plan is recommended for ${
+          bounds ? formatBoundsLabel(bounds) : 'the selected team size'
+        }. Your organization currently has ${memberCount} active member${
+          memberCount === 1 ? '' : 's'
+        }.`
+      );
+      return;
+    }
+
     setSelectedPlan(plan);
     setCurrentStep(1);
   };
@@ -536,28 +819,161 @@ const PricingPage = () => {
         throw new Error('No organization ID found');
       }
 
-      let paymentMethodResp = await addPaymentMethod(
-        organizationId,
-        paymentMethodId
-      );
-      if (!paymentMethodResp.success) return;
-      else {
-        Success(
-          'A $5 charge has been made to your card and will be refunded within an hour.'
+      // Step 1: Save payment method (this attaches the card)
+      try {
+        let paymentMethodResp = await createPaymentMethod(
+          organizationId,
+          paymentMethodId
         );
-        const subscriptionId = localStorage.getItem('subscriptionId');
-        if (!subscriptionId) {
-          throw new Error('No subscription ID found');
+        if (!paymentMethodResp.success) {
+          Error('Failed to save payment method. Please try again.');
+          return;
         }
+      } catch (paymentError) {
+        // Handle detached payment method error - auto-refresh to retry
+        if (
+          paymentError.response?.data?.message?.includes(
+            'previously removed and cannot be reused'
+          ) ||
+          paymentError.response?.data?.message?.includes(
+            'previously used without being attached'
+          ) ||
+          paymentError.response?.data?.message?.includes('was removed') ||
+          paymentError.response?.data?.code === 'PAYMENT_METHOD_DETACHED' ||
+          paymentError.response?.data?.code === 'PAYMENT_METHOD_DELETED_RETRY'
+        ) {
+          // Clear saved payment method from UI
+          setSavedPaymentMethod(null);
+          
+          // Show message and auto-refresh
+          Success(
+            'Payment method cleaned up! Refreshing page - please enter your card again.'
+          );
+          
+          // Refresh immediately to get fresh Stripe Elements
+          setTimeout(() => {
+            window.location.reload();
+          }, 1500);
+          return;
+        }
+        // Re-throw other errors
+        throw paymentError;
+      }
 
-        let resp = await updateSubscription(subscriptionId, {
+      // Step 2: Check if there's an active subscription, create or update accordingly
+      let resp;
+      let isNewSubscription = false;
+      
+      // Check if user has an active subscription by fetching monthly usage
+      try {
+        const monthlyUsage = await getMonthlyUsage(organizationId);
+        const currentSubscription = monthlyUsage?.subscription;
+        const hasActiveSubscription = currentSubscription?.status === 'ACTIVE';
+        const isTrial = currentSubscription?.planType === 'TRIAL';
+        
+        // Get subscriptionId from localStorage or from API response
+        const subscriptionId = localStorage.getItem('subscriptionId') || currentSubscription?.id;
+        
+        if (hasActiveSubscription && subscriptionId) {
+          // Update existing subscription (trial or paid)
+          console.log('Updating existing subscription:', subscriptionId, isTrial ? '(TRIAL)' : '(PAID)');
+          resp = await updateSubscription(subscriptionId, {
+            pricingPlanId: selectedPlan.id,
+          });
+          
+          // Save subscriptionId to localStorage if not already saved
+          if (!localStorage.getItem('subscriptionId') && subscriptionId) {
+            localStorage.setItem('subscriptionId', subscriptionId);
+          }
+        } else {
+          // Create new subscription (no active subscription exists)
+          console.log('Creating new subscription for organization:', organizationId);
+          resp = await createSubscription({
+            organizationId,
+            pricingPlanId: selectedPlan.id,
+          });
+          isNewSubscription = true;
+          
+          // Save new subscription ID to localStorage
+          if (resp?.id) {
+            localStorage.setItem('subscriptionId', resp.id);
+          }
+        }
+      } catch (checkError) {
+        console.error('Error checking subscription:', checkError);
+        // If monthly usage check fails, try to create new subscription
+        console.log('Creating new subscription (fallback):', organizationId);
+        resp = await createSubscription({
+          organizationId,
           pricingPlanId: selectedPlan.id,
         });
-        if (resp?.error) return;
+        isNewSubscription = true;
+        
+        // Save new subscription ID to localStorage
+        if (resp?.id) {
+          localStorage.setItem('subscriptionId', resp.id);
+        }
       }
-      setCurrentStep(2);
+      
+      if (resp?.error) {
+        Error(
+          isNewSubscription
+            ? 'Failed to create subscription. Please try again.'
+            : 'Failed to update subscription. Please try again.'
+        );
+        return;
+      }
+
+      // Step 3: Generate invoice (backend should auto-pay if payment method exists)
+      try {
+        const invoice = await generateImmediateInvoice({ organizationId });
+
+        // Step 4: If invoice is still pending, explicitly pay it immediately with the payment method
+        if (invoice && invoice.status === 'PENDING' && invoice.id) {
+          try {
+            // Pay invoice using the payment method that was just saved
+            const paidInvoice = await payInvoice(invoice.id, {
+              paymentMethodId,
+            });
+            Success(
+              `Your plan is active! $${
+                paidInvoice?.total?.toFixed(2) ||
+                invoice.total?.toFixed(2) ||
+                '0.00'
+              } has been charged to your card. Redirecting to billing...`
+            );
+          } catch (payError) {
+            console.error('Failed to pay invoice:', payError);
+            Error(
+              'Invoice generated but payment failed. Please check your payment method.'
+            );
+            return;
+          }
+        } else if (invoice && invoice.status === 'PAID') {
+          // Invoice was auto-paid by backend
+          Success(
+            `Your plan is active! $${
+              invoice.total?.toFixed(2) || '0.00'
+            } has been charged to your card. Redirecting to billing...`
+          );
+        } else {
+          Success(
+            'Your plan is active and payment has been processed. Redirecting to billing...'
+          );
+        }
+
+        // Navigate to payment page to view the invoice
+        setTimeout(() => {
+          navigate('/payment');
+        }, 1500);
+      } catch (invoiceError) {
+        console.error('Immediate invoice generation failed:', invoiceError);
+        Error('Failed to generate invoice. Please contact support.');
+        return;
+      }
     } catch (err) {
       console.error('Payment processing failed:', err);
+      Error(err.message || 'Payment processing failed. Please try again.');
     }
   };
 
@@ -599,6 +1015,16 @@ const PricingPage = () => {
               and intelligent code assistance. Select the perfect plan that
               scales with your team's needs.
             </p>
+            <div className="mt-8 flex items-center justify-center gap-3">
+              <Users className="w-5 h-5 text-whatsapp-primaryGreen" />
+              <span className="text-sm text-gray-300">
+                {membersLoading
+                  ? 'Loading members...'
+                  : `${memberCount} active member${
+                      memberCount === 1 ? '' : 's'
+                    }`}
+              </span>
+            </div>
           </motion.div>
 
           {/* Stepper */}
@@ -674,21 +1100,26 @@ const PricingPage = () => {
                 transition={{ duration: 0.3 }}
                 className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3 mb-10"
               >
-                {plans.map((plan, index) => (
-                  <motion.div
-                    key={plan.id}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.1 * index }}
-                  >
-                    <PricingCard
-                      plan={plan}
-                      isSelected={selectedPlan?.id === plan.id}
-                      onSelect={handlePlanSelect}
-                      isPopular={plan.planType === 'STANDARD'}
-                    />
-                  </motion.div>
-                ))}
+                {plans
+                  .sort((a, b) => b.basePrice - a.basePrice)
+                  .map((plan, index) => (
+                    <motion.div
+                      key={plan.id}
+                      initial={{ opacity: 0, y: 20 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{ delay: 0.1 * index }}
+                    >
+                      <PricingCard
+                        plan={plan}
+                        isSelected={selectedPlan?.id === plan.id}
+                        onSelect={handlePlanSelect}
+                        // isPopular={plan.planType === 'STANDARD'}
+                        memberCount={memberCount}
+                        bounds={getPlanBounds(plan.planType)}
+                        isCurrentPlan={currentPlanId === plan.id}
+                      />
+                    </motion.div>
+                  ))}
               </motion.div>
             )}
 
@@ -719,6 +1150,8 @@ const PricingPage = () => {
                     <CheckoutForm
                       plan={selectedPlan}
                       onSuccess={handlePaymentSuccess}
+                      memberCount={memberCount}
+                      savedPaymentMethod={savedPaymentMethod}
                     />
                   </Elements>
                   <motion.button

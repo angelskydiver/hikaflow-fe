@@ -359,14 +359,6 @@ const ProjectReportsSection = () => {
     })}`;
   };
 
-  const formatDuration = (days) => {
-    if (days === 1) return '1 day';
-    if (days === 7) return '1 week';
-    if (days === 14) return '2 weeks';
-    if (days === 30) return '1 month';
-    return `${days} days`;
-  };
-
   const formatFullDateRange = (start, end) => {
     const startDate = new Date(start);
     const endDate = new Date(end);
@@ -400,11 +392,8 @@ const ProjectReportsSection = () => {
     const insights = selectedReport.insights || [];
     const recommendations = selectedReport.recommendations || [];
     const contributors = selectedReport.contributors || [];
-    const moduleActivity = selectedReport.moduleActivity || [];
-    const commitAnalysis = selectedReport.commitAnalysis || {};
     const commitList = selectedReport.commitList || [];
     const projectStatus = selectedReport.projectStatus || {};
-
     // Prepare chart data
     const commitsChartData = [
       {
@@ -420,15 +409,6 @@ const ProjectReportsSection = () => {
         label: 'Open Commits',
       },
     ];
-
-    const modulesData = (metrics.modules || []).slice(0, 8).map((module) => ({
-      name:
-        module.name && module.name.length > 20
-          ? module.name.substring(0, 20) + '...'
-          : module.name || 'Unknown',
-      fullName: module.name || 'Unknown',
-      commits: module.commits || 0,
-    }));
 
     const issuesChartData = [
       {

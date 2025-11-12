@@ -8,7 +8,7 @@ import {
   User,
   Users,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import HikaflowLogo from '../../assets/png/hikaflowLogo.png';
 import { GetMyDiscounts } from '../../service/discount';
@@ -24,7 +24,7 @@ import TodoModal from '../TodoButton/TodoModal';
 
 const Sidebar = () => {
   const { repositories, accountRepositories } = useRepositoryStore();
-  const { isAdmin, role, isOrganizationExist } = useOrganizationStore();
+  const { role, isOrganizationExist } = useOrganizationStore();
   const { logout } = useAuthStore();
   const { user } = useUserStore();
   const { handleRegisterRepositoryModal } = useModalStore();
@@ -34,9 +34,43 @@ const Sidebar = () => {
   const [hasClaimedDiscount, setHasClaimedDiscount] = useState(false);
   const [isModalHidden, setIsModalHidden] = useState(false);
   const dropdownRef = useRef(null);
+  const todoModalHiddenValue = localStorage.getItem('isTodoModalHidden');
 
   const navigate = useNavigate();
   const { id } = useParams();
+
+  const fetchAccountRepositories = useCallback(async () => {
+    try {
+      await accountRepositories();
+    } catch (error) {
+      console.error(error);
+    }
+  }, [accountRepositories]);
+
+  const fetchTaskProgress = useCallback(async () => {
+    try {
+      const progress = await GetUserTaskProgress();
+      setTaskProgress(progress);
+    } catch (error) {
+      console.error('Error fetching task progress:', error);
+    }
+  }, []);
+
+  const checkClaimedDiscounts = useCallback(async () => {
+    try {
+      const discounts = await GetMyDiscounts();
+      const hasTaskCompletionDiscount = discounts.some(
+        (discount) =>
+          discount.name === 'Task Completion Bonus' &&
+          (discount.status === 'CLAIMED' ||
+            discount.status === 'INACTIVE' ||
+            discount.status === 'EXPIRED')
+      );
+      setHasClaimedDiscount(hasTaskCompletionDiscount);
+    } catch (error) {
+      console.error('Error checking claimed discounts:', error);
+    }
+  }, []);
 
   useEffect(() => {
     fetchAccountRepositories();
@@ -44,7 +78,12 @@ const Sidebar = () => {
       fetchTaskProgress();
       checkClaimedDiscounts();
     }
-  }, [role]);
+  }, [
+    checkClaimedDiscounts,
+    fetchAccountRepositories,
+    fetchTaskProgress,
+    role,
+  ]);
 
   // Check organization existence on component mount and when role changes
   useEffect(() => {
@@ -98,18 +137,15 @@ const Sidebar = () => {
     };
 
     handleTodoModalHidden();
-  }, [localStorage.getItem('isTodoModalHidden')]);
+  }, [todoModalHiddenValue]);
 
   // Listen for organization creation events to update UI dynamically
   useEffect(() => {
     const handleOrganizationUpdate = () => {
-      // Re-check organization existence when organization is created/updated
       useOrganizationStore.getState().organizationExist();
-      // Also refresh repositories to ensure UI is up to date
       fetchAccountRepositories();
     };
 
-    // Listen for custom events that indicate organization changes
     window.addEventListener('organizationCreated', handleOrganizationUpdate);
     window.addEventListener('organizationUpdated', handleOrganizationUpdate);
     window.addEventListener('repositoryAdded', handleOrganizationUpdate);
@@ -125,41 +161,7 @@ const Sidebar = () => {
       );
       window.removeEventListener('repositoryAdded', handleOrganizationUpdate);
     };
-  }, []);
-
-  const fetchAccountRepositories = async () => {
-    try {
-      await accountRepositories();
-    } catch (error) {
-      console.error(error);
-    }
-  };
-
-  const fetchTaskProgress = async () => {
-    try {
-      const progress = await GetUserTaskProgress();
-      setTaskProgress(progress);
-    } catch (error) {
-      console.error('Error fetching task progress:', error);
-    }
-  };
-
-  const checkClaimedDiscounts = async () => {
-    try {
-      const discounts = await GetMyDiscounts();
-      // Check if user has any claimed task completion discounts
-      const hasTaskCompletionDiscount = discounts.some(
-        (discount) =>
-          discount.name === 'Task Completion Bonus' &&
-          (discount.status === 'CLAIMED' ||
-            discount.status === 'INACTIVE' ||
-            discount.status === 'EXPIRED')
-      );
-      setHasClaimedDiscount(hasTaskCompletionDiscount);
-    } catch (error) {
-      console.error('Error checking claimed discounts:', error);
-    }
-  };
+  }, [fetchAccountRepositories]);
 
   const handleRepositoryRoute = (id, orgId) => {
     navigate(`/repository/${id}/${orgId}`);

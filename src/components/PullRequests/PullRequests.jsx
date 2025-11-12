@@ -125,7 +125,7 @@ const PullRequests = ({
           {row.original.contextualPrompt ? (
             <button
               onClick={() => handleAIPrompts(row.original)}
-              className="flex items-center space-x-2 px-3 py-1 bg-gradient-to-r from-purple-500/20 to-blue-500/20 text-purple-400 rounded-lg hover:from-purple-500/30 hover:to-blue-500/30 transition-all border border-purple-500/20 text-sm"
+              className="flex items-center space-x-2 px-3 py-1 bg-gradient-to-r from-whatsapp-primaryGreen/20 to-whatsapp-primaryGreen/10 text-whatsapp-primaryGreen rounded-lg hover:from-whatsapp-primaryGreen/30 hover:to-whatsapp-primaryGreen/20 transition-all border border-whatsapp-primaryGreen/30 hover:border-whatsapp-primaryGreen/50 text-sm shadow-sm"
               title="View AI Improvement Prompts"
             >
               <Sparkles className="h-4 w-4" />
