@@ -1026,28 +1026,37 @@ const Profile = () => {
                       </div>
                       <div className="h-[300px]">
                         <ResponsiveContainer width="100%" height="100%">
-                          <BarChart
-                            data={[
-                              {
-                                name: 'Created',
-                                value:
-                                  selectedReport.metrics?.pullRequests
-                                    ?.created || 0,
-                              },
-                              {
-                                name: 'Merged',
-                                value:
-                                  selectedReport.metrics?.pullRequests
-                                    ?.merged || 0,
-                              },
-                            ]}
-                          >
-                            <CartesianGrid
-                              strokeDasharray="3 3"
-                              stroke="#374151"
-                            />
-                            <XAxis dataKey="name" stroke="#FFFFFF" />
-                            <YAxis stroke="#FFFFFF" />
+                          <PieChart>
+                            <Pie
+                              data={[
+                                {
+                                  name: 'Created',
+                                  value:
+                                    selectedReport.metrics?.pullRequests
+                                      ?.created || 0,
+                                },
+                                {
+                                  name: 'Merged',
+                                  value:
+                                    selectedReport.metrics?.pullRequests
+                                      ?.merged || 0,
+                                },
+                              ]}
+                              cx="50%"
+                              cy="50%"
+                              labelLine
+                              label={(entry) => {
+                                const { name, value, percent } = entry;
+                                return `${name}: ${value} (${(
+                                  percent * 100
+                                ).toFixed(0)}%)`;
+                              }}
+                              outerRadius={100}
+                              dataKey="value"
+                            >
+                              <Cell fill="#00A884" />
+                              <Cell fill="#2196F3" />
+                            </Pie>
                             <Tooltip
                               contentStyle={{
                                 backgroundColor: '#222E35',
@@ -1056,8 +1065,8 @@ const Profile = () => {
                                 color: '#FFFFFF',
                               }}
                             />
-                            <Bar dataKey="value" fill="#00A884" />
-                          </BarChart>
+                            <Legend />
+                          </PieChart>
                         </ResponsiveContainer>
                       </div>
                     </div>
