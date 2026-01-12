@@ -32,7 +32,6 @@ import {
   getMonthlyUsage,
   getPaymentMethod,
   payInvoice,
-  updateSubscription,
 } from '../service/pricingPlansService';
 import { usePricingPlansStore } from '../store/pricingPlansStore';
 
@@ -444,7 +443,7 @@ const PricingCard = ({
           </div>
         </div>
       )}
-      
+
       {/* Popular Badge */}
       {isPopular && !isCurrentPlan && (
         <div className="absolute -top-6 left-1/2 transform -translate-x-1/2 z-10">
@@ -751,24 +750,39 @@ const PricingPage = () => {
         const monthlyUsage = await getMonthlyUsage(organizationId);
         console.log('📊 Monthly Usage Response:', monthlyUsage);
         console.log('📊 Subscription:', monthlyUsage?.subscription);
-        console.log('📊 Subscription Status:', monthlyUsage?.subscription?.status);
-        console.log('📊 Pricing Plan:', monthlyUsage?.subscription?.pricingPlan);
-        
+        console.log(
+          '📊 Subscription Status:',
+          monthlyUsage?.subscription?.status
+        );
+        console.log(
+          '📊 Pricing Plan:',
+          monthlyUsage?.subscription?.pricingPlan
+        );
+
         // Save subscriptionId to localStorage if not already saved
-        if (monthlyUsage?.subscription?.id && !localStorage.getItem('subscriptionId')) {
+        if (
+          monthlyUsage?.subscription?.id &&
+          !localStorage.getItem('subscriptionId')
+        ) {
           localStorage.setItem('subscriptionId', monthlyUsage.subscription.id);
-          console.log('💾 Saved subscriptionId to localStorage:', monthlyUsage.subscription.id);
+          console.log(
+            '💾 Saved subscriptionId to localStorage:',
+            monthlyUsage.subscription.id
+          );
         }
-        
+
         // Only show "Current Plan" badge for paid plans, not trial
         const isTrial = monthlyUsage?.subscription?.planType === 'TRIAL';
-        
+
         if (
           monthlyUsage?.subscription?.status === 'ACTIVE' &&
           monthlyUsage?.subscription?.pricingPlan?.id &&
           !isTrial // Don't show badge for trial plans
         ) {
-          console.log('✅ Setting current plan ID:', monthlyUsage.subscription.pricingPlan.id);
+          console.log(
+            '✅ Setting current plan ID:',
+            monthlyUsage.subscription.pricingPlan.id
+          );
           setCurrentPlanId(monthlyUsage.subscription.pricingPlan.id);
         } else {
           console.log('❌ No active paid subscription or plan ID found');
@@ -844,12 +858,12 @@ const PricingPage = () => {
         ) {
           // Clear saved payment method from UI
           setSavedPaymentMethod(null);
-          
+
           // Show message and auto-refresh
           Success(
             'Payment method cleaned up! Refreshing page - please enter your card again.'
           );
-          
+
           // Refresh immediately to get fresh Stripe Elements
           setTimeout(() => {
             window.location.reload();
@@ -863,37 +877,45 @@ const PricingPage = () => {
       // Step 2: Check if there's an active subscription, create or update accordingly
       let resp;
       let isNewSubscription = false;
-      
+
       // Check if user has an active subscription by fetching monthly usage
       try {
         const monthlyUsage = await getMonthlyUsage(organizationId);
         const currentSubscription = monthlyUsage?.subscription;
         const hasActiveSubscription = currentSubscription?.status === 'ACTIVE';
         const isTrial = currentSubscription?.planType === 'TRIAL';
-        
+
         // Get subscriptionId from localStorage or from API response
-        const subscriptionId = localStorage.getItem('subscriptionId') || currentSubscription?.id;
-        
+        const subscriptionId =
+          localStorage.getItem('subscriptionId') || currentSubscription?.id;
+
         if (hasActiveSubscription && subscriptionId) {
           // Update existing subscription (trial or paid)
-          console.log('Updating existing subscription:', subscriptionId, isTrial ? '(TRIAL)' : '(PAID)');
+          console.log(
+            'Updating existing subscription:',
+            subscriptionId,
+            isTrial ? '(TRIAL)' : '(PAID)'
+          );
           resp = await updateSubscription(subscriptionId, {
             pricingPlanId: selectedPlan.id,
           });
-          
+
           // Save subscriptionId to localStorage if not already saved
           if (!localStorage.getItem('subscriptionId') && subscriptionId) {
             localStorage.setItem('subscriptionId', subscriptionId);
           }
         } else {
           // Create new subscription (no active subscription exists)
-          console.log('Creating new subscription for organization:', organizationId);
+          console.log(
+            'Creating new subscription for organization:',
+            organizationId
+          );
           resp = await createSubscription({
             organizationId,
             pricingPlanId: selectedPlan.id,
           });
           isNewSubscription = true;
-          
+
           // Save new subscription ID to localStorage
           if (resp?.id) {
             localStorage.setItem('subscriptionId', resp.id);
@@ -908,13 +930,13 @@ const PricingPage = () => {
           pricingPlanId: selectedPlan.id,
         });
         isNewSubscription = true;
-        
+
         // Save new subscription ID to localStorage
         if (resp?.id) {
           localStorage.setItem('subscriptionId', resp.id);
         }
       }
-      
+
       if (resp?.error) {
         Error(
           isNewSubscription
@@ -1101,6 +1123,7 @@ const PricingPage = () => {
                 className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-3 mb-10"
               >
                 {plans
+                  .filter((plan) => plan.pricingModelType === 'USER_BASED')
                   .sort((a, b) => b.basePrice - a.basePrice)
                   .map((plan, index) => (
                     <motion.div

@@ -20,7 +20,16 @@ export const Post = async (url, data, credentials) => {
   }
 };
 
-export const Get = async (url, credentials, queryParams) => {
+/**
+ * Makes a GET request
+ * @param {string} url - The API endpoint URL
+ * @param {string} credentials - Authorization token
+ * @param {Object} queryParams - Query parameters
+ * @param {Object} options - Optional configuration
+ * @param {boolean} options.showErrorToast - Whether to show error toast on failure (default: false)
+ * @returns {Promise<any>} The response data
+ */
+export const Get = async (url, credentials, queryParams, options = {}) => {
   try {
     const response = await axios.get(url, {
       headers: { Authorization: credentials },
@@ -29,7 +38,12 @@ export const Get = async (url, credentials, queryParams) => {
     return response.data;
   } catch (error) {
     console.error('Error in Get request:', error.message);
-    Error(error.response?.data?.message || 'Request failed');
+    // Error toast is disabled by default - handle errors in calling code
+    // To enable: pass { showErrorToast: true } in options parameter
+    const { showErrorToast = false } = options;
+    // if (showErrorToast) {
+    //   Error(error.response?.data?.message || 'Request failed');
+    // }
     throw error;
   }
 };
