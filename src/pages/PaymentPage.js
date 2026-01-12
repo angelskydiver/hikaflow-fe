@@ -847,7 +847,9 @@ const PaymentPage = () => {
                             {queue.pricingPlan.name}
                           </p>
                           <p className="text-sm text-gray-400 mt-1">
-                            ${queue.pricingPlan.basePrice}/user per month
+                            {queue.pricingPlan.projectBasePrice
+                              ? `$${queue.pricingPlan.projectBasePrice}/project per month`
+                              : `$${queue.pricingPlan.basePrice || 0}/user per month`}
                           </p>
                           {queue.scheduledStartDate && (
                             <p className="text-xs text-yellow-400 mt-2">
