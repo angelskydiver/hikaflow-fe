@@ -432,6 +432,8 @@ const PricingCard = ({
   projectCount = 0,
   bounds,
   isCurrentPlan = false,
+  isQueuedPlan = false,
+  queuedStartDate = null,
   pricingModelType = 'USER_BASED',
 }) => {
   const recommendation = getCompanyRecommendation(plan.planType);
@@ -476,6 +478,16 @@ const PricingCard = ({
           <div className="bg-blue-500 text-white px-6 py-2 rounded-full text-xs font-bold uppercase tracking-wider shadow-lg flex items-center gap-2">
             <Check size={14} />
             <span>Current Plan</span>
+          </div>
+        </div>
+      )}
+
+      {/* Queued Plan Badge */}
+      {isQueuedPlan && !isCurrentPlan && (
+        <div className="absolute top-0 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-10">
+          <div className="bg-yellow-500 text-white px-6 py-2 rounded-full text-xs font-bold uppercase tracking-wider shadow-lg flex items-center gap-2">
+            <Package size={14} />
+            <span>Queued for Next Cycle</span>
           </div>
         </div>
       )}
@@ -710,11 +722,32 @@ const PricingCard = ({
         </div> */}
       </div>
 
+      {/* Queued Plan Info */}
+      {isQueuedPlan && queuedStartDate && (
+        <div className="mb-4 bg-yellow-500/10 border border-yellow-500/30 rounded-lg p-3">
+          <p className="text-xs text-yellow-400 text-center">
+            Scheduled to start:{' '}
+            <span className="font-semibold">
+              {new Date(queuedStartDate).toLocaleDateString('en-US', {
+                month: 'short',
+                day: 'numeric',
+                year: 'numeric',
+              })}
+            </span>
+          </p>
+        </div>
+      )}
+
       {/* CTA Button */}
       {isCurrentPlan ? (
         <div className="w-full py-4 px-6 rounded-xl font-semibold text-sm bg-blue-500/20 text-blue-400 border-2 border-blue-500/40 flex items-center justify-center gap-2">
           <Check size={18} />
           <span>Your Current Plan</span>
+        </div>
+      ) : isQueuedPlan ? (
+        <div className="w-full py-4 px-6 rounded-xl font-semibold text-sm bg-yellow-500/20 text-yellow-400 border-2 border-yellow-500/40 flex items-center justify-center gap-2">
+          <Package size={18} />
+          <span>Queued for Next Billing Cycle</span>
         </div>
       ) : (
         <motion.button
@@ -812,6 +845,7 @@ const PricingPage = () => {
   const [showCancelModal, setShowCancelModal] = useState(false);
   const [pendingPlan, setPendingPlan] = useState(null);
   const [cancelling, setCancelling] = useState(false);
+  const [queuedSubscriptions, setQueuedSubscriptions] = useState([]);
   const navigate = useNavigate();
 
   useEffect(() => {
@@ -912,66 +946,85 @@ const PricingPage = () => {
     loadPaymentMethod();
   }, []);
 
-  useEffect(() => {
-    const loadCurrentPlan = async () => {
-      const organizationId = localStorage.getItem('organizationId');
-      if (!organizationId) return;
+  const loadCurrentPlan = async () => {
+    const organizationId = localStorage.getItem('organizationId');
+    if (!organizationId) return;
 
-      try {
-        const monthlyUsage = await getMonthlyUsage(organizationId);
-        console.log('📊 Monthly Usage Response:', monthlyUsage);
-        console.log('📊 Subscription:', monthlyUsage?.subscription);
+    try {
+      const monthlyUsage = await getMonthlyUsage(organizationId);
+      console.log('📊 Monthly Usage Response:', monthlyUsage);
+      console.log('📊 Subscription:', monthlyUsage?.subscription);
+      console.log(
+        '📊 Subscription Status:',
+        monthlyUsage?.subscription?.status
+      );
+      console.log('📊 Pricing Plan:', monthlyUsage?.subscription?.pricingPlan);
+
+      // Save subscriptionId to localStorage if not already saved
+      if (
+        monthlyUsage?.subscription?.id &&
+        !localStorage.getItem('subscriptionId')
+      ) {
+        localStorage.setItem('subscriptionId', monthlyUsage.subscription.id);
         console.log(
-          '📊 Subscription Status:',
-          monthlyUsage?.subscription?.status
+          '💾 Saved subscriptionId to localStorage:',
+          monthlyUsage.subscription.id
+        );
+      }
+
+      // Store active subscription info for cancellation check
+      const subscription = monthlyUsage?.subscription;
+      const isTrial = subscription?.planType === 'TRIAL';
+      const isActive = subscription?.status === 'ACTIVE' && !isTrial;
+
+      // Load queued subscriptions - ALWAYS load even if no active subscription
+      // This ensures queued plans show even when subscription is cancelled
+      if (
+        monthlyUsage?.queuedSubscriptions &&
+        monthlyUsage.queuedSubscriptions.length > 0
+      ) {
+        console.log(
+          '📋 Queued Subscriptions Found:',
+          monthlyUsage.queuedSubscriptions
         );
         console.log(
-          '📊 Pricing Plan:',
-          monthlyUsage?.subscription?.pricingPlan
+          '📋 Queued Subscriptions Count:',
+          monthlyUsage.queuedSubscriptions.length
         );
+        setQueuedSubscriptions(monthlyUsage.queuedSubscriptions);
+      } else {
+        console.log('📋 No queued subscriptions found in monthlyUsage');
+        console.log('📋 MonthlyUsage object:', monthlyUsage);
+        setQueuedSubscriptions([]);
+      }
 
-        // Save subscriptionId to localStorage if not already saved
-        if (
-          monthlyUsage?.subscription?.id &&
-          !localStorage.getItem('subscriptionId')
-        ) {
-          localStorage.setItem('subscriptionId', monthlyUsage.subscription.id);
-          console.log(
-            '💾 Saved subscriptionId to localStorage:',
-            monthlyUsage.subscription.id
-          );
-        }
-
-        // Store active subscription info for cancellation check
-        const subscription = monthlyUsage?.subscription;
-        const isTrial = subscription?.planType === 'TRIAL';
-        const isActive = subscription?.status === 'ACTIVE' && !isTrial;
-
-        if (isActive && subscription?.pricingPlan?.id) {
-          console.log(
-            '✅ Setting current plan ID:',
-            subscription.pricingPlan.id
-          );
-          setCurrentPlanId(subscription.pricingPlan.id);
-          // Store active subscription for cancellation check
-          setActiveSubscription({
-            id: subscription.id,
-            planName: subscription.pricingPlan?.name || 'Current Plan',
-            endDate: subscription.endDate,
-            pricingPlanId: subscription.pricingPlan.id,
-          });
-        } else {
-          console.log('❌ No active paid subscription or plan ID found');
-          setCurrentPlanId(null);
+      if (isActive && subscription?.pricingPlan?.id) {
+        console.log('✅ Setting current plan ID:', subscription.pricingPlan.id);
+        setCurrentPlanId(subscription.pricingPlan.id);
+        // Store active subscription for cancellation check
+        setActiveSubscription({
+          id: subscription.id,
+          planName: subscription.pricingPlan?.name || 'Current Plan',
+          endDate: subscription.endDate,
+          pricingPlanId: subscription.pricingPlan.id,
+          nextPricingPlanId: subscription.nextPricingPlanId, // Include queued plan info
+        });
+      } else {
+        console.log('❌ No active paid subscription or plan ID found');
+        setCurrentPlanId(null);
+        // Don't clear activeSubscription if there are queued plans - user might still have a cancelled subscription with queued plan
+        if (!monthlyUsage?.queuedSubscriptions?.length) {
           setActiveSubscription(null);
         }
-      } catch (err) {
-        console.error('Failed to load current plan:', err);
-        setCurrentPlanId(null);
-        setActiveSubscription(null);
       }
-    };
+    } catch (err) {
+      console.error('Failed to load current plan:', err);
+      setCurrentPlanId(null);
+      setActiveSubscription(null);
+    }
+  };
 
+  useEffect(() => {
     loadCurrentPlan();
   }, []);
 
@@ -1108,7 +1161,7 @@ const PricingPage = () => {
         try {
           const monthlyUsage = await getMonthlyUsage(organizationId);
           const currentSubscription = monthlyUsage?.subscription;
-          
+
           // Check if subscription is actually active
           if (!currentSubscription || currentSubscription.status !== 'ACTIVE') {
             // Subscription is already cancelled or doesn't exist
@@ -1136,20 +1189,39 @@ const PricingPage = () => {
         // Immediate cancellation - cancel first, then proceed with new plan
         try {
           await cancelSubscription(subscriptionId, true);
-          
+
+          // CRITICAL: Set the NEW plan (pendingPlan) as selectedPlan before proceeding
+          // This ensures the payment flow uses the NEW plan, not the old one
+          if (!pendingPlan) {
+            Error('No plan selected. Please select a plan first.');
+            setCancelling(false);
+            setShowCancelModal(false);
+            setPendingPlan(null);
+            return;
+          }
+
+          console.log(
+            '✅ Cancelled subscription. Setting NEW plan:',
+            pendingPlan.id,
+            pendingPlan.name
+          );
+
           Success(
             'Your current plan has been cancelled. You can now select a new plan.'
           );
           // Clear active subscription state
           setActiveSubscription(null);
           setCurrentPlanId(null);
-          // Proceed with new plan selection
+          // CRITICAL: Set the NEW plan (pendingPlan) as the selected plan
+          // This ensures payment uses the correct plan ID
           setSelectedPlan(pendingPlan);
           setCurrentStep(1);
         } catch (cancelError) {
           // Handle "already cancelled" error gracefully
           if (
-            cancelError.response?.data?.message?.includes('already cancelled') ||
+            cancelError.response?.data?.message?.includes(
+              'already cancelled'
+            ) ||
             cancelError.response?.status === 400
           ) {
             Success(
@@ -1174,11 +1246,11 @@ const PricingPage = () => {
             nextPricingPlanId: pendingPlan.id,
             pricingModelType: pendingPlan.pricingModelType || pricingModelType,
           });
-          
+
           // Then cancel at end of period
           try {
             await cancelSubscription(subscriptionId, false);
-            
+
             Success(
               'Your current plan will be cancelled at the end of the billing period. The new plan has been queued and will activate automatically.'
             );
@@ -1187,24 +1259,51 @@ const PricingPage = () => {
             if (
               cancelError.response?.data?.message?.includes('already cancelled')
             ) {
+              // Get the subscription end date for better messaging
+              const organizationId = localStorage.getItem('organizationId');
+              let endDateMessage = 'at the start of your next billing cycle';
+              if (organizationId) {
+                try {
+                  const monthlyUsage = await getMonthlyUsage(organizationId);
+                  // Try to get end date from active subscription first
+                  let endDate = monthlyUsage?.subscription?.endDate;
+                  // If no active subscription, try to get from queued subscription
+                  if (
+                    !endDate &&
+                    monthlyUsage?.queuedSubscriptions?.length > 0
+                  ) {
+                    endDate =
+                      monthlyUsage.queuedSubscriptions[0]?.scheduledStartDate;
+                  }
+                  if (endDate) {
+                    const date = new Date(endDate);
+                    endDateMessage = `on ${date.toLocaleDateString('en-US', {
+                      month: 'long',
+                      day: 'numeric',
+                      year: 'numeric',
+                    })}`;
+                  }
+                } catch (e) {
+                  // Use default message if we can't get the date
+                }
+              }
               Success(
-                'Your subscription is already cancelled. The new plan has been queued and will activate at the start of your next billing cycle.'
+                `Your new plan has been queued and will activate ${endDateMessage}. Your current subscription will continue until then.`
               );
             } else {
               throw cancelError;
             }
           }
-          
-          // Refresh the page to show updated subscription status
-          setTimeout(() => {
-            window.location.reload();
-          }, 2000);
+
+          // Refresh subscription data to show updated status (queued plan)
+          await loadCurrentPlan();
         } catch (updateError) {
           console.error('Error queuing new plan:', updateError);
           Error('Failed to queue new plan. Please try again.');
         }
       }
 
+      // Close modal and reset state
       setShowCancelModal(false);
       setPendingPlan(null);
     } catch (error) {
@@ -1276,30 +1375,88 @@ const PricingPage = () => {
         const currentSubscription = monthlyUsage?.subscription;
         const hasActiveSubscription = currentSubscription?.status === 'ACTIVE';
         const isTrial = currentSubscription?.planType === 'TRIAL';
+        const isCancelled = currentSubscription?.isActive === false;
 
         // Get subscriptionId from localStorage or from API response
         const subscriptionId =
           localStorage.getItem('subscriptionId') || currentSubscription?.id;
 
-        if (hasActiveSubscription && subscriptionId) {
-          // Update existing subscription (trial or paid)
-          console.log(
-            'Updating existing subscription:',
-            subscriptionId,
-            isTrial ? '(TRIAL)' : '(PAID)'
-          );
-          resp = await updateSubscription(subscriptionId, {
-            pricingPlanId: selectedPlan.id,
-            pricingModelType: selectedPlan.pricingModelType || pricingModelType,
-          });
+        // CRITICAL: Verify selectedPlan is set before proceeding
+        if (!selectedPlan || !selectedPlan.id) {
+          Error('No plan selected. Please select a plan first.');
+          return;
+        }
 
-          // Check if subscription change was queued (for downgrades or same-price changes)
+        console.log(
+          '💳 Processing payment for plan:',
+          selectedPlan.id,
+          selectedPlan.name
+        );
+
+        // CRITICAL: If subscription is cancelled (not active), create a NEW subscription
+        // Don't try to update a cancelled subscription - it should be a fresh start
+        // ALSO: If the subscription we're trying to update is not active, create a new one instead
+        if (hasActiveSubscription && subscriptionId && !isCancelled) {
+          // Double-check: Verify the subscription ID we have is actually active
+          // Sometimes we might have a cancelled subscription ID in localStorage
+          const verifySubscription =
+            currentSubscription?.id === subscriptionId &&
+            currentSubscription?.status === 'ACTIVE';
+
+          if (!verifySubscription) {
+            console.log(
+              '⚠️ Subscription ID in localStorage is not active - creating new subscription instead'
+            );
+            // Clear the invalid subscription ID
+            if (subscriptionId) {
+              localStorage.removeItem('subscriptionId');
+            }
+            // Fall through to create new subscription
+          } else {
+            // Update existing subscription (trial or paid)
+            console.log(
+              'Updating existing subscription:',
+              subscriptionId,
+              isTrial ? '(TRIAL)' : '(PAID)',
+              'to plan:',
+              selectedPlan.id,
+              selectedPlan.name
+            );
+            resp = await updateSubscription(subscriptionId, {
+              pricingPlanId: selectedPlan.id,
+              pricingModelType:
+                selectedPlan.pricingModelType || pricingModelType,
+              immediateChange: true, // CRITICAL: Always request immediate change when user is paying
+            });
+
+            // If update was successful, continue with invoice generation
+            if (resp && !resp.error && !resp.queued) {
+              // Save subscriptionId to localStorage if not already saved
+              if (!localStorage.getItem('subscriptionId') && subscriptionId) {
+                localStorage.setItem('subscriptionId', subscriptionId);
+              }
+              // Skip to invoice generation - don't create new subscription
+            } else {
+              // Update failed or was queued - fall through to create new subscription
+              console.log(
+                '⚠️ Subscription update failed or was queued - creating new subscription instead'
+              );
+              hasActiveSubscription = false; // Force creation of new subscription
+            }
+          }
+        }
+
+        // Create new subscription if no active subscription exists OR update failed
+        if (!hasActiveSubscription || !subscriptionId || isCancelled || !resp) {
+          // Check if we already have a response from update (and it was queued)
           if (resp?.queued || resp?.isDowngrade) {
             console.log('Subscription change queued - no payment required');
             Success(
               resp?.message ||
                 'Your subscription change has been queued and will activate at the start of your next billing cycle.'
             );
+            // Refresh queued subscriptions to show the update
+            await loadCurrentPlan();
             // Navigate to payment page to see queued subscription
             setTimeout(() => {
               navigate('/payment');
@@ -1307,16 +1464,25 @@ const PricingPage = () => {
             return; // Exit early - no invoice generation needed
           }
 
-          // Save subscriptionId to localStorage if not already saved
-          if (!localStorage.getItem('subscriptionId') && subscriptionId) {
-            localStorage.setItem('subscriptionId', subscriptionId);
+          // Create new subscription (no active subscription exists OR subscription is cancelled)
+          if (isCancelled) {
+            console.log(
+              '⚠️ Subscription is cancelled - creating NEW subscription instead of updating:',
+              organizationId
+            );
+            console.log('   - Old subscription ID:', subscriptionId);
+            console.log('   - New plan ID:', selectedPlan.id);
+            console.log('   - New plan name:', selectedPlan.name);
+            // Clear old subscription ID from localStorage since we're creating a new one
+            if (subscriptionId) {
+              localStorage.removeItem('subscriptionId');
+            }
+          } else {
+            console.log(
+              'Creating new subscription for organization:',
+              organizationId
+            );
           }
-        } else {
-          // Create new subscription (no active subscription exists)
-          console.log(
-            'Creating new subscription for organization:',
-            organizationId
-          );
           resp = await createSubscription({
             organizationId,
             pricingPlanId: selectedPlan.id,
@@ -1327,7 +1493,26 @@ const PricingPage = () => {
           // Save new subscription ID to localStorage
           if (resp?.id) {
             localStorage.setItem('subscriptionId', resp.id);
+            console.log(
+              '✅ Saved new subscription ID to localStorage:',
+              resp.id
+            );
+            console.log(
+              '✅ New subscription created with plan:',
+              selectedPlan.id,
+              selectedPlan.name
+            );
           }
+
+          // CRITICAL: Wait a moment to ensure subscription is fully committed to database
+          // This prevents race condition where invoice generation might find old subscription
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        } else {
+          // Update was successful - subscription ID should already be saved
+          console.log(
+            '✅ Subscription updated successfully, using subscription ID:',
+            subscriptionId
+          );
         }
       } catch (checkError) {
         console.error('Error checking subscription:', checkError);
@@ -1343,7 +1528,14 @@ const PricingPage = () => {
         // Save new subscription ID to localStorage
         if (resp?.id) {
           localStorage.setItem('subscriptionId', resp.id);
+          console.log(
+            '✅ Saved new subscription ID to localStorage (fallback):',
+            resp.id
+          );
         }
+
+        // CRITICAL: Wait a moment to ensure subscription is fully committed to database
+        await new Promise((resolve) => setTimeout(resolve, 500));
       }
 
       if (resp?.error) {
@@ -1356,8 +1548,29 @@ const PricingPage = () => {
       }
 
       // Step 3: Generate invoice (backend should auto-pay if payment method exists)
+      // CRITICAL: Use the subscription ID from the response to ensure we use the correct subscription
       try {
-        const invoice = await generateImmediateInvoice({ organizationId });
+        const subscriptionIdForInvoice =
+          resp?.id || localStorage.getItem('subscriptionId');
+        console.log('💰 Generating invoice:');
+        console.log('   - Organization ID:', organizationId);
+        console.log('   - Subscription ID from response:', resp?.id);
+        console.log(
+          '   - Subscription ID from localStorage:',
+          localStorage.getItem('subscriptionId')
+        );
+        console.log('   - Using subscription ID:', subscriptionIdForInvoice);
+        console.log('   - Expected plan ID:', selectedPlan.id);
+        console.log('   - Expected plan name:', selectedPlan.name);
+        console.log(
+          '   - Expected pricing model:',
+          selectedPlan.pricingModelType || pricingModelType
+        );
+
+        const invoice = await generateImmediateInvoice({
+          organizationId,
+          subscriptionId: subscriptionIdForInvoice, // Pass subscription ID to ensure correct subscription is used
+        });
 
         // Step 4: If invoice is still pending, explicitly pay it immediately with the payment method
         if (invoice && invoice.status === 'PENDING' && invoice.id) {
@@ -1448,7 +1661,7 @@ const PricingPage = () => {
             </p>
             {/* Pricing Model Toggle */}
             <div className="mt-8 flex flex-col items-center gap-4">
-              <div className="flex items-center gap-4 bg-whatsapp-gray/30 p-2 rounded-xl border border-whatsapp-gray/40">
+              {/* <div className="flex items-center gap-4 bg-whatsapp-gray/30 p-2 rounded-xl border border-whatsapp-gray/40">
                 <button
                   onClick={() => setPricingModelType('USER_BASED')}
                   className={`px-6 py-3 rounded-lg font-semibold text-sm transition-all duration-300 flex items-center gap-2 ${
@@ -1471,7 +1684,7 @@ const PricingPage = () => {
                   <FolderGit2 className="w-4 h-4" />
                   Project-Based
                 </button>
-              </div>
+              </div> */}
               <div className="flex items-center justify-center gap-3">
                 {pricingModelType === 'USER_BASED' ? (
                   <>
@@ -1562,6 +1775,71 @@ const PricingPage = () => {
             </nav>
           </motion.div>
 
+          {/* Queued Plans Alert */}
+          {queuedSubscriptions.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, y: -20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: 0.2 }}
+              className="mb-8 max-w-4xl mx-auto"
+            >
+              <div className="bg-gradient-to-br from-yellow-500/20 to-yellow-500/10 backdrop-blur-sm rounded-xl p-6 border border-yellow-500/30 shadow-lg">
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="flex items-center justify-center w-10 h-10 rounded-full bg-yellow-500/20">
+                    <Package className="h-5 w-5 text-yellow-400" />
+                  </div>
+                  <div>
+                    <h3 className="text-lg font-semibold text-white">
+                      Upcoming Subscription Changes
+                    </h3>
+                    <p className="text-sm text-gray-400">
+                      You have plans scheduled to activate in the next billing
+                      cycle
+                    </p>
+                  </div>
+                </div>
+                <div className="space-y-3">
+                  {queuedSubscriptions.map((queue) => (
+                    <div
+                      key={queue.id}
+                      className="bg-whatsapp-gray/50 p-4 rounded-lg border border-yellow-500/30"
+                    >
+                      <div className="flex justify-between items-start">
+                        <div>
+                          <p className="font-medium text-white">
+                            {queue.pricingPlan?.name || 'Unknown Plan'}
+                          </p>
+                          <p className="text-sm text-gray-400 mt-1">
+                            {queue.pricingPlan?.projectBasePrice
+                              ? `$${queue.pricingPlan.projectBasePrice}/project per month`
+                              : `$${
+                                  queue.pricingPlan?.basePrice || 0
+                                }/user per month`}
+                          </p>
+                          {queue.scheduledStartDate && (
+                            <p className="text-xs text-yellow-400 mt-2">
+                              Scheduled to start:{' '}
+                              {new Date(
+                                queue.scheduledStartDate
+                              ).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })}
+                            </p>
+                          )}
+                        </div>
+                        <span className="px-3 py-1 bg-yellow-500/10 text-yellow-400 rounded-full text-xs font-medium border border-yellow-500/20">
+                          Queued
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
+
           {/* Content */}
           <AnimatePresence mode="wait">
             {currentStep === 0 && (
@@ -1627,26 +1905,37 @@ const PricingPage = () => {
                     );
                   }
 
-                  return filteredPlans.map((plan, index) => (
-                    <motion.div
-                      key={plan.id}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: 0.1 * index }}
-                    >
-                      <PricingCard
-                        plan={plan}
-                        isSelected={selectedPlan?.id === plan.id}
-                        onSelect={handlePlanSelect}
-                        // isPopular={plan.planType === 'STANDARD'}
-                        memberCount={memberCount}
-                        projectCount={projectCount}
-                        bounds={getPlanBounds(plan.planType)}
-                        isCurrentPlan={currentPlanId === plan.id}
-                        pricingModelType={pricingModelType}
-                      />
-                    </motion.div>
-                  ));
+                  return filteredPlans.map((plan, index) => {
+                    // Check if this plan is queued
+                    const queuedPlan = queuedSubscriptions.find(
+                      (q) => q.pricingPlan?.id === plan.id
+                    );
+                    const isQueuedPlan = !!queuedPlan;
+                    const queuedStartDate = queuedPlan?.scheduledStartDate;
+
+                    return (
+                      <motion.div
+                        key={plan.id}
+                        initial={{ opacity: 0, y: 20 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ delay: 0.1 * index }}
+                      >
+                        <PricingCard
+                          plan={plan}
+                          isSelected={selectedPlan?.id === plan.id}
+                          onSelect={handlePlanSelect}
+                          // isPopular={plan.planType === 'STANDARD'}
+                          memberCount={memberCount}
+                          projectCount={projectCount}
+                          bounds={getPlanBounds(plan.planType)}
+                          isCurrentPlan={currentPlanId === plan.id}
+                          isQueuedPlan={isQueuedPlan}
+                          queuedStartDate={queuedStartDate}
+                          pricingModelType={pricingModelType}
+                        />
+                      </motion.div>
+                    );
+                  });
                 })()}
               </motion.div>
             )}
@@ -1660,40 +1949,68 @@ const PricingPage = () => {
                 transition={{ duration: 0.3 }}
                 className="max-w-md mx-auto"
               >
-                <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/80 to-whatsapp-secondaryGreen/20 backdrop-blur-sm rounded-2xl p-8 border border-whatsapp-gray/30 shadow-lg">
-                  <div className="flex items-center gap-3 mb-8">
-                    <div className="flex items-center justify-center w-12 h-12 rounded-full bg-whatsapp-primaryGreen/20">
-                      <CreditCard className="w-6 h-6 text-whatsapp-primaryGreen" />
-                    </div>
-                    <div>
-                      <h3 className="text-2xl font-semibold text-white">
-                        Payment Information
-                      </h3>
-                      <p className="text-gray-400 text-sm mt-1">
-                        Enter your card details to complete the subscription
-                      </p>
-                    </div>
+                {!selectedPlan ? (
+                  <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/80 to-whatsapp-secondaryGreen/20 backdrop-blur-sm rounded-2xl p-8 border border-whatsapp-gray/30 shadow-lg text-center">
+                    <p className="text-red-400 mb-4">
+                      No plan selected. Please go back and select a plan.
+                    </p>
+                    <motion.button
+                      whileHover={{ scale: 1.02 }}
+                      whileTap={{ scale: 0.98 }}
+                      onClick={() => setCurrentStep(0)}
+                      className="w-full flex items-center justify-center gap-2 bg-whatsapp-gray/50 text-gray-400 py-3 px-6 rounded-lg hover:bg-whatsapp-gray/70 hover:text-white transition-all duration-300 font-medium text-sm"
+                    >
+                      <ArrowLeft size={16} />
+                      <span>Back to Plans</span>
+                    </motion.button>
                   </div>
-                  <Elements stripe={stripePromise}>
-                    <CheckoutForm
-                      plan={selectedPlan}
-                      onSuccess={handlePaymentSuccess}
-                      memberCount={memberCount}
-                      projectCount={projectCount}
-                      savedPaymentMethod={savedPaymentMethod}
-                      pricingModelType={pricingModelType}
-                    />
-                  </Elements>
-                  <motion.button
-                    whileHover={{ scale: 1.02 }}
-                    whileTap={{ scale: 0.98 }}
-                    onClick={() => setCurrentStep(0)}
-                    className="mt-6 w-full flex items-center justify-center gap-2 bg-whatsapp-gray/50 text-gray-400 py-3 px-6 rounded-lg hover:bg-whatsapp-gray/70 hover:text-white transition-all duration-300 font-medium text-sm"
-                  >
-                    <ArrowLeft size={16} />
-                    <span>Back to Plans</span>
-                  </motion.button>
-                </div>
+                ) : (
+                  <>
+                    <div className="bg-gradient-to-br from-whatsapp-secondaryGreen/80 to-whatsapp-secondaryGreen/20 backdrop-blur-sm rounded-2xl p-8 border border-whatsapp-gray/30 shadow-lg">
+                      <div className="flex items-center gap-3 mb-8">
+                        <div className="flex items-center justify-center w-12 h-12 rounded-full bg-whatsapp-primaryGreen/20">
+                          <CreditCard className="w-6 h-6 text-whatsapp-primaryGreen" />
+                        </div>
+                        <div>
+                          <h3 className="text-2xl font-semibold text-white">
+                            Payment Information
+                          </h3>
+                          <p className="text-gray-400 text-sm mt-1">
+                            Enter your card details to complete the subscription
+                          </p>
+                        </div>
+                      </div>
+                      {/* Debug: Show selected plan info */}
+                      <div className="mb-4 p-3 bg-whatsapp-gray/30 rounded-lg border border-whatsapp-gray/40">
+                        <p className="text-xs text-gray-400 mb-1">
+                          Selected Plan:
+                        </p>
+                        <p className="text-sm font-semibold text-white">
+                          {selectedPlan.name} (ID: {selectedPlan.id})
+                        </p>
+                      </div>
+                      <Elements stripe={stripePromise}>
+                        <CheckoutForm
+                          plan={selectedPlan}
+                          onSuccess={handlePaymentSuccess}
+                          memberCount={memberCount}
+                          projectCount={projectCount}
+                          savedPaymentMethod={savedPaymentMethod}
+                          pricingModelType={pricingModelType}
+                        />
+                      </Elements>
+                      <motion.button
+                        whileHover={{ scale: 1.02 }}
+                        whileTap={{ scale: 0.98 }}
+                        onClick={() => setCurrentStep(0)}
+                        className="mt-6 w-full flex items-center justify-center gap-2 bg-whatsapp-gray/50 text-gray-400 py-3 px-6 rounded-lg hover:bg-whatsapp-gray/70 hover:text-white transition-all duration-300 font-medium text-sm"
+                      >
+                        <ArrowLeft size={16} />
+                        <span>Back to Plans</span>
+                      </motion.button>
+                    </div>
+                  </>
+                )}
               </motion.div>
             )}
 
@@ -1787,7 +2104,9 @@ const PricingPage = () => {
                   {activeSubscription.endDate && (
                     <p className="text-xs text-gray-400 mt-1">
                       Valid until:{' '}
-                      {new Date(activeSubscription.endDate).toLocaleDateString()}
+                      {new Date(
+                        activeSubscription.endDate
+                      ).toLocaleDateString()}
                     </p>
                   )}
                 </div>
@@ -1819,7 +2138,11 @@ const PricingPage = () => {
                     <>
                       <motion.div
                         animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                        transition={{
+                          duration: 1,
+                          repeat: Infinity,
+                          ease: 'linear',
+                        }}
                       >
                         <Loader size={16} />
                       </motion.div>
@@ -1844,7 +2167,11 @@ const PricingPage = () => {
                     <>
                       <motion.div
                         animate={{ rotate: 360 }}
-                        transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
+                        transition={{
+                          duration: 1,
+                          repeat: Infinity,
+                          ease: 'linear',
+                        }}
                       >
                         <Loader size={16} />
                       </motion.div>

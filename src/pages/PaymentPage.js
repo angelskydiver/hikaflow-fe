@@ -124,7 +124,10 @@ const PaymentPageSkeleton = () => (
         </div>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="bg-gradient-to-br from-whatsapp-gray/50 to-whatsapp-gray/20 p-4 rounded-lg border border-whatsapp-gray/30">
+            <div
+              key={i}
+              className="bg-gradient-to-br from-whatsapp-gray/50 to-whatsapp-gray/20 p-4 rounded-lg border border-whatsapp-gray/30"
+            >
               <div className="h-4 w-24 bg-whatsapp-gray/30 rounded mb-2" />
               <div className="h-6 w-32 bg-whatsapp-gray/30 rounded" />
             </div>
@@ -140,13 +143,16 @@ const PaymentPageSkeleton = () => (
         </div>
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-6 mb-6">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="bg-gradient-to-br from-whatsapp-gray/50 to-whatsapp-gray/20 p-4 rounded-lg border border-whatsapp-gray/30">
+            <div
+              key={i}
+              className="bg-gradient-to-br from-whatsapp-gray/50 to-whatsapp-gray/20 p-4 rounded-lg border border-whatsapp-gray/30"
+            >
               <div className="h-4 w-24 bg-whatsapp-gray/30 rounded mb-2" />
               <div className="h-6 w-32 bg-whatsapp-gray/30 rounded" />
             </div>
           ))}
         </div>
-        
+
         {/* Active Members Skeleton */}
         <div className="mt-6">
           <div className="flex items-center gap-3 mb-4">
@@ -155,7 +161,10 @@ const PaymentPageSkeleton = () => (
           </div>
           <div className="space-y-4 max-h-[400px] overflow-y-auto scroll-bar">
             {[1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="bg-gradient-to-br from-whatsapp-gray/50 to-whatsapp-gray/20 p-4 rounded-lg border border-whatsapp-gray/30">
+              <div
+                key={i}
+                className="bg-gradient-to-br from-whatsapp-gray/50 to-whatsapp-gray/20 p-4 rounded-lg border border-whatsapp-gray/30"
+              >
                 <div className="h-5 w-32 bg-whatsapp-gray/30 rounded mb-2" />
                 <div className="h-4 w-24 bg-whatsapp-gray/30 rounded mb-1" />
                 <div className="h-3 w-40 bg-whatsapp-gray/30 rounded" />
@@ -173,7 +182,10 @@ const PaymentPageSkeleton = () => (
         </div>
         <div className="space-y-4">
           {[1, 2, 3].map((i) => (
-            <div key={i} className="h-16 bg-whatsapp-gray/20 rounded-lg border border-whatsapp-gray/30" />
+            <div
+              key={i}
+              className="h-16 bg-whatsapp-gray/20 rounded-lg border border-whatsapp-gray/30"
+            />
           ))}
         </div>
       </div>
@@ -407,7 +419,7 @@ const PaymentPage = () => {
               </div>
             </div>
           </div>
-          
+
           {/* Scrollable Content Skeleton */}
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 max-h-[calc(100vh-7rem)] overflow-y-auto scroll-bar">
             <PaymentPageSkeleton />
@@ -849,7 +861,9 @@ const PaymentPage = () => {
                           <p className="text-sm text-gray-400 mt-1">
                             {queue.pricingPlan.projectBasePrice
                               ? `$${queue.pricingPlan.projectBasePrice}/project per month`
-                              : `$${queue.pricingPlan.basePrice || 0}/user per month`}
+                              : `$${
+                                  queue.pricingPlan.basePrice || 0
+                                }/user per month`}
                           </p>
                           {queue.scheduledStartDate && (
                             <p className="text-xs text-yellow-400 mt-2">
