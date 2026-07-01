@@ -1,70 +1,184 @@
-# Getting Started with Create React App
+﻿# Hikaflow Frontend
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+<div align="center">
 
-## Available Scripts
+![Hikaflow dashboard](docs/assets/hikaflow-dashboard.png)
 
-In the project directory, you can run:
+**React product interface for an AI-powered engineering workflow platform.**
 
-### `npm start`
+![React](https://img.shields.io/badge/React-18-06b6d4?style=for-the-badge&logo=react&logoColor=white)
+![Zustand](https://img.shields.io/badge/Zustand-State-111827?style=for-the-badge)
+![Stripe](https://img.shields.io/badge/Stripe-Checkout-635bff?style=for-the-badge&logo=stripe&logoColor=white)
+![Recharts](https://img.shields.io/badge/Recharts-Analytics-f97316?style=for-the-badge)
+![Tailwind](https://img.shields.io/badge/Tailwind-Product%20UI-06b6d4?style=for-the-badge&logo=tailwindcss&logoColor=white)
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in your browser.
+</div>
 
-The page will reload when you make changes.\
-You may also see any lint errors in the console.
+## Overview
 
-### `npm test`
+Hikaflow Frontend is the user-facing dashboard for an AI-assisted engineering workflow platform. It turns repository intelligence, PR tracking, reports, organizations, collaborators, documentation, billing, and assistant-style interactions into a coherent product experience.
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+The app is built with React, React Router, Zustand stores, service-layer API clients, Stripe payment UI, Recharts visualizations, markdown rendering, and a dashboard layout designed for engineering teams.
 
-### `npm run build`
+## Product Screenshots
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+| Analytics Dashboard | Project Assistant |
+| --- | --- |
+| ![Hikaflow analytics dashboard](docs/assets/hikaflow-dashboard.png) | ![Hikaflow assistant](docs/assets/hikaflow-assistant.png) |
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+## Main Product Flows
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+```mermaid
+flowchart TB
+    Auth[Login, Signup, Verify Account] --> Connect[Connect Git Repository]
+    Connect --> Dashboard[Dashboard]
+    Dashboard --> Repository[Repository Detail]
+    Repository --> Issues[Issue and Code Intelligence]
+    Repository --> Report[PR / Code Analysis Report]
+    Repository --> Assistant[Project Assistant]
+    Dashboard --> Teams[Team Activity and Collaborators]
+    Dashboard --> Settings[Team Settings]
+    Dashboard --> Pricing[Pricing and Payment]
+    Dashboard --> Profile[Profile and Account]
+```
 
-### `npm run eject`
+## Key Routes
 
-**Note: this is a one-way operation. Once you `eject`, you can't go back!**
+| Route | Component | Purpose |
+| --- | --- | --- |
+| `/auth/login` | `Login` | User authentication. |
+| `/auth/signup` | `Register` | Account creation. |
+| `/auth/verifyAccount` | `VerifyAccount` | Email or code verification. |
+| `/connect/gitRepository` | `GitConnect` | Git provider/repository onboarding. |
+| `/` | `Dashboard` | Main analytics and platform overview. |
+| `/repository/:id/:orgId` | `Repository` | Repository detail, scans, documentation, assistant entry points. |
+| `/repository/:id/issues` | `Issues` | Issue/code intelligence view. |
+| `/repository/report/:prId` | `CodeAnalysisStats` | PR/report analytics. |
+| `/settings` | `TeamSettings` | Team and organization settings. |
+| `/collaborator/:id` | `CollaboratorProfile` | Contributor-level view. |
+| `/team-activity/:teamId` | `TeamActivityDetail` | Team activity drilldown. |
+| `/pricing` / `/payment` | `PricingPage`, `PaymentPage` | Subscription and payment flow. |
 
-If you aren't satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+## Architecture
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you're on your own.
+```mermaid
+flowchart LR
+    UI[React Pages and Components] --> Router[React Router]
+    UI --> Stores[Zustand Stores]
+    UI --> Services[API Service Layer]
+    UI --> Charts[Recharts Analytics]
+    UI --> Markdown[React Markdown + Rehype Raw]
+    UI --> Payments[Stripe Elements]
 
-You don't have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn't feel obligated to use this feature. However we understand that this tool wouldn't be useful if you couldn't customize it when you are ready for it.
+    Stores --> Auth[Auth/User/Organization State]
+    Stores --> Repo[Repository, PR, Commit, Report State]
+    Stores --> UX[Modal, Theme, Pricing, Documentation State]
 
-## Learn More
+    Services --> API[Hikaflow Backend API]
+    API --> Git[Git Provider Data]
+    API --> AI[Repository Intelligence and Assistant]
+    API --> Billing[Billing and Plans]
+```
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+## Implementation Highlights
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+| Area | Implementation |
+| --- | --- |
+| Routing | `src/routes/routes.js` defines auth, onboarding, dashboard, repository, report, collaborator, team, pricing, and payment routes. |
+| API access | `src/service/` contains domain-specific clients for auth, account, repository, PRs, reports, documentation, feedback, comments, collaborators, teams, organizations, and billing plans. |
+| State | `src/store/` uses Zustand-style stores for auth, user, repository, pull requests, comments, commits, organization insights, pricing, documentation, gamification, and modals. |
+| Dashboard UX | `src/pages/Dashboard`, `src/components/Table`, `src/components/TeamActivity`, and Recharts support analytics-heavy screens. |
+| Repository UX | `src/pages/Repository`, `src/components/RepositorySettings`, `src/components/Issues`, and file explorer hooks support repository-level workflows. |
+| Billing | Stripe React SDK and pricing/payment pages support subscription flow. |
+| Content | `react-markdown` and `rehype-raw` support rendered documentation and assistant-style responses. |
 
-### Code Splitting
+## Technology Stack
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/code-splitting](https://facebook.github.io/create-react-app/docs/code-splitting)
+- **Frontend:** React 18, Create React App, React Router 7.
+- **State:** Zustand stores, local storage helpers.
+- **Data fetching:** Axios service modules.
+- **Charts:** Recharts for dashboard and report visualization.
+- **Payments:** Stripe React SDK and Stripe.js.
+- **UI:** Tailwind CSS, Headless UI, Lucide icons, Framer Motion, React Select, React Modal, React Toastify.
+- **Content:** React Markdown and raw HTML rehype support.
+- **Utilities:** Date-fns, Moment, OTP input, table primitives from TanStack React Table.
 
-### Analyzing the Bundle Size
+## Repository Structure
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size](https://facebook.github.io/create-react-app/docs/analyzing-the-bundle-size)
+```text
+hikaflow-fe/
+  src/
+    pages/
+      Auth/                   # Auth shell
+      Dashboard/              # Main overview
+      Repository/             # Repository detail and intelligence
+      Report/                 # Code/PR analysis reports
+      PricingPage.js          # Plan selection
+      PaymentPage.js          # Stripe payment flow
+    components/
+      Issues/                 # Issue/code intelligence UI
+      RepositorySettings/     # Repository configuration
+      TeamActivity/           # Team analytics tables
+      Sidebar/                # Dashboard navigation
+      Table/                  # Shared table components
+    service/                  # API clients by domain
+    store/                    # Zustand stores by domain
+    routes/routes.js          # Route map
+    hooks/useFileExplorer.js  # Repository file exploration helper
+```
 
-### Making a Progressive Web App
+## Environment
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app](https://facebook.github.io/create-react-app/docs/making-a-progressive-web-app)
+Create `.env` with the backend URL and any public client configuration used by the app:
 
-### Advanced Configuration
+```bash
+REACT_APP_API_URL=http://localhost:3000
+REACT_APP_STRIPE_PUBLIC_KEY=pk_test_replace_me
+```
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/advanced-configuration](https://facebook.github.io/create-react-app/docs/advanced-configuration)
+Use the actual variable names expected by your deployment if they differ from the examples above.
 
-### Deployment
+## Run Locally
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/deployment](https://facebook.github.io/create-react-app/docs/deployment)
+```bash
+npm install
+npm start
+```
 
-### `npm run build` fails to minify
+Open:
 
-This section has moved here: [https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify](https://facebook.github.io/create-react-app/docs/troubleshooting#npm-run-build-fails-to-minify)
+```text
+http://localhost:3000
+```
+
+Build:
+
+```bash
+npm run build
+```
+
+Tests:
+
+```bash
+npm test
+```
+
+## UX and Scaling Plan
+
+- Add route guards back around authenticated dashboard and organization pages.
+- Add loading, empty, and error states consistently across repository/report screens.
+- Add screenshot-driven onboarding for repository connection and first scan.
+- Add E2E tests for auth, connect repository, report view, pricing/payment, and assistant query flow.
+- Split dashboard/report bundles with lazy-loaded routes.
+- Add feature flags for beta AI workflows and organization-level experiments.
+- Add design-system documentation for cards, tables, modals, and chart components.
+
+## Skills Demonstrated
+
+- Complex SaaS dashboard development.
+- Domain-oriented frontend service layer.
+- Product state management with many independent stores.
+- Analytics/reporting UI.
+- Stripe subscription UI integration.
+- Repository intelligence and assistant product flows.
+- Responsive dashboard navigation and user onboarding.
